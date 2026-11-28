@@ -4,7 +4,7 @@
   const C = window.Core;
   const KEY = 'money.v2';
   const OLDKEY = 'money.v1';
-  const VERSION = '4.18';
+  const VERSION = '4.19';
 
   // ---------- 저장 ----------
   const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -318,13 +318,15 @@
   const VLAB = { ok: '여유', short: '주의', risk: '부족' };
   const vCls = (k) => (k === 'ok' ? '' : k === 'short' ? ' bad' : ' bad risk');
   const shortWon = (n) => { n = Math.round(n); if (n >= 10000) return (n / 10000).toFixed(n >= 100000 ? 0 : 1).replace(/\.0$/, '') + '만'; if (n >= 1000) return Math.round(n / 1000) + '천'; return won(n); };
+  // 현황 = 흐름과 같은 기간·같은 계산 (지금 통장 + 남은 수입 − 남은 나갈 돈)
   function homeMast3() {
-    const r = outRows(1)[0]; const L = level(r, true); const short = L.k !== 'ok';
-    const fixedOut = r.outflow + r.fixedCard + r.debtPay;
-    return '<header class="masthead"><div class="mast home v3 v4' + (short ? ' short' : '') + (L.k === 'risk' ? ' risk' : '') + '"><div class="mast-top"><button class="mast-main" data-act="outlookDetail" data-m="' + r.month + '"><p class="mast-lab">' + mName(r.month) + ' 현황<span class="verdict' + vCls(L.k) + '">' + VLAB[L.k] + '</span></p><b class="mast-num' + vCls(L.k) + '">' + (short ? '−' : '+') + won(r.remaining) + '<em>원</em></b></button>' +
+    const t = today(); const P = flowDefault(t); const F = flowBlock(P, t);
+    const k = F.lk, short = k !== 'ok', days = Math.max(1, C.daysBetween(t, F.f.end) + 1);
+    const sub = k === 'risk' ? '통장·마통 한도를 다 모아도 <b>' + won(-F.left) + '원</b>이 모자라요' : short ? '비상금에서 <b>' + won(F.B - F.left) + '원</b>을 꺼내 써야 해요' : '<b>하루 약 ' + shortWon(Math.max(0, Math.floor((F.left - F.B) / days))) + '원</b>';
+    return '<header class="masthead"><div class="mast home v3 v4' + (short ? ' short' : '') + (k === 'risk' ? ' risk' : '') + '"><div class="mast-top"><button class="mast-main" data-act="mfOpen" data-m="' + P + '"><p class="mast-lab">' + pName(P) + ' 현황<span class="verdict' + vCls(k) + '">' + VLAB[k] + '</span></p><b class="mast-num' + vCls(k) + '">' + (F.left < 0 ? '−' : '+') + won(Math.abs(F.left)) + '<em>원</em></b></button>' +
       '<a class="mast-btn" href="#/more" aria-label="전체 메뉴">' + MENU_IC + '</a></div>' +
-      '<p class="mast-sub">' + (L.k === 'risk' ? '통장·마통 한도를 다 모아도 <b>' + won(-L.left) + '원</b>이 모자라요' : short ? '비상금에서 <b>' + won(-r.remaining) + '원</b>을 꺼내 써야 해요' : '<b>하루 약 ' + shortWon(Math.max(0, r.daily)) + '원</b> · 남은 ' + r.daysLeft + '일') + (r.buffer ? '<span class="mast-buf"> · 비상금 ' + shortWon(r.buffer) + '원 기준</span>' : '') + '</p>' +
-      '<button class="mast-chips" data-act="outlookDetail" data-m="' + r.month + '"><span><span>수입</span><b>' + shortWon(r.inflow + r.debtIn + Math.max(0, r.carry)) + '</b></span><span><span>고정비</span><b>' + shortWon(fixedOut) + '</b></span><span><span>지출</span><b>' + shortWon(r.spent) + '</b></span></button></div></header>';
+      '<p class="mast-sub">' + sub + (F.B ? '<span class="mast-buf"> · 비상금 ' + shortWon(F.B) + '원 기준</span>' : '') + '</p>' +
+      '<button class="mast-chips" data-act="mfOpen" data-m="' + P + '"><span><span>수입</span><b>' + shortWon(F.cin) + '</b></span><span><span>카드값</span><b>' + shortWon(F.ccard) + '</b></span><span><span>고정비</span><b>' + shortWon(F.cfix) + '</b></span></button></div></header>';
   }
   function todoList() {
     const t = today(); const st = C.status(S, t); const out = [];
@@ -427,7 +429,7 @@
     // 맨 아래: 수입 − 카드값 − 고정비를 비상금 기준으로 여유/부족/위험
     const B = Math.max(0, S.settings.buffer == null ? 80000 : S.settings.buffer); const lk = left < 0 ? 'risk' : left < B ? 'short' : 'ok';
     h += '<div class="mf-sec mf-left k-' + lk + '"><div class="mf-cap"><span><span class="verdict' + vCls(lk) + '">' + VLAB[lk] + '</span>' + (B ? '<small>비상금 ' + shortWon(B) + '원 기준</small>' : '') + '</span><span class="mf-capr"><b>' + (left < 0 ? MN : PL) + won(Math.abs(left)) + '</b><em class="mf-chev mf-sp"></em></span></div></div>';
-    return { h, f };
+    return { h, f, left, lk, B, cin: ctot(ins), ccard: ctot(cards), cfix: ctot(fixed) };
   }
   // 종합: 이번 달만. 다른 달은 예상 탭에서 같은 모양으로
   function monthFlowCard(t) {
