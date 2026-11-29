@@ -325,7 +325,7 @@
     const sub = k === 'risk' ? '통장·마통 한도를 다 모아도 <b>' + won(-F.left) + '원</b>이 모자라요' : short ? '비상금에서 <b>' + won(F.B - F.left) + '원</b>을 꺼내 써야 해요' : '<b>하루 약 ' + shortWon(Math.max(0, Math.floor((F.left - F.B) / days))) + '원</b>';
     return '<header class="masthead"><div class="mast home v3 v4' + (short ? ' short' : '') + (k === 'risk' ? ' risk' : '') + '"><div class="mast-top"><button class="mast-main" data-act="mfOpen" data-m="' + P + '"><p class="mast-lab">' + pName(P) + ' 현황<span class="verdict' + vCls(k) + '">' + VLAB[k] + '</span></p><b class="mast-num' + vCls(k) + '">' + (F.left < 0 ? '−' : '+') + won(Math.abs(F.left)) + '<em>원</em></b></button>' +
       '<a class="mast-btn" href="#/more" aria-label="전체 메뉴">' + MENU_IC + '</a></div>' +
-      '<p class="mast-sub">' + sub + (F.B ? '<span class="mast-buf"> · 비상금 ' + shortWon(F.B) + '원 기준</span>' : '') + '</p>' +
+      '<p class="mast-sub">' + sub + '<span class="mast-buf"> · 남은 ' + days + '일</span>' + (F.B ? '<span class="mast-buf"> · 비상금 ' + shortWon(F.B) + '원 기준</span>' : '') + '</p>' +
       '<button class="mast-chips" data-act="mfOpen" data-m="' + P + '"><span><span>수입</span><b>' + shortWon(F.cin) + '</b></span><span><span>카드값</span><b>' + shortWon(F.ccard) + '</b></span><span><span>고정비</span><b>' + shortWon(F.cfix) + '</b></span></button></div></header>';
   }
   function todoList() {
