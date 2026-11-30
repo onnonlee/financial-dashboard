@@ -984,3 +984,5 @@ body.pad-open .sheet.pop { top: auto; bottom: calc(var(--padh) + 12px); transfor
 .mflow .mf-tr.sub.it { font-size: 12px; color: var(--text3); }
 .mflow .mf-sec .mf-tr.sub.it .amt { color: var(--text3); font-weight: 400; }
 .mast-sub .mast-buf { font-size: inherit; font-weight: 400; opacity: .75; margin: 0; }
+
+.mflow .mf-cap b .mf-done { font-size: 13px; font-weight: 500; margin: 0; }
