@@ -4,7 +4,7 @@
   const C = window.Core;
   const KEY = 'money.v2';
   const OLDKEY = 'money.v1';
-  const VERSION = '4.17';
+  const VERSION = '4.19';
 
   // ---------- 저장 ----------
   const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -315,16 +315,18 @@
   // 여유 / 부족(비상금 선 아래) / 위험(0 아래). 이번 달 remaining은 비상금을 이미 뺀 값
   const bufAmt = () => Math.max(0, S.settings.buffer == null ? 80000 : S.settings.buffer);
   const level = (r, first) => { const B = bufAmt(); const left = first ? r.remaining + B : r.room; return { B, left, k: left < 0 ? 'risk' : left < B ? 'short' : 'ok' }; };
-  const VLAB = { ok: '여유', short: '부족', risk: '위험' };
+  const VLAB = { ok: '여유', short: '주의', risk: '부족' };
   const vCls = (k) => (k === 'ok' ? '' : k === 'short' ? ' bad' : ' bad risk');
   const shortWon = (n) => { n = Math.round(n); if (n >= 10000) return (n / 10000).toFixed(n >= 100000 ? 0 : 1).replace(/\.0$/, '') + '만'; if (n >= 1000) return Math.round(n / 1000) + '천'; return won(n); };
+  // 현황 = 흐름과 같은 기간·같은 계산 (지금 통장 + 남은 수입 − 남은 나갈 돈)
   function homeMast3() {
-    const r = outRows(1)[0]; const L = level(r, true); const short = L.k !== 'ok';
-    const fixedOut = r.outflow + r.fixedCard + r.debtPay;
-    return '<header class="masthead"><div class="mast home v3 v4' + (short ? ' short' : '') + (L.k === 'risk' ? ' risk' : '') + '"><div class="mast-top"><button class="mast-main" data-act="outlookDetail" data-m="' + r.month + '"><p class="mast-lab">' + mName(r.month) + ' 현황<span class="verdict' + vCls(L.k) + '">' + VLAB[L.k] + '</span>' + (r.buffer ? '<small class="mast-buf">비상금 ' + shortWon(r.buffer) + '원 기준</small>' : '') + '</p><b class="mast-num' + vCls(L.k) + '">' + (short ? '−' : '+') + won(r.remaining) + '<em>원</em></b></button>' +
+    const t = today(); const P = flowDefault(t); const F = flowBlock(P, t);
+    const k = F.lk, short = k !== 'ok', days = Math.max(1, C.daysBetween(t, F.f.end) + 1);
+    const sub = k === 'risk' ? '통장·마통 한도를 다 모아도 <b>' + won(-F.left) + '원</b>이 모자라요' : short ? '비상금에서 <b>' + won(F.B - F.left) + '원</b>을 꺼내 써야 해요' : '<b>하루 약 ' + shortWon(Math.max(0, Math.floor((F.left - F.B) / days))) + '원</b>';
+    return '<header class="masthead"><div class="mast home v3 v4' + (short ? ' short' : '') + (k === 'risk' ? ' risk' : '') + '"><div class="mast-top"><button class="mast-main" data-act="mfOpen" data-m="' + P + '"><p class="mast-lab">' + pName(P) + ' 현황<span class="verdict' + vCls(k) + '">' + VLAB[k] + '</span></p><b class="mast-num' + vCls(k) + '">' + (F.left < 0 ? '−' : '+') + won(Math.abs(F.left)) + '<em>원</em></b></button>' +
       '<a class="mast-btn" href="#/more" aria-label="전체 메뉴">' + MENU_IC + '</a></div>' +
-      '<p class="mast-sub">' + (L.k === 'risk' ? '통장·마통 한도를 다 모아도 <b>' + won(-L.left) + '원</b>이 모자라요' : short ? '비상금에서 <b>' + won(-r.remaining) + '원</b>을 꺼내 써야 해요' : '<b>하루 약 ' + shortWon(Math.max(0, r.daily)) + '원</b> · 남은 ' + r.daysLeft + '일') + '</p>' +
-      '<button class="mast-chips" data-act="outlookDetail" data-m="' + r.month + '"><span><span>수입</span><b>' + shortWon(r.inflow + r.debtIn + Math.max(0, r.carry)) + '</b></span><span><span>고정비</span><b>' + shortWon(fixedOut) + '</b></span><span><span>지출</span><b>' + shortWon(r.spent) + '</b></span></button></div></header>';
+      '<p class="mast-sub">' + sub + '<span class="mast-buf"> · 남은 ' + days + '일</span>' + (F.B ? '<span class="mast-buf"> · 비상금 ' + shortWon(F.B) + '원 기준</span>' : '') + '</p>' +
+      '<button class="mast-chips" data-act="mfOpen" data-m="' + P + '"><span><span>수입</span><b>' + shortWon(F.cin) + '</b></span><span><span>카드값</span><b>' + shortWon(F.ccard) + '</b></span><span><span>고정비</span><b>' + shortWon(F.cfix) + '</b></span></button></div></header>';
   }
   function todoList() {
     const t = today(); const st = C.status(S, t); const out = [];
@@ -376,35 +378,58 @@
   // 월간 흐름(B): 수입·카드값·고정비·대출 합계 줄, 누르면 날짜별 목록+합계. 종합(이번 달)과 예상(고른 달)이 같이 씀
   const mfBuf = () => { const B = Math.max(0, S.settings.buffer == null ? 80000 : S.settings.buffer); return B ? '<small class="mf-buf">비상금 ' + shortWon(B) + '원 기준</small>' : ''; };
   function flowDefault(t) { const cur = curP(); const f0 = C.flow(S, cur, t); return C.daysBetween(t, f0.end) <= 1 ? C.addMonths(cur, 1) : cur; }
+  // 흐름 맨 위 잔액: 지금 기간이면 지금 쓸 수 있는 돈, 다음 기간부터는 앞 기간이 끝날 때 남을 돈
+  const flowInc = () => new Set(S.accounts.filter((a) => a.include !== false && a.type !== 'local').map((a) => a.id));
+  const flowNet = (P, t) => { const inc = flowInc(); return sum(C.flow(S, P, t).schedule.filter((x) => x.amount && !x.done && inc.has(x.acct)), (x) => (x.dir === 'in' ? x.amount : -x.amount)); };
+  function flowStart(P, t) {
+    const cur = curP(); if (P < cur) return null;
+    if (P === cur) return C.status(S, t).spendable;
+    let v = C.status(S, t).spendable, Q = cur; let n = 0;
+    while (Q < P && n++ < 24) { v += flowNet(Q, t); Q = C.addMonths(Q, 1); }
+    return v;
+  }
   function flowBlock(P, t) {
     const cur = curP(); const f = C.flow(S, P, t);
     const items = f.schedule.filter((x) => x.amount).slice().sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : (a.dir === 'in' ? -1 : 1)));
-    const isPast = (x) => x.date < t || x.done;
     const kind = (x) => (x.dir === 'in' ? 'in' : x.src === 'card' ? 'card' : (x.src === 'loan' || x.cat === '대출') ? 'loan' : 'fix');
     const by = (k) => items.filter((x) => kind(x) === k);
     const tot = (xs) => sum(xs, (x) => x.amount);
-    const left = tot(by('in')) - tot(items.filter((x) => x.dir === 'out'));
+    // 잔액이 있으면 아직 안 지난 것만 셈 (지난 것은 이미 잔액에 들어 있음)
+    const start = flowStart(P, t); const inc = flowInc();
+    const counted = (xs) => (start == null ? xs : xs.filter((x) => !x.done && inc.has(x.acct)));
+    const ctot = (xs) => tot(counted(xs));
+    // 연하게 = 계산에 안 들어감 (지난 것, 머니에 안 넣는 통장)
+    const isPast = (x) => x.date < t || x.done || (start != null && !inc.has(x.acct));
+    const left = (start || 0) + ctot(by('in')) - ctot(items.filter((x) => x.dir === 'out'));
     // 부호는 작고 가볍게(.sg)
     const MN = '<span class="sg">−</span>', PL = '<span class="sg">+</span>';
     // 펼친 목록은 표처럼: 날짜 · 항목 · 금액 줄 맞춤
     const r = (x) => '<div class="mf-tr' + (isPast(x) ? ' off' : '') + '"><span class="d">' + md(x.date) + '</span><span class="n">' + esc(x.name) + '</span><b class="amt' + (x.dir === 'in' ? ' in' : '') + '">' + (x.dir === 'in' ? PL : MN) + won(x.amount) + '</b></div>';
-    const list = (xs) => xs.map(r).join('');
-    const cnt = (xs) => xs.length + '건';
+    // 카드값은 카드 아래에 청구(카드앱 확인액)와 미청구(그 뒤 쓴 것·카드로 나갈 고정비)를 나눠 보여줌
+    const sub = (x, lab, amt, note) => '<div class="mf-tr sub' + (isPast(x) ? ' off' : '') + '"><span class="d"></span><span class="n">' + lab + (note ? '<small>' + note + '</small>' : '') + '</span><b class="amt">' + won(amt) + '</b></div>';
+    const it = (x, i) => '<div class="mf-tr sub it' + (isPast(x) ? ' off' : '') + '"><span class="d"></span><span class="n">' + esc(i.name) + '<small>' + (i.src === 'record' ? '사용' : i.inst ? '할부' : '고정비') + '</small></span><b class="amt">' + won(i.amount) + '</b></div>';
+    const cardRows = (x) => { if (x.src !== 'card') return ''; const b = C.cardBill(S, x.id, x.payMonth); if (b.paidAmount != null) return '';
+      const inc = b.items.filter((i) => i.included);
+      return (b.app ? sub(x, '청구', b.app.amount, '카드앱') + inc.map((i) => it(x, i)).join('') : '') + (b.pendingTotal || !b.app ? sub(x, '미청구', b.pendingTotal, '') + b.pending.map((i) => it(x, i)).join('') : ''); };
+    const list = (xs) => xs.map((x) => r(x) + cardRows(x)).join('');
+    const cnt = (xs) => (counted(xs).length || xs.length) + '건';
     const grp = (k, lab) => { const xs = by(k); if (!xs.length) return '';
       return '<details class="mf-fold"><summary>' + row({ t: lab, s: cnt(xs, '나감'), amt: MN + won(tot(xs)) }) + '</summary>' + list(xs) + '<div class="kv tot"><div><span>' + lab + ' 합계</span><b>' + won(tot(xs)) + '원</b></div></div></details>'; };
     // 한 줄짜리 칸: 누르면 날짜별 목록이 펼쳐짐
-    const box = (cls, lab, xs, verb, sign) => '<details class="mf-sec ' + cls + ' mf-infold"><summary class="mf-cap"><span>' + lab + '<small>' + cnt(xs, verb) + '</small></span><span class="mf-capr"><b>' + sign + won(tot(xs)) + '</b><em class="mf-chev"></em></span></summary>' + list(xs) + '<div class="kv tot"><div><span>' + lab + ' 합계</span><b>' + won(tot(xs)) + '원</b></div></div></details>';
+    const box = (cls, lab, xs, verb, sign) => '<details class="mf-sec ' + cls + ' mf-infold"><summary class="mf-cap"><span>' + lab + '<small>' + cnt(xs, verb) + '</small></span><span class="mf-capr"><b>' + (counted(xs).length ? sign + won(ctot(xs)) : '<small class="mf-done">다 ' + verb + '</small>') + '</b><em class="mf-chev"></em></span></summary>' + list(xs) + '<div class="kv tot"><div><span>' + lab + (ctot(xs) !== tot(xs) ? ' 전체' : ' 합계') + '</span><b>' + won(tot(xs)) + '원</b></div></div></details>';
     const ins = by('in'), cards = by('card'), fixed = by('loan').concat(by('fix'));
     let h = '';
+    if (start != null) { const od = S.accounts.some((a) => inc.has(a.id) && a.type === 'overdraft');
+      h += '<div class="mf-sec mf-bal"><div class="mf-cap"><span>' + (P === curP() ? '지금 통장' : '시작 통장') + (od ? '<small>마통 한도 포함</small>' : '') + '</span><span class="mf-capr"><b>' + (start < 0 ? MN : '') + won(Math.abs(start)) + '</b><em class="mf-chev mf-sp"></em></span></div></div>'; }
     if (ins.length) h += box('in', '수입', ins, '받음', PL);
     if (cards.length) h += box('out k-card', '카드값', cards, '나감', MN);
     if (by('loan').length) h += box('out k-loan', '대출·이자', by('loan'), '나감', MN);
     if (by('fix').length) h += box('out k-fix', '구독·보험 등', by('fix'), '나감', MN);
-    if (!h) h = '<p class="hint">이 달에 들어오고 나갈 돈이 아직 없어요.</p>';
+    if (!ins.length && !cards.length && !fixed.length) h += '<p class="hint">이 달에 들어오고 나갈 돈이 아직 없어요.</p>';
     // 맨 아래: 수입 − 카드값 − 고정비를 비상금 기준으로 여유/부족/위험
     const B = Math.max(0, S.settings.buffer == null ? 80000 : S.settings.buffer); const lk = left < 0 ? 'risk' : left < B ? 'short' : 'ok';
     h += '<div class="mf-sec mf-left k-' + lk + '"><div class="mf-cap"><span><span class="verdict' + vCls(lk) + '">' + VLAB[lk] + '</span>' + (B ? '<small>비상금 ' + shortWon(B) + '원 기준</small>' : '') + '</span><span class="mf-capr"><b>' + (left < 0 ? MN : PL) + won(Math.abs(left)) + '</b><em class="mf-chev mf-sp"></em></span></div></div>';
-    return { h, f };
+    return { h, f, left, lk, B, cin: ctot(ins), ccard: ctot(cards), cfix: ctot(fixed) };
   }
   // 종합: 이번 달만. 다른 달은 예상 탭에서 같은 모양으로
   function monthFlowCard(t) {
@@ -1195,12 +1220,12 @@
   // 이번 결제에 들어갈 것: 카드앱에 보이면 켜고, 안 보이면 꺼서 예상 카드값에 더해요. 다시 누르면 되돌아가요
   function reflList(b) {
     if (!b.items.length) return '<p class="hint">이 결제월 고정비·할부·가계부 사용이 없어요</p>';
-    const one = (it) => '<button class="row" data-act="' + (it.approx ? 'reflEdit' : 'toggleRefl') + '" data-k="' + esc(it.key) + '" data-id="' + b.cardId + '" data-m="' + b.payMonth + '"><span class="grow"><span class="t">' + esc(it.name) + '</span><span class="s">' + (it.date ? md(it.date) + ' · ' : '') + (it.src === 'record' ? '가계부' : it.inst ? '할부' : '고정비') + (it.approx ? ' · 눌러서 금액 고치기' : '') + '</span></span><span class="amt' + (it.included ? ' muted' : '') + '">' + (it.included ? '' : '+') + (it.approx && !(S.over[it.key] || {}).amount ? '약 ' : '') + won(it.amount) + '</span><span class="mv-arrow" aria-label="' + (it.included ? '미청구로 옮기기' : '청구로 옮기기') + '"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="' + (it.included ? 'M12 19V5M6 11l6-6 6 6' : 'M12 5v14M6 13l6 6 6-6') + '"/></svg></span></button>';
+    const one = (it) => '<button class="row" data-act="' + (it.approx ? 'reflEdit' : 'toggleRefl') + '" data-k="' + esc(it.key) + '" data-id="' + b.cardId + '" data-m="' + b.payMonth + '"><span class="grow"><span class="t">' + esc(it.name) + '</span><span class="s">' + (it.date ? md(it.date) + ' · ' : '') + (it.src === 'record' ? '가계부' : it.inst ? '할부' : '고정비') + (it.approx ? ' · 눌러서 금액 고치기' : '') + '</span></span><span class="amt' + (it.included ? ' muted' : '') + '">' + (it.included ? '' : '+') + (it.approx && !(S.over[it.key] || {}).amount ? '약 ' : '') + won(it.amount) + '</span><span class="mv-chip">' + (it.included ? '미청구로' : '청구로') + '</span></button>';
     const pend = b.items.filter((x) => !x.included), inc = b.items.filter((x) => x.included);
     const grp = (title, sub, xs, empty) => '<div class="refl-head"><b>' + title + '</b><span>' + sub + '</span></div>' + (xs.length ? '<div class="sub-list">' + xs.map(one).join('') + '</div>' : '<p class="hint">' + empty + '</p>');
     return grp('미청구', pend.length ? '아직 카드앱에 없어서 더해요 · +' + won(sum(pend, (x) => x.amount)) + '원' : '', pend, '없어요. 카드앱 금액 그대로예요.') +
       grp('청구', '카드앱 금액에 들어 있어서 안 더해요', inc, '없어요') +
-      '<p class="hint">날짜를 보고 앱이 알아서 나눠요. 틀린 것만 화살표를 눌러 옮기면 돼요.</p>';
+      '<p class="hint">날짜를 보고 앱이 알아서 나눠요. 틀린 것만 눌러서 옮기면 돼요.</p>';
   }
   // 도시가스·관리비처럼 매달 바뀌는 항목: 이번 달 금액을 고치면서 체크
   function reflEdit(k, id, m) {
