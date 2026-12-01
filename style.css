@@ -991,3 +991,10 @@ body.pad-open .sheet.pop { top: auto; bottom: calc(var(--padh) + 12px); transfor
 .mast.v4 .mast-warn { margin-top: 6px; font-size: 13px; color: #ffb37a; }
 .mast-warn b { font-weight: 700; }
 .mast.v4 .mast-warn.soft { color: var(--text2); }
+
+/* 현황: 두 줄 글씨 크기 맞추고, 여유 칩 글자 가운데 */
+.mast.v4 .mast-sub, .mast.v4 .mast-warn { font-size: 13px; line-height: 1.5; }
+.mast.v4 .mast-sub { margin-top: 8px; }
+.mast.v4 .mast-sub b, .mast.v4 .mast-warn b { font-weight: 600; }
+.mast.v4 .mast-warn { margin-top: 2px; }
+.mast.v4 .mast-lab .verdict { display: inline-flex; align-items: center; justify-content: center; height: 20px; padding: 0 8px; line-height: 1; font-size: 11.5px; vertical-align: middle; }
