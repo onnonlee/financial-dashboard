@@ -430,7 +430,8 @@
     const grp = (k, lab) => { const xs = by(k); if (!xs.length) return '';
       return '<details class="mf-fold"><summary>' + row({ t: lab, s: cnt(xs, '나감'), amt: MN + won(tot(xs)) }) + '</summary>' + list(xs) + '<div class="kv tot"><div><span>' + lab + ' 합계</span><b>' + won(tot(xs)) + '원</b></div></div></details>'; };
     // 한 줄짜리 칸: 누르면 날짜별 목록이 펼쳐짐
-    const box = (cls, lab, xs, verb, sign) => '<details class="mf-sec ' + cls + ' mf-infold"><summary class="mf-cap"><span>' + lab + '<small>' + cnt(xs, verb) + (xs.length && !counted(xs).length ? ' · 다 ' + verb : '') + '</small></span><span class="mf-capr"><b' + (counted(xs).length ? '' : ' class="mf-dim"') + '>' + sign + won(counted(xs).length ? ctot(xs) : tot(xs)) + '</b><em class="mf-chev"></em></span></summary>' + list(xs) + '<div class="kv tot"><div><span>' + lab + (ctot(xs) !== tot(xs) ? ' 전체' : ' 합계') + '</span><b>' + won(tot(xs)) + '원</b></div></div></details>';
+    const box = (cls, lab, xs, verb, sign) => { const n = counted(xs).length, part = n && n < xs.length;
+      return '<details class="mf-sec ' + cls + ' mf-infold"><summary class="mf-cap"><span>' + lab + '<small>' + (part ? '남은 ' + shortWon(ctot(xs)) : xs.length + '건' + (xs.length && !n ? ' · 다 ' + verb : '')) + '</small></span><span class="mf-capr"><b>' + sign + won(tot(xs)) + '</b><em class="mf-chev"></em></span></summary>' + list(xs) + '<div class="kv tot"><div><span>' + lab + ' 합계</span><b>' + won(tot(xs)) + '원</b></div></div></details>'; };
     const ins = by('in'), cards = by('card'), fixed = by('loan').concat(by('fix'));
     let h = '';
     if (start != null) { const od = S.accounts.some((a) => inc.has(a.id) && a.type === 'overdraft');
