@@ -325,7 +325,10 @@
     const t = today(); const M = t.slice(0, 7), M1 = C.addMonths(M, 1);
     const payD = S.cards.length ? S.cards.map((c) => C.cardPayDate(c, M1)).sort().pop() : M1 + '-15';
     const P = C.periodOf(S, payD); const F = flowBlock(P, t);
-    const k = F.lk, short = k !== 'ok', spend = F.left - F.B;
+    // 갚을 돈 계획(매달 얼마씩)도 이번 달 쓸 돈에서 뺌 (예상 화면과 같은 계산)
+    const debtPay = (C.monthOutlook(S, t, 1)[0] || {}).debtPay || 0;
+    const left = F.left - debtPay, spend = left - F.B;
+    const k = left < 0 ? 'risk' : left < F.B ? 'short' : 'ok', short = k !== 'ok';
     const end = C.addDays(M1 + '-01', -1), days = Math.max(1, C.daysBetween(t, end) + 1);
     const P0 = curP(); let warn = '';
     if (P0 < P) { const F0 = flowBlock(P0, t); if (F0.left < 0) { const ds = F0.f.schedule.filter((x) => x.src === 'card' && !x.done && x.amount).map((x) => md(x.date));
@@ -334,7 +337,7 @@
     return '<header class="masthead"><div class="mast home v3 v4' + (short ? ' short' : '') + (k === 'risk' ? ' risk' : '') + '"><div class="mast-top"><button class="mast-main" data-act="mfOpen" data-m="' + P + '"><p class="mast-lab">' + mName(M) + '에 쓸 수 있는 돈<span class="verdict' + vCls(k) + '">' + VLAB[k] + '</span></p><b class="mast-num' + vCls(k) + '">' + (spend < 0 ? '−' : '') + won(Math.abs(spend)) + '<em>원</em></b></button>' +
       '<a class="mast-btn" href="#/more" aria-label="전체 메뉴">' + MENU_IC + '</a></div>' +
       '<p class="mast-sub">' + sub + (F.B ? '<span class="mast-buf"> · 비상금 ' + shortWon(F.B) + '원 빼고</span>' : '') + '</p>' + warn +
-      '<button class="mast-chips" data-act="mfOpen" data-m="' + P + '"><span><span>수입</span><b>' + shortWon(F.cin) + '</b></span><span><span>' + mName(M1) + ' 카드값</span><b>' + shortWon(F.ccard) + '</b></span><span><span>고정비</span><b>' + shortWon(F.cfix) + '</b></span></button></div></header>';
+      '<button class="mast-chips" data-act="mfOpen" data-m="' + P + '"><span><span>수입</span><b>' + shortWon(F.cin) + '</b></span><span><span>' + mName(M1) + ' 카드값</span><b>' + shortWon(F.ccard) + '</b></span><span><span>' + (debtPay ? '고정비·갚을 돈' : '고정비') + '</span><b>' + shortWon(F.cfix + debtPay) + '</b></span></button></div></header>';
   }
   function todoList() {
     const t = today(); const st = C.status(S, t); const out = [];
