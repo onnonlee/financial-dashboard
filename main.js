@@ -410,7 +410,8 @@
     // 카드값은 카드 아래에 고정비 · 할부 · 이번 달 쓴 것으로 나눠 보여줌 (항목은 카드 화면에서)
     const cardRows = (x) => { if (x.src !== 'card') return ''; const b = C.cardBill(S, x.id, x.payMonth); if (b.paidAmount != null) return '';
       const fx = sum(b.items.filter((i) => i.src === 'fixed'), (i) => i.amount), inst = sum(b.items.filter((i) => i.inst), (i) => i.amount), used = Math.max(0, b.total - fx - inst);
-      return (fx ? sub(x, '고정비', fx, '') : '') + (inst ? sub(x, '할부', inst, '') : '') + sub(x, '사용', used, ''); };
+      const fxs = b.items.filter((i) => i.src === 'fixed').map((i) => '<div class="mf-tr sub it' + (isPast(x) ? ' off' : '') + '"><span class="d"></span><span class="n">' + esc(i.name) + '</span><b class="amt">' + won(i.amount) + '</b></div>').join('');
+      return (fx ? sub(x, '고정비', fx, '') + fxs : '') + (inst ? sub(x, '할부', inst, '') : '') + sub(x, '사용', used, ''); };
     const list = (xs) => xs.map((x) => r(x) + cardRows(x)).join('');
     const cnt = (xs) => (counted(xs).length || xs.length) + '건';
     const grp = (k, lab) => { const xs = by(k); if (!xs.length) return '';
