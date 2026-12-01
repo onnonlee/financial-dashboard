@@ -990,7 +990,8 @@ body.pad-open .sheet.pop { top: auto; bottom: calc(var(--padh) + 12px); transfor
 /* 현황: 지금 카드값 낼 돈이 모자랄 때 한 줄 */
 .mast.v4 .mast-warn { margin-top: 6px; font-size: 13px; color: #ffb37a; }
 .mast-warn b { font-weight: 700; }
-.mast.v4 .mast-warn.soft { color: var(--text2); }
+.mast.v4 .mast-warn.soft { color: rgba(255, 255, 255, .85); }
+.mast.v4 .mast-warn.soft b { color: #fff; }
 
 /* 현황: 두 줄 글씨 크기 맞추고, 여유 칩 글자 가운데 */
 .mast.v4 .mast-sub, .mast.v4 .mast-warn { font-size: 13px; line-height: 1.5; }
