@@ -4,7 +4,7 @@
   const C = window.Core;
   const KEY = 'money.v2';
   const OLDKEY = 'money.v1';
-  const VERSION = '4.20';
+  const VERSION = '4.21';
 
   // ---------- 저장 ----------
   const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -319,14 +319,27 @@
   const vCls = (k) => (k === 'ok' ? '' : k === 'short' ? ' bad' : ' bad risk');
   const shortWon = (n) => { n = Math.round(n); if (n >= 10000) return (n / 10000).toFixed(n >= 100000 ? 0 : 1).replace(/\.0$/, '') + '만'; if (n >= 1000) return Math.round(n / 1000) + '천'; return won(n); };
   // 현황 = 흐름과 같은 기간·같은 계산 (지금 통장 + 남은 수입 − 남은 나갈 돈)
+  // 현황 = 이번 달(달력) 카드로 쓸 수 있는 돈: 이번 달 쓴 카드값이 나가는 기간(다음 월급 주기)이 끝날 때 남을 돈 − 비상금
+  // 지금 기간의 카드값(지난달 쓴 것)을 낼 돈이 모자라면 아래에 따로 한 줄
   function homeMast3() {
-    const t = today(); const P = flowDefault(t); const F = flowBlock(P, t);
-    const k = F.lk, short = k !== 'ok', days = Math.max(1, C.daysBetween(t, F.f.end) + 1);
-    const sub = k === 'risk' ? '<b>' + shortWon(-F.left) + '원</b> 모자라요' : short ? '비상금 ' + shortWon(F.B) + '원까지 <b>' + shortWon(F.B - F.left) + '원</b> 모자라요' : '<b>하루 약 ' + shortWon(Math.max(0, Math.floor((F.left - F.B) / days))) + '원</b>';
-    return '<header class="masthead"><div class="mast home v3 v4' + (short ? ' short' : '') + (k === 'risk' ? ' risk' : '') + '"><div class="mast-top"><button class="mast-main" data-act="mfOpen" data-m="' + P + '"><p class="mast-lab">' + pName(P) + ' 현황<span class="verdict' + vCls(k) + '">' + VLAB[k] + '</span></p><b class="mast-num' + vCls(k) + '">' + (F.left < 0 ? '−' : '+') + won(Math.abs(F.left)) + '<em>원</em></b></button>' +
+    const t = today(); const M = t.slice(0, 7), M1 = C.addMonths(M, 1);
+    const payD = S.cards.length ? S.cards.map((c) => C.cardPayDate(c, M1)).sort().pop() : M1 + '-15';
+    const P = C.periodOf(S, payD); const F = flowBlock(P, t);
+    // 갚을 돈 계획(매달 얼마씩)도 이번 달 쓸 돈에서 뺌 (예상 화면과 같은 계산)
+    const debtPay = (C.monthOutlook(S, t, 1)[0] || {}).debtPay || 0;
+    const left = F.left - debtPay, spend = left - F.B;
+    const k = left < 0 ? 'risk' : left < F.B ? 'short' : 'ok', short = k !== 'ok';
+    const end = C.addDays(M1 + '-01', -1), days = Math.max(1, C.daysBetween(t, end) + 1);
+    // 지금 기간(지난달 카드값 낼 때까지) 통장 사정: 모자라면 통장 돈은 못 씀, 조금 남으면 그만큼만
+    const P0 = curP(); let warn = '';
+    if (P0 < P) { const F0 = flowBlock(P0, t); const cs = F0.f.schedule.filter((x) => x.src === 'card' && !x.done && x.amount); const when = cs.length ? mName(cs[0].payMonth) + ' 카드값' : '이번 카드값';
+      if (F0.left < 0) warn = '<p class="mast-warn"><b>현금은 쓰면 안 돼요</b> · ' + when + ' ' + shortWon(-F0.left) + '원 부족</p>';
+      else if (spend > 0 && F0.left < spend) warn = '<p class="mast-warn soft">현금은 <b>' + shortWon(F0.left) + '원</b>까지만 · 나머지는 카드로</p>'; }
+    const sub = spend >= 0 ? '<b>하루 약 ' + shortWon(Math.floor(spend / days)) + '원</b><span class="mast-buf"> · 남은 ' + days + '일</span>' : '쓰면 <b>' + shortWon(-spend) + '원</b> 모자라요';
+    return '<header class="masthead"><div class="mast home v3 v4' + (short ? ' short' : '') + (k === 'risk' ? ' risk' : '') + '"><div class="mast-top"><button class="mast-main" data-act="mfOpen" data-m="' + P + '"><p class="mast-lab">' + mName(M) + ' 자금 현황<span class="verdict' + vCls(k) + '">' + VLAB[k] + '</span></p><b class="mast-num' + vCls(k) + '">' + (spend < 0 ? '−' : '') + won(Math.abs(spend)) + '<em>원</em></b></button>' +
       '<a class="mast-btn" href="#/more" aria-label="전체 메뉴">' + MENU_IC + '</a></div>' +
-      '<p class="mast-sub">' + sub + '<span class="mast-buf"> · 남은 ' + days + '일</span>' + (F.B && k !== 'short' ? '<span class="mast-buf"> · 비상금 ' + shortWon(F.B) + '원 기준</span>' : '') + '</p>' +
-      '<button class="mast-chips" data-act="mfOpen" data-m="' + P + '"><span><span>수입</span><b>' + shortWon(F.cin) + '</b></span><span><span>카드값</span><b>' + shortWon(F.ccard) + '</b></span><span><span>고정비</span><b>' + shortWon(F.cfix) + '</b></span></button></div></header>';
+      '<p class="mast-sub">' + sub + (F.B ? '<span class="mast-buf"> · 비상금 ' + shortWon(F.B) + '원 기준</span>' : '') + '</p>' + warn +
+      '</div></header>';
   }
   function todoList() {
     const t = today(); const st = C.status(S, t); const out = [];
