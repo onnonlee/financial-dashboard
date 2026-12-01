@@ -990,3 +990,4 @@ body.pad-open .sheet.pop { top: auto; bottom: calc(var(--padh) + 12px); transfor
 /* 현황: 지금 카드값 낼 돈이 모자랄 때 한 줄 */
 .mast.v4 .mast-warn { margin-top: 6px; font-size: 13px; color: #ffb37a; }
 .mast-warn b { font-weight: 700; }
+.mast.v4 .mast-warn.soft { color: var(--text2); }
