@@ -332,13 +332,13 @@
     const end = C.addDays(M1 + '-01', -1), days = Math.max(1, C.daysBetween(t, end) + 1);
     // 지금 기간(지난달 카드값 낼 때까지) 통장 사정: 모자라면 통장 돈은 못 씀, 조금 남으면 그만큼만
     const P0 = curP(); let warn = '';
-    if (P0 < P) { const F0 = flowBlock(P0, t); const ds = F0.f.schedule.filter((x) => x.src === 'card' && !x.done && x.amount).map((x) => md(x.date)); const when = ds.length ? ds.join('·') + ' 카드값' : '이번 카드값';
-      if (F0.left < 0) warn = '<p class="mast-warn"><b>현금 쓰지 마세요</b> · ' + when + ' ' + shortWon(-F0.left) + '원 부족</p>';
+    if (P0 < P) { const F0 = flowBlock(P0, t); const cs = F0.f.schedule.filter((x) => x.src === 'card' && !x.done && x.amount); const when = cs.length ? mName(cs[0].payMonth) + ' 카드값' : '이번 카드값';
+      if (F0.left < 0) warn = '<p class="mast-warn"><b>현금은 쓰면 안 돼요</b> · ' + when + ' ' + shortWon(-F0.left) + '원 부족</p>';
       else if (spend > 0 && F0.left < spend) warn = '<p class="mast-warn soft">현금은 <b>' + shortWon(F0.left) + '원</b>까지만 · 나머지는 카드로</p>'; }
     const sub = spend >= 0 ? '<b>하루 약 ' + shortWon(Math.floor(spend / days)) + '원</b><span class="mast-buf"> · 남은 ' + days + '일</span>' : '쓰면 <b>' + shortWon(-spend) + '원</b> 모자라요';
-    return '<header class="masthead"><div class="mast home v3 v4' + (short ? ' short' : '') + (k === 'risk' ? ' risk' : '') + '"><div class="mast-top"><button class="mast-main" data-act="mfOpen" data-m="' + P + '"><p class="mast-lab">' + mName(M) + ' 카드 예산<span class="verdict' + vCls(k) + '">' + VLAB[k] + '</span></p><b class="mast-num' + vCls(k) + '">' + (spend < 0 ? '−' : '') + won(Math.abs(spend)) + '<em>원</em></b></button>' +
+    return '<header class="masthead"><div class="mast home v3 v4' + (short ? ' short' : '') + (k === 'risk' ? ' risk' : '') + '"><div class="mast-top"><button class="mast-main" data-act="mfOpen" data-m="' + P + '"><p class="mast-lab">' + mName(M) + ' 자금 현황<span class="verdict' + vCls(k) + '">' + VLAB[k] + '</span></p><b class="mast-num' + vCls(k) + '">' + (spend < 0 ? '−' : '') + won(Math.abs(spend)) + '<em>원</em></b></button>' +
       '<a class="mast-btn" href="#/more" aria-label="전체 메뉴">' + MENU_IC + '</a></div>' +
-      '<p class="mast-sub">' + sub + (F.B ? '<span class="mast-buf"> · 비상금 ' + shortWon(F.B) + '원 빼고</span>' : '') + '</p>' + warn +
+      '<p class="mast-sub">' + sub + (F.B ? '<span class="mast-buf"> · 비상금 ' + shortWon(F.B) + '원 기준</span>' : '') + '</p>' + warn +
       '<button class="mast-chips" data-act="mfOpen" data-m="' + P + '"><span><span>수입</span><b>' + shortWon(F.cin) + '</b></span><span><span>' + mName(M1) + ' 카드값</span><b>' + shortWon(F.ccard) + '</b></span><span><span>' + (debtPay ? '고정비 등' : '고정비') + '</span><b>' + shortWon(F.cfix + debtPay) + '</b></span></button></div></header>';
   }
   function todoList() {
