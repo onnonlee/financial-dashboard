@@ -986,3 +986,7 @@ body.pad-open .sheet.pop { top: auto; bottom: calc(var(--padh) + 12px); transfor
 .mast-sub .mast-buf { font-size: inherit; font-weight: 400; opacity: .75; margin: 0; }
 
 .mflow .mf-cap b .mf-done { font-size: 13px; font-weight: 500; margin: 0; }
+
+/* 현황: 지금 카드값 낼 돈이 모자랄 때 한 줄 */
+.mast.v4 .mast-warn { margin-top: 6px; font-size: 13px; color: #ffb37a; }
+.mast-warn b { font-weight: 700; }
