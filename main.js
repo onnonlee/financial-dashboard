@@ -4,7 +4,7 @@
   const C = window.Core;
   const KEY = 'money.v2';
   const OLDKEY = 'money.v1';
-  const VERSION = '4.19';
+  const VERSION = '4.20';
 
   // ---------- 저장 ----------
   const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -322,16 +322,16 @@
   function homeMast3() {
     const t = today(); const P = flowDefault(t); const F = flowBlock(P, t);
     const k = F.lk, short = k !== 'ok', days = Math.max(1, C.daysBetween(t, F.f.end) + 1);
-    const sub = k === 'risk' ? '통장·마통 한도를 다 모아도 <b>' + won(-F.left) + '원</b>이 모자라요' : short ? '비상금에서 <b>' + won(F.B - F.left) + '원</b>을 꺼내 써야 해요' : '<b>하루 약 ' + shortWon(Math.max(0, Math.floor((F.left - F.B) / days))) + '원</b>';
+    const sub = k === 'risk' ? '<b>' + shortWon(-F.left) + '원</b> 모자라요' : short ? '비상금 ' + shortWon(F.B) + '원까지 <b>' + shortWon(F.B - F.left) + '원</b> 모자라요' : '<b>하루 약 ' + shortWon(Math.max(0, Math.floor((F.left - F.B) / days))) + '원</b>';
     return '<header class="masthead"><div class="mast home v3 v4' + (short ? ' short' : '') + (k === 'risk' ? ' risk' : '') + '"><div class="mast-top"><button class="mast-main" data-act="mfOpen" data-m="' + P + '"><p class="mast-lab">' + pName(P) + ' 현황<span class="verdict' + vCls(k) + '">' + VLAB[k] + '</span></p><b class="mast-num' + vCls(k) + '">' + (F.left < 0 ? '−' : '+') + won(Math.abs(F.left)) + '<em>원</em></b></button>' +
       '<a class="mast-btn" href="#/more" aria-label="전체 메뉴">' + MENU_IC + '</a></div>' +
-      '<p class="mast-sub">' + sub + '<span class="mast-buf"> · 남은 ' + days + '일</span>' + (F.B ? '<span class="mast-buf"> · 비상금 ' + shortWon(F.B) + '원 기준</span>' : '') + '</p>' +
+      '<p class="mast-sub">' + sub + '<span class="mast-buf"> · 남은 ' + days + '일</span>' + (F.B && k !== 'short' ? '<span class="mast-buf"> · 비상금 ' + shortWon(F.B) + '원 기준</span>' : '') + '</p>' +
       '<button class="mast-chips" data-act="mfOpen" data-m="' + P + '"><span><span>수입</span><b>' + shortWon(F.cin) + '</b></span><span><span>카드값</span><b>' + shortWon(F.ccard) + '</b></span><span><span>고정비</span><b>' + shortWon(F.cfix) + '</b></span></button></div></header>';
   }
   function todoList() {
     const t = today(); const st = C.status(S, t); const out = [];
     for (const x of C.todos(S, t)) {
-      if (x.kind === 'move') out.push({ key: x.key, due: x.due, act: 'todoMove', data: { key: x.key }, t: esc(x.from.name) + ' → ' + esc(x.to.name) + ' ' + won(x.amount) + '원 옮기기', s: moveWhy(x) + (x.enough ? '' : ' · ' + esc(x.from.name) + '에도 모자라요'), warn: !x.enough || x.excluded });
+      if (x.kind === 'move') out.push({ key: x.key, due: x.due, act: 'todoMove', data: { key: x.key }, t: esc(x.from.name) + ' → ' + esc(x.to.name) + ' ' + won(x.amount) + '원 옮기기', s: moveWhy(x) + (x.enough ? '' : ' · 옮겨도 ' + won(x.need - x.amount) + '원 모자라요'), warn: !x.enough || x.excluded });
       else out.push({ key: x.key, due: x.due, act: 'cardApp', data: { id: x.card.id, m: x.m }, t: esc(x.card.name) + ' ' + mName(x.m) + ' 결제 예정 금액 적기', s: md(x.payDate) + ' 출금 · 카드앱 숫자를 적으면 계산이 정확해져요' });
     }
     const cp = C.cashPlan(S, t);
@@ -407,10 +407,10 @@
     const r = (x) => '<div class="mf-tr' + (isPast(x) ? ' off' : '') + '"><span class="d">' + md(x.date) + '</span><span class="n">' + esc(x.name) + '</span><b class="amt' + (x.dir === 'in' ? ' in' : '') + '">' + (x.dir === 'in' ? PL : MN) + won(x.amount) + '</b></div>';
     // 카드값은 카드 아래에 청구(카드앱 확인액)와 미청구(그 뒤 쓴 것·카드로 나갈 고정비)를 나눠 보여줌
     const sub = (x, lab, amt, note) => '<div class="mf-tr sub' + (isPast(x) ? ' off' : '') + '"><span class="d"></span><span class="n">' + lab + (note ? '<small>' + note + '</small>' : '') + '</span><b class="amt">' + won(amt) + '</b></div>';
-    const it = (x, i) => '<div class="mf-tr sub it' + (isPast(x) ? ' off' : '') + '"><span class="d"></span><span class="n">' + esc(i.name) + '<small>' + (i.src === 'record' ? '사용' : i.inst ? '할부' : '고정비') + '</small></span><b class="amt">' + won(i.amount) + '</b></div>';
+    // 카드값은 카드 아래에 고정비 · 할부 · 이번 달 쓴 것으로 나눠 보여줌 (항목은 카드 화면에서)
     const cardRows = (x) => { if (x.src !== 'card') return ''; const b = C.cardBill(S, x.id, x.payMonth); if (b.paidAmount != null) return '';
-      const inc = b.items.filter((i) => i.included);
-      return (b.app ? sub(x, '청구', b.app.amount, '카드앱') + inc.map((i) => it(x, i)).join('') : '') + (b.pendingTotal || !b.app ? sub(x, '미청구', b.pendingTotal, '') + b.pending.map((i) => it(x, i)).join('') : ''); };
+      const fx = sum(b.items.filter((i) => i.src === 'fixed'), (i) => i.amount), inst = sum(b.items.filter((i) => i.inst), (i) => i.amount), used = Math.max(0, b.total - fx - inst);
+      return (fx ? sub(x, '고정비', fx, '') : '') + (inst ? sub(x, '할부', inst, '') : '') + sub(x, '사용', used, ''); };
     const list = (xs) => xs.map((x) => r(x) + cardRows(x)).join('');
     const cnt = (xs) => (counted(xs).length || xs.length) + '건';
     const grp = (k, lab) => { const xs = by(k); if (!xs.length) return '';
