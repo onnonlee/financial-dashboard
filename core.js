@@ -359,7 +359,7 @@
     const items = itemsBetween(st, today, end, today).filter((it) => ids.has(it.acct) && it.amount)
       .map((it) => (it.src === 'card' ? Object.assign({}, it, { date: bizAfter(it.date) }) : it))
       .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : (a.dir === 'in' ? 0 : 1) - (b.dir === 'in' ? 0 : 1)));
-    const moves = [];
+    const moves = []; const stuck = new Set(); // stuck: 옮겨도 다 못 채우는 통장 (다시 채우려다 서로 주고받는 것 막기)
     // 통장 하나의 흐름: [{date, delta}] (들어올 돈 먼저)
     const evs = (id) => {
       const e = items.filter((it) => it.acct === id).map((it) => ({ date: it.date, d: it.dir === 'in' ? it.amount : -it.amount, it }));
@@ -373,6 +373,7 @@
       // 처음 모자라는 곳 찾기
       let hit = null;
       for (const a of accts) {
+        if (stuck.has(a.id)) continue;
         let cur = start[a.id];
         for (const e of evs(a.id)) { cur += e.d; if (cur < 0 && e.d < 0) { if (!hit || e.date < hit.date) hit = { acct: a, date: e.date, need: -cur, it: e.it }; break; } }
       }
@@ -384,8 +385,11 @@
       const ok = cands.find((c) => c.cap >= hit.need);
       const src = ok || cands[0];
       const enough = !!ok;
-      const amount = enough ? round(hit.need, src.cap) : hit.need;
+      // 다 못 채우면 보낼 통장이 비지 않는 만큼만 옮기고, 이 통장은 더 채우지 않음
+      const amount = enough ? round(hit.need, src.cap) : Math.max(0, src ? src.cap : 0);
       const why = items.filter((it) => it.acct === hit.acct.id && it.dir === 'out' && it.date >= due && it.date <= hit.date);
+      if (!enough) stuck.add(hit.acct.id);
+      if (!amount) continue;
       moves.push({ key: 'move:' + hit.acct.id + ':' + hit.date, kind: 'move', due, amount, need: hit.need, from: src ? src.a : null, to: hit.acct, payDate: hit.date, why, enough, excluded: !inc.has(hit.acct.id) });
       if (!src) break;
     }
