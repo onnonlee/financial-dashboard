@@ -338,7 +338,7 @@
     const end = C.addDays(M1 + '-01', -1), days = Math.max(1, C.daysBetween(t, end) + 1);
     const warn = cashWarn(t, spend);
     const sub = spend >= 0 ? '<b>하루 약 ' + shortWon(Math.floor(spend / days)) + '원</b><span class="mast-buf"> · 남은 ' + days + '일</span>' : '쓰면 <b>' + shortWon(-spend) + '원</b> 모자라요';
-    return '<header class="masthead"><div class="mast home v3 v4' + (short ? ' short' : '') + (k === 'risk' ? ' risk' : '') + '"><div class="mast-top"><button class="mast-main" data-act="mfOpen" data-m="' + P + '"><p class="mast-lab">' + mName(M) + ' 자금 현황<span class="verdict' + vCls(k) + '">' + VLAB[k] + '</span></p><b class="mast-num' + vCls(k) + '">' + (spend < 0 ? '−' : '') + won(Math.abs(spend)) + '<em>원</em></b></button>' +
+    return '<header class="masthead"><div class="mast home v3 v4' + (short ? ' short' : '') + (k === 'risk' ? ' risk' : '') + '"><div class="mast-top"><div class="mast-main"><p class="mast-lab">' + mName(M) + ' 자금 현황<span class="verdict' + vCls(k) + '">' + VLAB[k] + '</span></p><b class="mast-num' + vCls(k) + '">' + (spend < 0 ? '−' : '') + won(Math.abs(spend)) + '<em>원</em></b></div>' +
       '<a class="mast-btn" href="#/more" aria-label="전체 메뉴">' + MENU_IC + '</a></div>' +
       '<p class="mast-sub">' + sub + '<span class="mast-buf"> · <button class="buf-link" data-act="setBufMonth" data-m="' + C.addMonths(P, -1) + '">비상금 ' + shortWon(F.B) + '원</button> 기준</span>' + '</p>' + warn +
       '</div></header>';
@@ -500,23 +500,25 @@
     if (!isPrev && !rows.some((r) => r.month === olSel)) olSel = rows[0] && rows[0].month;
     const si = isPrev ? -1 : Math.max(0, rows.findIndex((r) => r.month === olSel)); const r = isPrev ? null : rows[si]; const B = Bs[Math.max(0, si)]; const v = lefts[si]; const lo = shorts[si]; const k = ks[si]; const over = v - B; const perDay = r ? Math.floor(Math.max(0, over) / Math.max(1, r.daysLeft) / 100) * 100 : 0;
     const shortN = (n) => (n < 0 ? '−' : '') + shortWon(Math.abs(n));
+    // 여유 숫자는 막대 꼭대기에 붙어 따라다님, 비상금은 달 이름 바로 아래(누르면 바꾸기)
+    const VH = 16; const vLab = (t, barH) => '<span class="ocol-v" style="bottom:' + (barH + 3) + 'px">' + t + '</span>';
+    const bufLab = (m, b) => '<span class="ocol-buf" data-act="setBufMonth" data-m="' + m + '">' + (b ? shortWon(b) : '0') + '</span>';
     let h = '<section class="card">' + head('달마다 여유', '7개월') +
-      (Bs.some((b) => b) ? '<div class="olegend"><span><i class="ok"></i>여유</span><span><i class="bad"></i>부족</span><span><i class="risk"></i>위험</span><button class="oleg-buf" data-act="setBufMonth" data-m="' + (isPrev ? prevM : r.month) + '"><i class="buf"></i>' + mName(isPrev ? prevM : r.month) + ' 비상금 <b>' + shortWon(isPrev ? bufAmt(prevM) : B) + '원</b></button></div>' : '') +
-      '<div class="ochart">' + (prevM ? '<button class="ocol prev' + (isPrev ? ' on' : '') + '" data-act="olPick" data-m="' + prevM + '"><span class="ocol-v">' + shortN(pv) + '</span><span class="ocol-pos" style="height:' + posH + 'px">' + (pv > 0 ? '<i style="height:' + Math.max(3, Math.round(posH * pv / pmx)) + 'px"></i>' : '') + '</span>' + (negH ? '<span class="ocol-neg" style="height:' + negH + 'px">' + (pv < 0 ? '<i style="height:' + Math.max(3, Math.round(negH * -pv / nmx)) + 'px"></i>' : '') + '</span>' : '') + '<span class="ocol-m">' + mName(prevM) + '</span></button>' : '') + rows.map((x, i) => {
+      (Bs.some((b) => b) ? '<div class="olegend"><span><i class="ok"></i>여유</span><span><i class="bad"></i>부족</span><span><i class="risk"></i>위험</span><span><i class="buf"></i>비상금</span></div>' : '') +
+      '<div class="ochart">' + (prevM ? '<button class="ocol prev' + (isPrev ? ' on' : '') + '" data-act="olPick" data-m="' + prevM + '"><span class="ocol-pos" style="height:' + (posH + VH) + 'px">' + vLab(shortN(pv), pv > 0 ? Math.max(3, Math.round(posH * pv / pmx)) : 0) + (pv > 0 ? '<i style="height:' + Math.max(3, Math.round(posH * pv / pmx)) + 'px"></i>' : '') + '</span>' + (negH ? '<span class="ocol-neg" style="height:' + negH + 'px">' + (pv < 0 ? '<i style="height:' + Math.max(3, Math.round(negH * -pv / nmx)) + 'px"></i>' : '') + '</span>' : '') + '<span class="ocol-m">' + mName(prevM) + '</span>' + bufLab(prevM, bufAmt(prevM)) + '</button>' : '') + rows.map((x, i) => {
         const w = lefts[i]; const neg = shorts[i];
         return '<button class="ocol' + (i === si ? ' on' : '') + (neg ? ' neg' : '') + (ks[i] === 'risk' ? ' risk' : '') + '" data-act="olPick" data-m="' + x.month + '">' +
-          '<span class="ocol-v">' + shortN(w - Bs[i]) + '</span>' +
-          '<span class="ocol-pos" style="height:' + posH + 'px">' + (w > 0 ? (() => { const bh = (n) => Math.max(3, Math.round(posH * n / pmx)); const b = Math.min(w, Bs[i]);
+          '<span class="ocol-pos" style="height:' + (posH + VH) + 'px">' + (() => { const bh = (n) => Math.max(3, Math.round(posH * n / pmx)); const b = Math.min(w, Bs[i]); return vLab(shortN(w - Bs[i]), w > 0 ? (w > b ? bh(w - b) : 0) + (b ? bh(b) : 0) : 0); })() + (w > 0 ? (() => { const bh = (n) => Math.max(3, Math.round(posH * n / pmx)); const b = Math.min(w, Bs[i]);
             // 아래 회색 = 그 달 비상금, 위 = 비상금 빼고 남는 돈
             return '<span class="ostack">' + (w > b ? '<i style="height:' + bh(w - b) + 'px"></i>' : '') + (b ? '<em style="height:' + bh(b) + 'px"></em>' : '') + '</span>'; })() : '') + '</span>' +
           (negH ? '<span class="ocol-neg" style="height:' + negH + 'px">' + (lefts[i] < 0 ? '<i style="height:' + Math.max(3, Math.round(negH * -lefts[i] / nmx)) + 'px"></i>' : '') + '</span>' : '') +
-          '<span class="ocol-m">' + (i === 0 ? '이번 달' : mName(x.month)) + '</span></button>';
+          '<span class="ocol-m">' + (i === 0 ? '이번 달' : mName(x.month)) + '</span>' + bufLab(x.month, Bs[i]) + '</button>';
       }).join('') + '</div>';
     if (r) {
       // 이 달에 끝나는 할부·다 갚는 돈·들어올 돈: 칩 대신 한 줄 글로
-      const nm = (x) => esc(x.replace(/\s*\d+개월.*$/, '').replace(/\s*다 갚음$/, ''));
+      const nm = (x) => esc(x.replace(/\s*\d+개월/, '').replace(/\s*\d+건/, '').replace(/\s*다 갚음$/, ''));
       const endI = r.ends.filter((x) => !/다 갚음$/.test(x)).map(nm), endD = r.ends.filter((x) => /다 갚음$/.test(x)).map(nm);
-      const notes = [endI.length ? '할부 끝 ' + endI.join(', ') : '', endD.length ? '다 갚음 ' + endD.join(', ') : '', r.extras.length ? '들어올 돈 ' + r.extras.map((x) => esc(x.name)).join(', ') : ''].filter(Boolean);
+      const notes = [endI.length ? '마지막 할부: ' + endI.join(', ') : '', endD.length ? '다 갚음: ' + endD.join(', ') : '', r.extras.length ? '따로 들어올 돈: ' + r.extras.map((x) => esc(x.name)).join(', ') : ''].filter(Boolean);
       const tags = notes.join(' · ');
       h += '<button class="opick' + vCls(k) + '" data-act="outlookDetail" data-m="' + r.month + '">' +
         '<span class="opick-top"><span class="opick-m">' + mName(r.month) + '</span><span class="verdict' + vCls(k) + '">' + VLAB[k] + '</span><span class="opick-more">흐름 보기' + I.right + '</span></span>' +
@@ -529,7 +531,7 @@
       h += '<div class="opick' + vCls(pk) + '"><span class="opick-top"><span class="opick-m">' + mName(prevM) + '</span><span class="verdict' + vCls(pk) + '">' + VLAB[pk] + '</span></span>' +
         '<span class="opick-lab">' + mName(prevM) + ' 카드값까지 내고 남는 돈</span><b class="opick-v">' + (pv < 0 ? '−' : '') + won(Math.abs(pv)) + '<em>원</em></b>' +
         '<span class="opick-s">' + (pv < 0 ? '비상금 0원 기준이에요. 아래 통장 흐름을 보세요.' : '비상금 ' + shortWon(pB) + '원 기준') + '</span></div>'; }
-    h += '<p class="hint">' + (Bs.some((b) => b) ? '막대 위 숫자는 비상금 빼고 카드로 쓸 수 있는 돈이에요. 아래 회색이 그 달 비상금이라, 회색만 있으면 부족, 0 밑으로 내려가면 위험이에요. ' : '') + '막대를 누르면 그 달이 아래에 나와요.</p></section>';
+    h += '<p class="hint">' + (Bs.some((b) => b) ? '막대 위 숫자는 비상금 빼고 카드로 쓸 수 있는 돈이에요. 아래 회색이 그 달 비상금이라, 회색만 있으면 부족, 0 밑으로 내려가면 위험이에요. 달 이름 아래 숫자가 그 달 비상금이고, 누르면 바꿀 수 있어요. ' : '') + '막대를 누르면 그 달이 아래에 나와요.</p></section>';
     if (r || isPrev) { const fM = isPrev ? prevM : r.month; const fP = payP(fM); const fb = flowBlock(fP, today()); h += '<section class="card mflow" id="olflow">' + '<div class="sec-head"><h2>통장 흐름<small class="mf-range">' + md(fb.f.start) + '~' + md(fb.f.end) + '</small></h2></div>' + '<p class="hint mf-why">' + mName(fM) + '에 쓴 카드값이 나가는 기간이에요. 지금 통장으로 다 낼 수 있는지 봐요.</p>' + fb.h + '</section>'; }
     // 한 번씩 받는 돈
     const ex = (S.extras || []).slice().sort((a, b) => (a.date < b.date ? -1 : 1));
