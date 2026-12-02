@@ -809,7 +809,7 @@ body.pad-open .screen.ob { padding-bottom: var(--padh); }
 .og summary::-webkit-details-marker { display: none; }
 .og summary i { width: 10px; height: 10px; border-radius: 50%; flex: none; background: var(--text3); }
 .og.in summary i { background: #2fbf87; } .og.out summary i { background: #ff7a3d; } .og.cv summary i { background: #6b5cff; }
-.og.debt summary i { background: #e5484d; } .og.carry summary i { background: var(--blue); } .og.spent summary i { background: #f5a623; }
+.og.debt summary i { background: #d6457a; } .og.carry summary i { background: var(--blue); } .og.spent summary i { background: #f5a623; }
 .og-t { flex: 1; min-width: 0; font-size: 15px; font-weight: 600; }
 .og-t small { font-size: 12px; font-weight: 500; color: var(--text3); margin-left: 6px; }
 .og summary b { font-size: 15px; font-weight: 700; }
@@ -817,7 +817,7 @@ body.pad-open .screen.ob { padding-bottom: var(--padh); }
 .og-chev { display: flex; width: 16px; color: var(--text3); transition: transform .15s; }
 .og-chev svg { width: 16px; height: 16px; }
 .og[open] .og-chev { transform: rotate(90deg); }
-.og-body { background: var(--soft); border-radius: 12px; padding: 6px 12px; margin: 0 0 12px; }
+.og-body { background: var(--soft); border-radius: 12px; padding: 6px 26px 6px 12px; margin: 0 0 12px; }
 .og-row { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; font-size: 14px; color: var(--text2); }
 .og-row + .og-row { border-top: 1px dashed var(--line); }
 .og-row small { font-size: 12px; color: var(--text3); margin-left: 4px; }
