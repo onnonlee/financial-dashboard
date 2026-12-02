@@ -868,10 +868,10 @@
     const xs = f.schedule.filter((it) => it.dir === 'out' && !it.skip && (it.src === 'loan' || it.cat === '대출'));
     if (!xs.length) return '';
     const done = xs.filter((x) => x.done).length;
-    const lrow = (x) => row({ lead: x.done ? '<span class="date ok">✓</span>' : '<span class="date">' + md(x.date) + '</span>', t: esc(x.name), s: (x.done ? md(x.date) + ' 나감 · ' : '') + esc((acct(x.acct) || {}).name || '') + (x.family ? ' · ' + esc(x.family) + ' 대납' : ''), amt: won(x.amount), amtCls: x.done ? 'muted' : '' });
+    const lrow = (x) => row({ t: esc(x.name), s: md(x.date) + (x.done ? ' 납부' : ' 출금 예정') + ' · ' + esc((acct(x.acct) || {}).name || '') + (x.family ? ' · ' + esc(x.family) + ' 대납' : ''), amt: won(x.amount), amtCls: x.done ? 'muted' : '' });
     const dn = xs.filter((x) => x.done), left = xs.filter((x) => !x.done);
-    return '<section class="card">' + head('대출·이자', xs.length + '건 중 ' + done + '건 나감', 'loans') + left.map(lrow).join('') +
-      (dn.length ? '<details class="refl-more"><summary>나간 ' + dn.length + '건 · ' + won(sum(dn, (x) => x.amount)) + '원</summary>' + dn.map(lrow).join('') + '</details>' : '') + '<p class="hint">날짜가 지나면 나간 걸로 표시해요. 실제로 안 나갔으면 그 통장 잔액을 고쳐 주세요.</p></section>';
+    return '<section class="card">' + head('대출·이자', xs.length + '건 중 ' + done + '건 납부', 'loans') + left.map(lrow).join('') +
+      (dn.length ? '<details class="refl-more"><summary>납부 ' + dn.length + '건 · ' + won(sum(dn, (x) => x.amount)) + '원</summary>' + dn.map(lrow).join('') + '</details>' : '') + '<p class="hint">날짜가 지나면 나간 걸로 표시해요. 실제로 안 나갔으면 그 통장 잔액을 고쳐 주세요.</p></section>';
   }
 
   // ===== 계좌 =====
