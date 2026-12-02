@@ -370,7 +370,9 @@
     const t = today(); const p = C.cashPlan(S, t); if (!p.rows.length) return '';
     const sal = p.rows.some((r) => r.items.some((it) => it.cat === '급여'));
     const mv = p.moves.filter((m) => m.from);
-    const sub = mv.length ? mv.length + '번 옮기면 돼요' : '옮길 돈 없어요';
+    const lows = p.rows.filter((r) => r.low < 0); const lack = lows.reduce((n, r) => n - r.low, 0);
+    // 모자라는 통장이 있으면 그 금액을, 다 되면 '옮기지 않아도 돼요'
+    const sub = mv.length ? mv.length + '번 옮기면 돼요' + (lack ? ' · 그래도 ' + won(lack) + '원 모자라요' : '') : lack ? (lows.length === 1 ? esc(lows[0].account.name) + ' ' : '') + won(lack) + '원 모자라요 · 옮겨서 채울 돈이 없어요' : '옮기지 않아도 다 나가요';
     return '<section class="card">' + head('통장별 잔액', md(p.end) + ' 카드값까지') +
       '<p class="hint plan-hint">' + md(p.end) + ' 카드값이 나갈 때까지 통장마다 들어오고 나가는 돈을 계산했어요. ' + '<b>' + sub + '</b></p>' +
       (mv.length ? '<div class="plan-moves">' + mv.map((m) => '<button class="plan-move' + (m.enough ? '' : ' warn') + '" data-act="todoMove" data-key="' + esc(m.key) + '"><span class="pm-when">' + md(m.due) + '까지</span><span class="pm-what">' + esc(m.from.name) + ' → ' + esc(m.to.name) + ' <b>' + won(m.amount) + '원</b></span><span class="pm-why">' + moveWhy(m) + '</span></button>').join('') + '</div>' : '') +
