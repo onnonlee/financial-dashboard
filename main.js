@@ -321,20 +321,22 @@
   // 현황 = 흐름과 같은 기간·같은 계산 (지금 통장 + 남은 수입 − 남은 나갈 돈)
   // 현황 = 이번 달(달력) 카드로 쓸 수 있는 돈: 이번 달 쓴 카드값이 나가는 기간(다음 월급 주기)이 끝날 때 남을 돈 − 비상금
   // 지금 기간의 카드값(지난달 쓴 것)을 낼 돈이 모자라면 아래에 따로 한 줄
+  // N월에 쓴 카드값이 나가는 통장 기간 (그 달 쓴 카드값 = 다음 달 카드 날)
+  const payP = (M) => { const M1 = C.addMonths(M, 1); const d = S.cards.length ? S.cards.map((c) => C.cardPayDate(c, M1)).sort().pop() : M1 + '-15'; return C.periodOf(S, d); };
+  // 지금 기간 카드값을 낼 통장 돈이 모자라면 한 줄 (상단 카드·예상 이번 달 같이 씀)
+  function cashWarn(t, spend) { const P0 = curP(); if (P0 >= payP(t.slice(0, 7))) return '';
+    const F0 = flowBlock(P0, t); const cs = F0.f.schedule.filter((x) => x.src === 'card' && !x.done && x.amount); const when = cs.length ? mName(cs[0].payMonth) + ' 카드값' : '이번 카드값';
+    if (F0.left < 0) return '<p class="mast-warn"><b>현금은 쓰면 안 돼요</b> · ' + when + ' ' + shortWon(-F0.left) + '원 부족</p>';
+    if (spend > 0 && F0.left < spend) return '<p class="mast-warn soft">현금은 <b>' + shortWon(F0.left) + '원</b>까지만 · 나머지는 카드로</p>';
+    return ''; }
   function homeMast3() {
     const t = today(); const M = t.slice(0, 7), M1 = C.addMonths(M, 1);
-    const payD = S.cards.length ? S.cards.map((c) => C.cardPayDate(c, M1)).sort().pop() : M1 + '-15';
-    const P = C.periodOf(S, payD); const F = flowBlock(P, t);
-    // 갚을 돈 계획(매달 얼마씩)도 이번 달 쓸 돈에서 뺌 (예상 화면과 같은 계산)
-    const debtPay = (C.monthOutlook(S, t, 1)[0] || {}).debtPay || 0;
-    const left = F.left - debtPay, spend = left - F.B;
+    const P = payP(M); const F = flowBlock(P, t);
+    // 갚을 돈 계획은 흐름(F.left)에 이미 들어 있음 (예상 화면과 같은 계산)
+    const left = F.left, spend = left - F.B;
     const k = left < 0 ? 'risk' : left < F.B ? 'short' : 'ok', short = k !== 'ok';
     const end = C.addDays(M1 + '-01', -1), days = Math.max(1, C.daysBetween(t, end) + 1);
-    // 지금 기간(지난달 카드값 낼 때까지) 통장 사정: 모자라면 통장 돈은 못 씀, 조금 남으면 그만큼만
-    const P0 = curP(); let warn = '';
-    if (P0 < P) { const F0 = flowBlock(P0, t); const cs = F0.f.schedule.filter((x) => x.src === 'card' && !x.done && x.amount); const when = cs.length ? mName(cs[0].payMonth) + ' 카드값' : '이번 카드값';
-      if (F0.left < 0) warn = '<p class="mast-warn"><b>현금은 쓰면 안 돼요</b> · ' + when + ' ' + shortWon(-F0.left) + '원 부족</p>';
-      else if (spend > 0 && F0.left < spend) warn = '<p class="mast-warn soft">현금은 <b>' + shortWon(F0.left) + '원</b>까지만 · 나머지는 카드로</p>'; }
+    const warn = cashWarn(t, spend);
     const sub = spend >= 0 ? '<b>하루 약 ' + shortWon(Math.floor(spend / days)) + '원</b><span class="mast-buf"> · 남은 ' + days + '일</span>' : '쓰면 <b>' + shortWon(-spend) + '원</b> 모자라요';
     return '<header class="masthead"><div class="mast home v3 v4' + (short ? ' short' : '') + (k === 'risk' ? ' risk' : '') + '"><div class="mast-top"><button class="mast-main" data-act="mfOpen" data-m="' + P + '"><p class="mast-lab">' + mName(M) + ' 자금 현황<span class="verdict' + vCls(k) + '">' + VLAB[k] + '</span></p><b class="mast-num' + vCls(k) + '">' + (spend < 0 ? '−' : '') + won(Math.abs(spend)) + '<em>원</em></b></button>' +
       '<a class="mast-btn" href="#/more" aria-label="전체 메뉴">' + MENU_IC + '</a></div>' +
@@ -413,7 +415,9 @@
     const ctot = (xs) => tot(counted(xs));
     // 연하게 = 계산에 안 들어감 (지난 것, 머니에 안 넣는 통장)
     const isPast = (x) => x.date < t || x.done || (start != null && !inc.has(x.acct));
-    const left = (start || 0) + ctot(by('in')) - ctot(items.filter((x) => x.dir === 'out'));
+    // 갚을 돈 계획: 이 기간에 카드값이 나가는 달(예상 화면의 그 달)의 몫
+    const orow = start != null ? outRows(7).find((x) => payP(x.month) === P) : null; const debts = orow ? orow.debtLines.filter((l) => l.debt.dir === 'pay' && l.amount) : []; const debtPay = sum(debts, (l) => l.amount);
+    const left = (start || 0) + ctot(by('in')) - ctot(items.filter((x) => x.dir === 'out')) - debtPay;
     // 부호는 작고 가볍게(.sg)
     const MN = '<span class="sg">−</span>', PL = '<span class="sg">+</span>';
     // 펼친 목록은 표처럼: 날짜 · 항목 · 금액 줄 맞춤
@@ -445,9 +449,10 @@
     if (cards.length) h += box('out k-card', '카드값', cards, '나감', MN);
     if (by('loan').length) h += box('out k-loan', '대출·이자', by('loan'), '나감', MN);
     if (by('fix').length) h += box('out k-fix', '구독·보험 등', by('fix'), '나감', MN);
+    if (debtPay) h += '<details class="mf-sec out k-loan mf-infold"><summary class="mf-cap"><span>갚을 돈<small>' + debts.length + '건 · 계획</small></span><span class="mf-capr"><b>' + MN + won(debtPay) + '</b><em class="mf-chev"></em></span></summary>' + debts.map((l) => '<div class="mf-tr"><span class="d"></span><span class="n">' + esc(l.debt.who) + '</span><b class="amt">' + won(l.amount) + '</b></div>').join('') + '</details>';
     if (!ins.length && !cards.length && !fixed.length) h += '<p class="hint">이 달에 들어오고 나갈 돈이 아직 없어요.</p>';
     // 맨 아래: 수입 − 카드값 − 고정비를 비상금 기준으로 여유/부족/위험
-    const B = bufAmt(P); const lk = left < 0 ? 'risk' : left < B ? 'short' : 'ok';
+    const B = bufAmt(C.addMonths(P, -1)); const lk = left < 0 ? 'risk' : left < B ? 'short' : 'ok';
     if (P < cur) { const net = tot(ins) - tot(items.filter((x) => x.dir === 'out'));
       h += '<div class="mf-sec mf-left"><div class="mf-cap"><span>남은 돈<small>수입 − 나간 돈</small></span><span class="mf-capr"><b>' + (net < 0 ? MN : PL) + won(Math.abs(net)) + '</b><em class="mf-chev mf-sp"></em></span></div></div>';
       return { h, f, left: net, lk: 'ok', B, cin: tot(ins), ccard: tot(cards), cfix: tot(fixed) }; }
@@ -457,7 +462,7 @@
   // 종합: 이번 달만. 다른 달은 예상 탭에서 같은 모양으로
   function monthFlowCard(t) {
     const P = flowDefault(t); const { h, f } = flowBlock(P, t);
-    return '<section class="card mflow"><button class="sec-head mf-head" data-act="mfOpen" data-m="' + P + '"><h2>' + pName(P) + ' 흐름<small class="mf-range">' + md(f.start) + '~' + md(f.end) + '</small></h2><span>' + I.right + '</span></button>' + h + '</section>';
+    return '<section class="card mflow"><button class="sec-head mf-head" data-act="mfOpen" data-m="' + P + '"><h2>통장 흐름<small class="mf-range">' + md(f.start) + '~' + md(f.end) + '</small></h2><span>' + I.right + '</span></button>' + h + '</section>';
   }
   function homeScreen() {
     const t = today(); const st = C.status(S, t);
@@ -485,7 +490,7 @@
     const Bs = rows.map((x) => bufAmt(x.month)); const lefts = vals.map((v, i) => (i === 0 ? v + Bs[0] : v)); const shorts = lefts.map((x, i) => x < Bs[i]); const ks = lefts.map((x, i) => (x < 0 ? 'risk' : x < Bs[i] ? 'short' : 'ok'));
     const prevM = rows[0] ? C.addMonths(rows[0].month, -1) : null;
     // 지난달 막대 = 그 달 수입 − 나간 돈 (지난달 흐름 맨 아래와 같은 값)
-    const pv = prevM ? flowBlock(C.addMonths(flowDefault(today()), -1), today()).left : 0;
+    const pv = prevM ? flowBlock(payP(prevM), today()).left : 0;
     const pmx = Math.max(1, Math.max(0, ...Bs) * 1.4, ...lefts, pv); const nmx = Math.max(0, ...lefts.map((x) => -x), -pv);
     const negH = nmx ? Math.round(120 * nmx / (pmx + nmx)) : 0; const posH = 120 - negH;
     const isPrev = olSel === prevM && !!prevM;
@@ -497,7 +502,7 @@
       '<div class="ochart">' + (prevM ? '<button class="ocol prev' + (isPrev ? ' on' : '') + '" data-act="olPick" data-m="' + prevM + '"><span class="ocol-v">' + shortN(pv) + '</span><span class="ocol-pos" style="height:' + posH + 'px">' + (pv > 0 ? '<i style="height:' + Math.max(3, Math.round(posH * pv / pmx)) + 'px"></i>' : '') + '</span>' + (negH ? '<span class="ocol-neg" style="height:' + negH + 'px">' + (pv < 0 ? '<i style="height:' + Math.max(3, Math.round(negH * -pv / nmx)) + 'px"></i>' : '') + '</span>' : '') + '<span class="ocol-m">' + mName(prevM) + '</span></button>' : '') + rows.map((x, i) => {
         const w = lefts[i]; const neg = shorts[i];
         return '<button class="ocol' + (i === si ? ' on' : '') + (neg ? ' neg' : '') + (ks[i] === 'risk' ? ' risk' : '') + '" data-act="olPick" data-m="' + x.month + '">' +
-          '<span class="ocol-v">' + shortN(w) + '</span>' +
+          '<span class="ocol-v">' + shortN(w - Bs[i]) + '</span>' +
           '<span class="ocol-pos" style="height:' + posH + 'px">' + (w > 0 ? (() => { const bh = (n) => Math.max(3, Math.round(posH * n / pmx)); const b = Math.min(w, Bs[i]);
             // 아래 회색 = 그 달 비상금, 위 = 비상금 빼고 남는 돈
             return '<span class="ostack">' + (w > b ? '<i style="height:' + bh(w - b) + 'px"></i>' : '') + (b ? '<em style="height:' + bh(b) + 'px"></em>' : '') + '</span>'; })() : '') + '</span>' +
@@ -508,13 +513,18 @@
       const tags = r.extras.map((x) => '<span class="otag in">+ ' + esc(x.name) + '</span>').join('') + r.ends.map((x) => '<span class="otag">' + esc(x.replace(/\s*\d+개월.*$/, '')) + (/다 갚음$/.test(x) ? '' : ' 할부 끝') + '</span>').join('');
       h += '<button class="opick' + vCls(k) + '" data-act="outlookDetail" data-m="' + r.month + '">' +
         '<span class="opick-top"><span class="opick-m">' + mName(r.month) + '</span><span class="verdict' + vCls(k) + '">' + VLAB[k] + '</span><span class="opick-more">계산 보기' + I.right + '</span></span>' +
-        '<span class="opick-lab">남는 돈' + (si === 0 ? ' (이번 달 지출 뺌)' : '') + '</span><b class="opick-v">' + (v < 0 ? '−' : '') + won(Math.abs(v)) + '<em>원</em></b>' +
-        '<span class="opick-s">' + (k === 'risk' ? '비상금을 다 써도 <b>' + won(-v) + '원</b> 모자라요' : lo ? '비상금 ' + shortWon(B) + '원 기준으로 <b>' + won(-over) + '원</b> 모자라요' : '비상금 ' + shortWon(B) + '원 빼고 하루 약 ' + shortWon(perDay) + '원 써도 돼요') + '</span>' +
+        '<span class="opick-lab">카드로 쓸 수 있는 돈' + (si === 0 ? ' (이번 달 쓴 것 뺌)' : '') + '</span><b class="opick-v">' + (over < 0 ? '−' : '') + won(Math.abs(over)) + '<em>원</em></b>' +
+        '<span class="opick-s">' + (k === 'risk' ? '비상금 없이도 <b>' + won(-v) + '원</b> 모자라요' : lo ? '비상금까지 <b>' + won(-over) + '원</b> 모자라요' : '하루 약 ' + shortWon(perDay) + '원 · 남은 ' + r.daysLeft + '일') + (B ? ' · 비상금 ' + shortWon(B) + '원 기준' : '') + '</span>' +
+        (si === 0 ? cashWarn(today(), over).replace('mast-warn', 'opick-warn').replace(/<(\/?)p/g, '<$1span') : '') +
         (tags ? '<span class="otags">' + tags + '</span>' : '') + '</button>' +
         '<button class="link-btn obuf" data-act="setBufMonth" data-m="' + r.month + '">' + mName(r.month) + ' 비상금 ' + shortWon(B) + '원 · 바꾸기</button>';
     }
-    h += '<p class="hint">' + (Bs.some((b) => b) ? '막대는 그달 남는 돈이에요. 아래 회색은 그 달 비상금이라, 회색만 있으면 부족, 0 밑으로 내려가면 위험이에요. ' : '') + '막대를 누르면 그 달이 아래에 나와요.</p></section>';
-    if (r || isPrev) { const fP = C.addMonths(flowDefault(today()), si); const fb = flowBlock(fP, today()); h += '<section class="card mflow">' + '<div class="sec-head"><h2>' + pName(fP) + ' 흐름<small class="mf-range">' + md(fb.f.start) + '~' + md(fb.f.end) + '</small></h2></div>' + fb.h + '</section>'; }
+    if (isPrev) { const pB = bufAmt(prevM); const pk = pv < 0 ? 'risk' : pv < pB ? 'short' : 'ok';
+      h += '<div class="opick' + vCls(pk) + '"><span class="opick-top"><span class="opick-m">' + mName(prevM) + '</span><span class="verdict' + vCls(pk) + '">' + VLAB[pk] + '</span></span>' +
+        '<span class="opick-lab">' + mName(prevM) + ' 카드값까지 내고 남는 돈</span><b class="opick-v">' + (pv < 0 ? '−' : '') + won(Math.abs(pv)) + '<em>원</em></b>' +
+        '<span class="opick-s">' + (pv < 0 ? '비상금 0원 기준이에요. 아래 통장 흐름을 보세요.' : '비상금 ' + shortWon(pB) + '원 기준') + '</span></div>'; }
+    h += '<p class="hint">' + (Bs.some((b) => b) ? '막대 위 숫자는 비상금 빼고 카드로 쓸 수 있는 돈이에요. 아래 회색이 그 달 비상금이라, 회색만 있으면 부족, 0 밑으로 내려가면 위험이에요. ' : '') + '막대를 누르면 그 달이 아래에 나와요.</p></section>';
+    if (r || isPrev) { const fM = isPrev ? prevM : r.month; const fP = payP(fM); const fb = flowBlock(fP, today()); h += '<section class="card mflow">' + '<div class="sec-head"><h2>통장 흐름<small class="mf-range">' + md(fb.f.start) + '~' + md(fb.f.end) + '</small></h2></div>' + '<p class="hint mf-why">' + mName(fM) + '에 쓴 카드값이 나가는 기간이에요. 지금 통장으로 다 낼 수 있는지 봐요.</p>' + fb.h + '</section>'; }
     // 한 번씩 받는 돈
     const ex = (S.extras || []).slice().sort((a, b) => (a.date < b.date ? -1 : 1));
     h += '<section class="card">' + head('비정기 수입', ex.length ? ex.length + '개' : '') + (ex.map((x) => row({ act: 'editExtra', data: { id: x.id }, lead: '<span class="date">' + md(x.date) + '</span>', t: esc(x.name), s: x.date.slice(0, 4) + '년 · ' + esc((acct(x.accountId) || {}).name || ''), amt: '+' + won(x.amount), amtCls: 'in' })).join('') || '<p class="hint">정근수당, 명절휴가비, 연말정산 환급처럼 가끔 들어오는 돈을 적어 두면 그달 예상에 들어가요.</p>') +

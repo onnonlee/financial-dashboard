@@ -1015,3 +1015,7 @@ body.pad-open .sheet.pop { top: auto; bottom: calc(var(--padh) + 12px); transfor
 .ocol.neg.on .ostack em { opacity: 1; }
 .olegend i.buf { background: var(--text3); opacity: .45; }
 .link-btn.obuf { font-size: 13px; font-weight: 500; color: var(--text2); padding: 10px 2px 0; }
+.opick-warn { display: block; font-size: 13px; color: var(--warn); margin-top: 8px; }
+.opick-warn.soft { color: var(--text2); }
+.opick-warn b { font-weight: 700; }
+.mf-why { margin: -4px 0 10px; }
