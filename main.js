@@ -4,7 +4,7 @@
   const C = window.Core;
   const KEY = 'money.v2';
   const OLDKEY = 'money.v1';
-  const VERSION = '4.23';
+  const VERSION = '4.24';
 
   // ---------- 저장 ----------
   const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -483,15 +483,18 @@
     const rows = outRows(7); const vals = rows.map((r, i) => (i === 0 ? r.remaining : r.room));
     // 막대 = 그달 남는 돈(이번 달은 비상금 빼기 전). 비상금 선 아래면 부족, 0 아래로 내려가면 마이너스
     const Bs = rows.map((x) => bufAmt(x.month)); const lefts = vals.map((v, i) => (i === 0 ? v + Bs[0] : v)); const shorts = lefts.map((x, i) => x < Bs[i]); const ks = lefts.map((x, i) => (x < 0 ? 'risk' : x < Bs[i] ? 'short' : 'ok'));
-    const pmx = Math.max(1, Math.max(0, ...Bs) * 1.4, ...lefts); const nmx = Math.max(0, ...lefts.map((x) => -x));
+    const prevM = rows[0] ? C.addMonths(rows[0].month, -1) : null;
+    // 지난달 막대 = 그 달 수입 − 나간 돈 (지난달 흐름 맨 아래와 같은 값)
+    const pv = prevM ? flowBlock(C.addMonths(flowDefault(today()), -1), today()).left : 0;
+    const pmx = Math.max(1, Math.max(0, ...Bs) * 1.4, ...lefts, pv); const nmx = Math.max(0, ...lefts.map((x) => -x), -pv);
     const negH = nmx ? Math.round(120 * nmx / (pmx + nmx)) : 0; const posH = 120 - negH;
-    const prevM = rows[0] ? C.addMonths(rows[0].month, -1) : null; const isPrev = olSel === prevM && !!prevM;
+    const isPrev = olSel === prevM && !!prevM;
     if (!isPrev && !rows.some((r) => r.month === olSel)) olSel = rows[0] && rows[0].month;
     const si = isPrev ? -1 : Math.max(0, rows.findIndex((r) => r.month === olSel)); const r = isPrev ? null : rows[si]; const B = Bs[Math.max(0, si)]; const v = lefts[si]; const lo = shorts[si]; const k = ks[si]; const over = v - B; const perDay = r ? Math.floor(Math.max(0, over) / Math.max(1, r.daysLeft) / 100) * 100 : 0;
     const shortN = (n) => (n < 0 ? '−' : '') + shortWon(Math.abs(n));
     let h = '<section class="card">' + head('달마다 여유', '7개월') +
       (Bs.some((b) => b) ? '<div class="olegend"><span><i class="ok"></i>여유</span><span><i class="bad"></i>부족</span><span><i class="risk"></i>위험</span><span><i class="buf"></i>비상금</span></div>' : '') +
-      '<div class="ochart">' + (prevM ? '<button class="ocol prev' + (isPrev ? ' on' : '') + '" data-act="olPick" data-m="' + prevM + '"><span class="ocol-v">지난달</span><span class="ocol-pos" style="height:' + posH + 'px"></span>' + (negH ? '<span class="ocol-neg" style="height:' + negH + 'px"></span>' : '') + '<span class="ocol-m">' + mName(prevM) + '</span></button>' : '') + rows.map((x, i) => {
+      '<div class="ochart">' + (prevM ? '<button class="ocol prev' + (isPrev ? ' on' : '') + '" data-act="olPick" data-m="' + prevM + '"><span class="ocol-v">' + shortN(pv) + '</span><span class="ocol-pos" style="height:' + posH + 'px">' + (pv > 0 ? '<i style="height:' + Math.max(3, Math.round(posH * pv / pmx)) + 'px"></i>' : '') + '</span>' + (negH ? '<span class="ocol-neg" style="height:' + negH + 'px">' + (pv < 0 ? '<i style="height:' + Math.max(3, Math.round(negH * -pv / nmx)) + 'px"></i>' : '') + '</span>' : '') + '<span class="ocol-m">' + mName(prevM) + '</span></button>' : '') + rows.map((x, i) => {
         const w = lefts[i]; const neg = shorts[i];
         return '<button class="ocol' + (i === si ? ' on' : '') + (neg ? ' neg' : '') + (ks[i] === 'risk' ? ' risk' : '') + '" data-act="olPick" data-m="' + x.month + '">' +
           '<span class="ocol-v">' + shortN(w) + '</span>' +
