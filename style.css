@@ -1059,3 +1059,4 @@ body.pad-open .sheet.pop { top: auto; bottom: calc(var(--padh) + 12px); transfor
 .mnav { display: flex; align-items: center; gap: 2px; margin-left: -8px; }
 .mnav .icon-btn { width: 30px; height: 30px; padding: 0; background: none; color: var(--text2); }
 .mnav .mpick { margin: 0 4px; }
+.kv1 div { align-items: baseline; } .kv1 span b { margin: 0 2px; } .kv1 small { font-size: 12px; color: var(--text3); white-space: nowrap; }
