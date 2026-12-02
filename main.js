@@ -374,11 +374,13 @@
     // 모자라는 통장이 있으면 그 금액을, 다 되면 '옮기지 않아도 돼요'
     const sub = mv.length ? mv.length + '번 옮기면 돼요' + (lack ? ' · 그래도 ' + won(lack) + '원 모자라요' : '') : lack ? (lows.length === 1 ? esc(lows[0].account.name) + ' ' : '') + won(lack) + '원 모자라요 · 옮겨서 채울 돈이 없어요' : '옮기지 않아도 다 나가요';
     return '<section class="card">' + head('통장별 잔액', md(p.end) + ' 카드값까지') +
-      '<p class="hint plan-hint">' + md(p.end) + ' 카드값이 나갈 때까지 통장마다 들어오고 나가는 돈을 계산했어요. ' + '<b>' + sub + '</b></p>' +
+      '<p class="hint plan-hint"><b>' + sub + '</b></p>' +
       (mv.length ? '<div class="plan-moves">' + mv.map((m) => '<button class="plan-move' + (m.enough ? '' : ' warn') + '" data-act="todoMove" data-key="' + esc(m.key) + '"><span class="pm-when">' + md(m.due) + '까지</span><span class="pm-what">' + esc(m.from.name) + ' → ' + esc(m.to.name) + ' <b>' + won(m.amount) + '원</b></span><span class="pm-why">' + moveWhy(m) + '</span></button>').join('') + '</div>' : '') +
-      p.rows.map((r) => row({ act: 'planAcct', data: { id: r.account.id }, lead: bankChip(r.account.bank || r.account.name), t: esc(r.account.name) + (r.included ? '' : badge('합계 제외', '')),
-        s: [r.inSum ? '들어옴 +' + shortWon(r.inSum) : '', r.outSum ? '나감 −' + shortWon(r.outSum) : '', r.mvIn ? '받기 +' + shortWon(r.mvIn) : '', r.mvOut ? '보내기 −' + shortWon(r.mvOut) : ''].filter(Boolean).join(' · '),
-        amt: (fin(r) < 0 ? '−' : '') + won(fin(r)) + '원', amtCls: r.low < 0 ? 'warn' : '', end: r.low < 0 ? '중간에 모자라요' : '남는 돈' })).join('') + '</section>';
+      // 한 줄씩: 통장 · 남는 돈 (모자랄 때만 설명). 합계 제외 통장은 접어 둠
+      (() => { const prow = (r) => row({ act: 'planAcct', data: { id: r.account.id }, cls: 'plan-row', lead: bankChip(r.account.bank || r.account.name), t: esc(r.account.name),
+        amt: (fin(r) < 0 ? '−' : '') + won(fin(r)) + '원', amtCls: r.low < 0 ? 'warn' : '', end: r.low < 0 ? '중간에 모자라요' : '' });
+        const inc = p.rows.filter((r) => r.included || r.low < 0), exc = p.rows.filter((r) => !(r.included || r.low < 0));
+        return inc.map(prow).join('') + (exc.length ? '<details class="refl-more"><summary>합계 제외 통장 ' + exc.length + '개 · ' + won(sum(exc, fin)) + '원</summary>' + exc.map(prow).join('') + '</details>' : ''); })() + '</section>';
   }
   function planAcct(id) {
     const t = today(); const p = C.cashPlan(S, t); const r = p.rows.find((x) => x.account.id === id); if (!r) return;
@@ -867,7 +869,10 @@
     const xs = f.schedule.filter((it) => it.dir === 'out' && !it.skip && (it.src === 'loan' || it.cat === '대출'));
     if (!xs.length) return '';
     const done = xs.filter((x) => x.done).length;
-    return '<section class="card">' + head('대출·이자', xs.length + '건 중 ' + done + '건 나감', 'loans') + xs.map((x) => row({ lead: x.done ? '<span class="date ok">✓</span>' : '<span class="date">' + md(x.date) + '</span>', t: esc(x.name), s: (x.done ? md(x.date) + ' 나감 · ' : '') + esc((acct(x.acct) || {}).name || '') + (x.family ? ' · ' + esc(x.family) + ' 대납' : ''), amt: won(x.amount), amtCls: x.done ? 'muted' : '' })).join('') + '<p class="hint">날짜가 지나면 나간 걸로 표시해요. 실제로 안 나갔으면 그 통장 잔액을 고쳐 주세요.</p></section>';
+    const lrow = (x) => row({ lead: x.done ? '<span class="date ok">✓</span>' : '<span class="date">' + md(x.date) + '</span>', t: esc(x.name), s: (x.done ? md(x.date) + ' 나감 · ' : '') + esc((acct(x.acct) || {}).name || '') + (x.family ? ' · ' + esc(x.family) + ' 대납' : ''), amt: won(x.amount), amtCls: x.done ? 'muted' : '' });
+    const dn = xs.filter((x) => x.done), left = xs.filter((x) => !x.done);
+    return '<section class="card">' + head('대출·이자', xs.length + '건 중 ' + done + '건 나감', 'loans') + left.map(lrow).join('') +
+      (dn.length ? '<details class="refl-more"><summary>나간 ' + dn.length + '건 · ' + won(sum(dn, (x) => x.amount)) + '원</summary>' + dn.map(lrow).join('') + '</details>' : '') + '<p class="hint">날짜가 지나면 나간 걸로 표시해요. 실제로 안 나갔으면 그 통장 잔액을 고쳐 주세요.</p></section>';
   }
 
   // ===== 계좌 =====
@@ -891,10 +896,14 @@
   }
 
   // ===== 카드·할부 =====
+  let cardShift = 0; // 카드 탭: 다음 결제월에서 몇 달 앞/뒤
   function cardsScreen() {
     const st = C.status(S, today());
+    if (cardShift) { st.nextCards = st.nextCards.map((b) => ({ card: b.card, ...C.cardBill(S, b.card.id, C.addMonths(b.payMonth, cardShift)) })); st.nextCardTotal = sum(st.nextCards, (b) => b.total); }
     let h = '';
     if (st.nextCards.length) {
+      const pm = st.nextCards[0].payMonth;
+      h += '<div class="period"><button class="icon-btn" data-act="cardMonth" data-d="-1" aria-label="이전 달">' + I.left + '</button><div><b>' + ymName(pm) + ' 결제</b><span>' + (cardShift === 0 ? '다음 결제' : cardShift < 0 ? '지난 결제' : '앞으로 결제') + '</span></div><button class="icon-btn" data-act="cardMonth" data-d="1" aria-label="다음 달">' + I.rightL + '</button></div>';
       const tot = st.nextCardTotal || 0; const pend = sum(st.nextCards, (b) => b.pendingTotal); const billed = tot - pend;
       h += '<section class="card"><div class="sec-head"><h2>' + mName(st.nextCards[0].payMonth) + ' 카드값</h2><span>' + st.nextCards.map((b) => md(C.bizAfter(b.payDate))).join(' · ') + '</span></div><div class="big-num">' + won(tot) + '원</div>' +
         '<div class="segbar"><i class="s1" style="width:' + (tot ? Math.round(100 * billed / tot) : 0) + '%"></i><i class="s2" style="width:' + (tot ? Math.round(100 * pend / tot) : 0) + '%"></i></div>' +
@@ -902,8 +911,8 @@
     }
     for (const b of st.nextCards) {
       const c = b.card;
-      h += '<section class="card"><div class="acct-head"><div><h2>' + bankChip(c.name) + ' ' + esc(c.name) + '</h2><span class="s">' + md(b.payDate) + ' ' + esc((acct(c.accountId) || {}).name || '') + ' 출금</span></div><button class="icon-btn" data-act="editCard" data-id="' + c.id + '" aria-label="카드 정보">' + I.gear + '</button></div>' +
-        '<div class="big-num">' + won(b.total) + '원<span>' + mName(b.payMonth) + ' 결제 예상</span></div>' +
+      h += '<section class="card"><div class="acct-head"><div class="acct-id">' + bankChip(c.name) + '<div><h2>' + esc(c.name) + '</h2><span class="s">' + md(b.payDate) + ' ' + esc((acct(c.accountId) || {}).name || '') + ' 출금</span></div></div><button class="icon-btn" data-act="editCard" data-id="' + c.id + '" aria-label="카드 정보">' + I.gear + '</button></div>' +
+        '<div class="big-num">' + won(b.total) + '원<span>' + mName(b.payMonth) + ' 결제' + (b.payDate < today() ? '' : ' 예상') + '</span></div>' +
         '<div class="kv"><div><span>청구 · 카드앱 ' + (b.app ? ago(b.app.at) : '확인 전') + '</span><b>' + (b.app ? won(b.app.amount) : '–') + '</b></div><div><span>미청구</span><b>+' + won(b.pendingTotal) + '</b></div>' + (b.instTotal ? '<div><span>그중 할부</span><b>' + won(b.instTotal) + '</b></div>' : '') + '</div>' +
         reflList(b) +
         '<button class="btn soft" data-act="cardApp" data-id="' + c.id + '" data-m="' + b.payMonth + '">카드앱 금액 입력</button></section>';
@@ -1898,6 +1907,7 @@
   const A = {
     closeSheet,
     period(d) { view.P = C.addMonths(view.P, Number(d.d)); render(); },
+    cardMonth(d) { cardShift = Math.max(-12, Math.min(12, cardShift + Number(d.d))); render(); },
     addRecord(d) { if (!S.accounts.length) return toast('계좌를 먼저 추가해 주세요'); recordSheet(null, d.card && S.cards[0] ? { from: { type: 'card', id: S.cards[0].id } } : null); },
     editRecord(d) { const r = S.records.find((x) => x.id === d.id); if (r) recordSheet(r); },
     recType(d) { const rec = sheet.rec; rec.x.amount = Math.abs(parseAmt(val('amt'))); rec.x.memo = val('memo'); rec.x.date = val('date'); rec.f.type = d.k; rec.f.cat = d.k === 'income' ? '급여' : rec.f.cat === '급여' ? last.cat || '식비' : rec.f.cat; paintSheet(); },
