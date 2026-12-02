@@ -710,6 +710,7 @@
     const inc = f.records.filter((r) => r.type === 'income').reduce((a, r) => a + r.amount, 0);
     h += '<section class="card"><div class="tri"><div><span>쓴 돈</span><b>' + won(f.spent) + '</b></div><div><span>카드</span><b>' + won(f.spentCard) + '</b></div><div><span>통장·현금</span><b>' + won(f.spent - f.spentCard) + '</b></div></div>' +
       (inc ? '<p class="hint">가계부 수입 +' + won(inc) + '원 (급여·대납금은 수입 탭에서 자동으로 들어가요)</p>' : '') + '</section>';
+    h += '<div class="grid2"><button class="btn ghost" data-act="capture">' + I.scan + ' 캡처로 가져오기</button><button class="btn ghost" data-act="addRecord">기록하기</button></div>';
     const cats = Object.entries(f.byCat).sort((a, b) => b[1] - a[1]);
     if (cats.length) h += '<div class="chips">' + [['all', '전체']].concat(cats.map(([c]) => [c, c])).map(([k, l]) => '<button class="chip' + (view.cat === k ? ' on' : '') + '" data-act="bookCat" data-k="' + esc(k) + '">' + esc(l) + (k !== 'all' ? ' ' + won(f.byCat[k]) : '') + '</button>').join('') + '</div>';
     const days = {};
@@ -720,7 +721,6 @@
       const wd = '일월화수목금토'[new Date(d + 'T00:00:00').getDay()];
       return '<section class="card tight"><div class="day-head"><span>' + md(d) + ' (' + wd + ')</span><span>' + (out ? '−' + won(out) : '') + '</span></div>' + days[d].map(recRow).join('') + '</section>';
     }).join('') : '<section class="card"><button class="empty-cta" data-act="addRecord">이 달 기록이 없어요. + 버튼으로 기록해 보세요 ' + I.right + '</button></section>';
-    h += '<div class="grid2"><button class="btn ghost" data-act="capture">' + I.scan + ' 캡처로 가져오기</button><button class="btn ghost" data-act="addRecord">기록하기</button></div>';
     return h;
   }
 
