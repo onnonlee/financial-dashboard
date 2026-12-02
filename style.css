@@ -1056,9 +1056,10 @@ body.pad-open .sheet.pop { top: auto; bottom: calc(var(--padh) + 12px); transfor
 .mgrid button.on.next::after { background: #fff; }
 .mgrid-hint { display: flex; align-items: center; gap: 6px; }
 .mgrid-hint i { position: static; display: inline-block; margin: 0; }
-.mnav { display: flex; align-items: center; gap: 4px; margin-right: -6px; }
-.mnav .icon-btn { width: 32px; height: 32px; padding: 0; border-radius: 10px; background: var(--soft); color: var(--text2); }
-.mnav .icon-btn svg { width: 16px; height: 16px; }
+.mnav { display: flex; align-items: center; gap: 6px; margin-left: -6px; }
+.mnav h2 { margin: 0; }
+.mnav .icon-btn { width: 28px; height: 28px; padding: 0; background: none; color: var(--text2); }
+.mpill { font: inherit; font-size: 16px; font-weight: 700; color: var(--blue); background: var(--blue-bg); border: 0; border-radius: 999px; padding: 5px 12px; cursor: pointer; }
 .kv1 div { align-items: baseline; } .kv1 span b { margin: 0 2px; } .kv1 small { font-size: 12px; color: var(--text3); white-space: nowrap; }
 .row.paid .t { color: var(--text3); }
 .row.paid .amt { color: var(--text3); font-weight: 500; }
