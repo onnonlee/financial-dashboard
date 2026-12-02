@@ -33,6 +33,8 @@
   // 매달 d일 항목이 주기 P 안에서 오는 날짜
   const dayInPeriod = (st, P, d) => (d >= payDay(st) ? dateIn(addMonths(P, -1), d) : dateIn(P, d));
   const activeIn = (x, P) => x.active !== false && (!x.from || P >= x.from) && (!x.until || P <= x.until);
+  // 비상금: 달마다 따로 정할 수 있음 (settings.bufferBy[YYYY-MM]), 없으면 기본(settings.buffer)
+  const bufOf = (st, M) => { const by = st.settings.bufferBy || {}; const b = by[M] != null ? by[M] : st.settings.buffer == null ? 80000 : st.settings.buffer; return Math.max(0, b); };
   const findBy = (xs, id) => xs.find((x) => x.id === id);
   // 고정비 금액: 기본 요금(base)이 있으면 그 달에 적용되는 할인을 차례로 빼서 계산 (통신사 할인 → 카드 청구할인 % 순서)
   const inRange = (x, P) => (!x.from || P >= x.from) && (!x.until || P <= x.until);
@@ -294,7 +296,7 @@
   const incAcct = (st) => new Set(st.accounts.filter((a) => a.include !== false && a.type !== 'local').map((a) => a.id));
   function monthOutlook(st, today, n) {
     n = n || 7;
-    const M0 = monthOf(today); const inc = incAcct(st); const buffer = st.settings.buffer == null ? 80000 : st.settings.buffer;
+    const M0 = monthOf(today); const inc = incAcct(st); const buffer = bufOf(st, M0);
     const planLeft = {}; // 갚을 돈 계획: 달이 지나며 줄어드는 남은 금액
     for (const d of st.debts) planLeft[d.id] = debtStatus(st, d).left;
     const rows = [];
@@ -430,6 +432,6 @@
 
   const api = { addMonths, addDays, dateIn, daysBetween, monthDiff, periodOf, periodRange, dayInPeriod, payMonthOf, cardPayDate,
     schedule, cardCharges, cardBill, accountBalance, available, loanBalance, loanSummary, debtStatus, flow, status, installmentTrend, findDuplicate, emptyState, fixedAmount, bizBefore, bizAfter, isOff,
-    monthOutlook, todos, cashPlan, lastCardDate, itemsBetween };
+    monthOutlook, todos, cashPlan, bufOf, lastCardDate, itemsBetween };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Core = api;
 })(this);

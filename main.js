@@ -313,8 +313,8 @@
   const outRows = (n) => C.monthOutlook(S, today(), n || 7);
   const sign = (n) => (n < 0 ? '−' : '') + won(n);
   // 여유 / 부족(비상금 선 아래) / 위험(0 아래). 이번 달 remaining은 비상금을 이미 뺀 값
-  const bufAmt = () => Math.max(0, S.settings.buffer == null ? 80000 : S.settings.buffer);
-  const level = (r, first) => { const B = bufAmt(); const left = first ? r.remaining + B : r.room; return { B, left, k: left < 0 ? 'risk' : left < B ? 'short' : 'ok' }; };
+  const bufAmt = (M) => C.bufOf(S, M || today().slice(0, 7));
+  const level = (r, first) => { const B = bufAmt(r.month); const left = first ? r.remaining + B : r.room; return { B, left, k: left < 0 ? 'risk' : left < B ? 'short' : 'ok' }; };
   const VLAB = { ok: '여유', short: '주의', risk: '부족' };
   const vCls = (k) => (k === 'ok' ? '' : k === 'short' ? ' bad' : ' bad risk');
   const shortWon = (n) => { n = Math.round(n); if (n >= 10000) return (n / 10000).toFixed(n >= 100000 ? 0 : 1).replace(/\.0$/, '') + '만'; if (n >= 1000) return Math.round(n / 1000) + '천'; return won(n); };
@@ -389,7 +389,7 @@
       '<p class="hint">오른쪽 숫자는 그날 이후 남는 돈이에요. 파란 줄은 옮겨 두면 좋은 돈이에요.</p>' });
   }
   // 월간 흐름(B): 수입·카드값·고정비·대출 합계 줄, 누르면 날짜별 목록+합계. 종합(이번 달)과 예상(고른 달)이 같이 씀
-  const mfBuf = () => { const B = Math.max(0, S.settings.buffer == null ? 80000 : S.settings.buffer); return B ? '<small class="mf-buf">비상금 ' + shortWon(B) + '원 기준</small>' : ''; };
+  const mfBuf = () => { const B = bufAmt(); return B ? '<small class="mf-buf">비상금 ' + shortWon(B) + '원 기준</small>' : ''; };
   function flowDefault(t) { const cur = curP(); const f0 = C.flow(S, cur, t); return C.daysBetween(t, f0.end) <= 1 ? C.addMonths(cur, 1) : cur; }
   // 흐름 맨 위 잔액: 지금 기간이면 지금 쓸 수 있는 돈, 다음 기간부터는 앞 기간이 끝날 때 남을 돈
   const flowInc = () => new Set(S.accounts.filter((a) => a.include !== false && a.type !== 'local').map((a) => a.id));
@@ -447,7 +447,7 @@
     if (by('fix').length) h += box('out k-fix', '구독·보험 등', by('fix'), '나감', MN);
     if (!ins.length && !cards.length && !fixed.length) h += '<p class="hint">이 달에 들어오고 나갈 돈이 아직 없어요.</p>';
     // 맨 아래: 수입 − 카드값 − 고정비를 비상금 기준으로 여유/부족/위험
-    const B = Math.max(0, S.settings.buffer == null ? 80000 : S.settings.buffer); const lk = left < 0 ? 'risk' : left < B ? 'short' : 'ok';
+    const B = bufAmt(P); const lk = left < 0 ? 'risk' : left < B ? 'short' : 'ok';
     if (P < cur) { const net = tot(ins) - tot(items.filter((x) => x.dir === 'out'));
       h += '<div class="mf-sec mf-left"><div class="mf-cap"><span>남은 돈<small>수입 − 나간 돈</small></span><span class="mf-capr"><b>' + (net < 0 ? MN : PL) + won(Math.abs(net)) + '</b><em class="mf-chev mf-sp"></em></span></div></div>';
       return { h, f, left: net, lk: 'ok', B, cin: tot(ins), ccard: tot(cards), cfix: tot(fixed) }; }
@@ -482,20 +482,22 @@
   function outlookScreen() {
     const rows = outRows(7); const vals = rows.map((r, i) => (i === 0 ? r.remaining : r.room));
     // 막대 = 그달 남는 돈(이번 달은 비상금 빼기 전). 비상금 선 아래면 부족, 0 아래로 내려가면 마이너스
-    const B = Math.max(0, S.settings.buffer == null ? 80000 : S.settings.buffer); const lefts = vals.map((v, i) => (i === 0 ? v + B : v)); const shorts = lefts.map((x) => x < B); const ks = lefts.map((x) => (x < 0 ? 'risk' : x < B ? 'short' : 'ok'));
-    const pmx = Math.max(1, B * 1.4, ...lefts); const nmx = Math.max(0, ...lefts.map((x) => -x));
-    const negH = nmx ? Math.round(120 * nmx / (pmx + nmx)) : 0; const posH = 120 - negH; const lineY = Math.round(posH * B / pmx);
+    const Bs = rows.map((x) => bufAmt(x.month)); const lefts = vals.map((v, i) => (i === 0 ? v + Bs[0] : v)); const shorts = lefts.map((x, i) => x < Bs[i]); const ks = lefts.map((x, i) => (x < 0 ? 'risk' : x < Bs[i] ? 'short' : 'ok'));
+    const pmx = Math.max(1, Math.max(0, ...Bs) * 1.4, ...lefts); const nmx = Math.max(0, ...lefts.map((x) => -x));
+    const negH = nmx ? Math.round(120 * nmx / (pmx + nmx)) : 0; const posH = 120 - negH;
     const prevM = rows[0] ? C.addMonths(rows[0].month, -1) : null; const isPrev = olSel === prevM && !!prevM;
     if (!isPrev && !rows.some((r) => r.month === olSel)) olSel = rows[0] && rows[0].month;
-    const si = isPrev ? -1 : Math.max(0, rows.findIndex((r) => r.month === olSel)); const r = isPrev ? null : rows[si]; const v = lefts[si]; const lo = shorts[si]; const k = ks[si]; const over = v - B; const perDay = r ? Math.floor(Math.max(0, over) / Math.max(1, r.daysLeft) / 100) * 100 : 0;
+    const si = isPrev ? -1 : Math.max(0, rows.findIndex((r) => r.month === olSel)); const r = isPrev ? null : rows[si]; const B = Bs[Math.max(0, si)]; const v = lefts[si]; const lo = shorts[si]; const k = ks[si]; const over = v - B; const perDay = r ? Math.floor(Math.max(0, over) / Math.max(1, r.daysLeft) / 100) * 100 : 0;
     const shortN = (n) => (n < 0 ? '−' : '') + shortWon(Math.abs(n));
     let h = '<section class="card">' + head('달마다 여유', '7개월') +
-      (B ? '<div class="olegend"><span><i class="ok"></i>여유</span><span><i class="bad"></i>부족</span><span><i class="risk"></i>위험</span><span><u></u>비상금 ' + shortWon(B) + '</span></div>' : '') +
+      (Bs.some((b) => b) ? '<div class="olegend"><span><i class="ok"></i>여유</span><span><i class="bad"></i>부족</span><span><i class="risk"></i>위험</span><span><i class="buf"></i>비상금</span></div>' : '') +
       '<div class="ochart">' + (prevM ? '<button class="ocol prev' + (isPrev ? ' on' : '') + '" data-act="olPick" data-m="' + prevM + '"><span class="ocol-v">지난달</span><span class="ocol-pos" style="height:' + posH + 'px"></span>' + (negH ? '<span class="ocol-neg" style="height:' + negH + 'px"></span>' : '') + '<span class="ocol-m">' + mName(prevM) + '</span></button>' : '') + rows.map((x, i) => {
         const w = lefts[i]; const neg = shorts[i];
         return '<button class="ocol' + (i === si ? ' on' : '') + (neg ? ' neg' : '') + (ks[i] === 'risk' ? ' risk' : '') + '" data-act="olPick" data-m="' + x.month + '">' +
           '<span class="ocol-v">' + shortN(w) + '</span>' +
-          '<span class="ocol-pos" style="height:' + posH + 'px">' + (B ? '<u style="bottom:' + lineY + 'px"></u>' : '') + (lefts[i] > 0 ? '<i style="height:' + Math.max(3, Math.round(posH * lefts[i] / pmx)) + 'px"></i>' : '') + '</span>' +
+          '<span class="ocol-pos" style="height:' + posH + 'px">' + (w > 0 ? (() => { const bh = (n) => Math.max(3, Math.round(posH * n / pmx)); const b = Math.min(w, Bs[i]);
+            // 아래 회색 = 그 달 비상금, 위 = 비상금 빼고 남는 돈
+            return '<span class="ostack">' + (w > b ? '<i style="height:' + bh(w - b) + 'px"></i>' : '') + (b ? '<em style="height:' + bh(b) + 'px"></em>' : '') + '</span>'; })() : '') + '</span>' +
           (negH ? '<span class="ocol-neg" style="height:' + negH + 'px">' + (lefts[i] < 0 ? '<i style="height:' + Math.max(3, Math.round(negH * -lefts[i] / nmx)) + 'px"></i>' : '') + '</span>' : '') +
           '<span class="ocol-m">' + (i === 0 ? '이번 달' : mName(x.month)) + '</span></button>';
       }).join('') + '</div>';
@@ -505,9 +507,10 @@
         '<span class="opick-top"><span class="opick-m">' + mName(r.month) + '</span><span class="verdict' + vCls(k) + '">' + VLAB[k] + '</span><span class="opick-more">계산 보기' + I.right + '</span></span>' +
         '<span class="opick-lab">남는 돈' + (si === 0 ? ' (이번 달 지출 뺌)' : '') + '</span><b class="opick-v">' + (v < 0 ? '−' : '') + won(Math.abs(v)) + '<em>원</em></b>' +
         '<span class="opick-s">' + (k === 'risk' ? '비상금을 다 써도 <b>' + won(-v) + '원</b> 모자라요' : lo ? '비상금 ' + shortWon(B) + '원 기준으로 <b>' + won(-over) + '원</b> 모자라요' : '비상금 ' + shortWon(B) + '원 빼고 하루 약 ' + shortWon(perDay) + '원 써도 돼요') + '</span>' +
-        (tags ? '<span class="otags">' + tags + '</span>' : '') + '</button>';
+        (tags ? '<span class="otags">' + tags + '</span>' : '') + '</button>' +
+        '<button class="link-btn obuf" data-act="setBufMonth" data-m="' + r.month + '">' + mName(r.month) + ' 비상금 ' + shortWon(B) + '원 · 바꾸기</button>';
     }
-    h += '<p class="hint">' + (B ? '막대는 그달 남는 돈이에요. 점선(비상금 ' + shortWon(B) + '원) 아래면 부족, 0 밑으로 내려가면 위험이에요. ' : '') + '막대를 누르면 그 달이 아래에 나와요.</p></section>';
+    h += '<p class="hint">' + (Bs.some((b) => b) ? '막대는 그달 남는 돈이에요. 아래 회색은 그 달 비상금이라, 회색만 있으면 부족, 0 밑으로 내려가면 위험이에요. ' : '') + '막대를 누르면 그 달이 아래에 나와요.</p></section>';
     if (r || isPrev) { const fP = C.addMonths(flowDefault(today()), si); const fb = flowBlock(fP, today()); h += '<section class="card mflow">' + '<div class="sec-head"><h2>' + pName(fP) + ' 흐름<small class="mf-range">' + md(fb.f.start) + '~' + md(fb.f.end) + '</small></h2></div>' + fb.h + '</section>'; }
     // 한 번씩 받는 돈
     const ex = (S.extras || []).slice().sort((a, b) => (a.date < b.date ? -1 : 1));
@@ -1930,6 +1933,7 @@
       S.records.push({ id: uid(), type: 'transfer', amount: x.amount, date: today(), memo: (x.why[0] ? x.why[0].name : x.to.name) + ' 낼 돈', from: { type: 'account', id: x.from.id }, to: { type: 'account', id: x.to.id }, at: now() });
       S.todoDone = S.todoDone || {}; S.todoDone[x.key] = today(); save(); closeSheet(); render(); toast('이체로 기록했어요');
     },
+    setBufMonth(d) { const by = S.settings.bufferBy || {}; formSheet(mName(d.m) + ' 비상금', [{ name: 'amount', label: mName(d.m) + '에 남겨 둘 금액', type: 'money', value: C.bufOf(S, d.m) }], () => { const v = Math.abs(parseAmt(val('amount'))); const def = S.settings.buffer == null ? 80000 : S.settings.buffer; if (v === def) delete by[d.m]; else by[d.m] = v; S.settings.bufferBy = by; return true; }, null, '기본 비상금은 ' + won(S.settings.buffer == null ? 80000 : S.settings.buffer) + '원이에요. 이 달만 바뀌어요.'); },
     setBuffer() { formSheet('비상금', [{ name: 'amount', label: '남겨 둘 금액', type: 'money', value: S.settings.buffer == null ? 80000 : S.settings.buffer }], () => { S.settings.buffer = Math.abs(parseAmt(val('amount'))); return true; }); },
     setCash() { formSheet('카드값 낼 돈을 모아 두는 통장', [{ name: 'acc', label: '통장', type: 'select', value: S.settings.cashAccountId || '', options: [['', '자동 (쓸 수 있는 돈이 가장 많은 통장)']].concat(acctOpts()) }], () => { S.settings.cashAccountId = val('acc') || null; return true; }); },
     dynAdd(d, el) { el.insertAdjacentHTML('beforebegin', d.t === 'disc' ? discRow() : d.t === 'inc' ? extraRow() : perkRow()); const r = el.previousElementSibling; r.querySelector('input').focus(); },

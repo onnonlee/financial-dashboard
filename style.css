@@ -1004,3 +1004,14 @@ body.pad-open .sheet.pop { top: auto; bottom: calc(var(--padh) + 12px); transfor
 
 .mf-cap > span:first-child { white-space: nowrap; }
 .ocol.prev .ocol-v { color: var(--text3); font-weight: 500; }
+/* 예상 막대: 아래 회색 = 그 달 비상금, 위 = 비상금 빼고 남는 돈 */
+.ostack { display: flex; flex-direction: column; width: 62%; max-width: 28px; }
+.ostack i { width: 100%; max-width: none; border-radius: 0; }
+.ostack em { display: block; background: var(--text3); opacity: .22; }
+.ostack > :first-child { border-radius: 6px 6px 0 0; }
+.ostack > :last-child { border-bottom-left-radius: 2px; border-bottom-right-radius: 2px; }
+.ocol.on .ostack em { opacity: .45; }
+.ocol.neg .ostack em { background: var(--warn); opacity: .3; }
+.ocol.neg.on .ostack em { opacity: 1; }
+.olegend i.buf { background: var(--text3); opacity: .45; }
+.link-btn.obuf { font-size: 13px; font-weight: 500; color: var(--text2); padding: 10px 2px 0; }
