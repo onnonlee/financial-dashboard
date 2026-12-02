@@ -908,7 +908,8 @@
       const pm = st.nextCards[0].payMonth;
       cardBase = C.addMonths(pm, -cardShift);
       const tot = st.nextCardTotal || 0; const pend = sum(st.nextCards, (b) => b.pendingTotal); const billed = tot - pend;
-      h += '<section class="card"><div class="sec-head"><div class="mnav"><button class="icon-btn" data-act="cardMonth" data-d="-1" aria-label="이전 달">' + I.left + '</button><button class="mpick" data-act="cardMonthPick"><h2>' + (Math.abs(cardShift) <= 6 ? mName(pm) : ymName(pm)) + ' 카드값</h2><em class="mf-chev"></em></button><button class="icon-btn" data-act="cardMonth" data-d="1" aria-label="다음 달">' + I.rightL + '</button></div><span>' + st.nextCards.map((b) => md(C.bizAfter(b.payDate))).join(' · ') + '</span></div><div class="big-num">' + won(tot) + '원</div>' +
+      h += '<section class="card"><div class="sec-head"><button class="mpick" data-act="cardMonthPick"><h2>' + (Math.abs(cardShift) <= 6 ? mName(pm) : ymName(pm)) + ' 카드값</h2></button><div class="mnav"><button class="icon-btn" data-act="cardMonth" data-d="-1" aria-label="이전 달">' + I.left + '</button><button class="icon-btn" data-act="cardMonth" data-d="1" aria-label="다음 달">' + I.rightL + '</button></div></div>' +
+        '<div class="big-num">' + won(tot) + '원<span>' + st.nextCards.map((b) => md(C.bizAfter(b.payDate))).join(' · ') + ' 출금</span></div>' +
         '<div class="segbar"><i class="s1" style="width:' + (tot ? Math.round(100 * billed / tot) : 0) + '%"></i><i class="s2" style="width:' + (tot ? Math.round(100 * pend / tot) : 0) + '%"></i></div>' +
         '<div class="seg-lg"><span><i class="s1"></i>청구 ' + won(billed) + '</span><span><i class="s2"></i>미청구 ' + won(pend) + '</span></div></section>';
     }
