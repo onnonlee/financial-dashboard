@@ -1037,3 +1037,7 @@ body.pad-open .sheet.pop { top: auto; bottom: calc(var(--padh) + 12px); transfor
 .row.plan-row { min-height: 42px; padding: 5px 0; gap: 10px; }
 .row.plan-row .bico { width: 26px; height: 26px; border-radius: 8px; font-size: 9.5px; }
 .plan-x { margin-left: 6px; font-size: 11px; font-weight: 500; color: var(--text3); }
+.sub-list .row { min-height: 46px; padding: 7px 0; }
+.sub-list .row .t, .sub-list .row .amt { font-size: 14px; }
+.sub-list .row .s { font-size: 12px; }
+.refl-more > summary { font-size: 15px; font-weight: 700; color: var(--text); }
