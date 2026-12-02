@@ -340,7 +340,7 @@
     const sub = spend >= 0 ? '<b>하루 약 ' + shortWon(Math.floor(spend / days)) + '원</b><span class="mast-buf"> · 남은 ' + days + '일</span>' : '쓰면 <b>' + shortWon(-spend) + '원</b> 모자라요';
     return '<header class="masthead"><div class="mast home v3 v4' + (short ? ' short' : '') + (k === 'risk' ? ' risk' : '') + '"><div class="mast-top"><button class="mast-main" data-act="mfOpen" data-m="' + P + '"><p class="mast-lab">' + mName(M) + ' 자금 현황<span class="verdict' + vCls(k) + '">' + VLAB[k] + '</span></p><b class="mast-num' + vCls(k) + '">' + (spend < 0 ? '−' : '') + won(Math.abs(spend)) + '<em>원</em></b></button>' +
       '<a class="mast-btn" href="#/more" aria-label="전체 메뉴">' + MENU_IC + '</a></div>' +
-      '<p class="mast-sub">' + sub + (F.B ? '<span class="mast-buf"> · 비상금 ' + shortWon(F.B) + '원 기준</span>' : '') + '</p>' + warn +
+      '<p class="mast-sub">' + sub + '<span class="mast-buf"> · <button class="buf-link" data-act="setBufMonth" data-m="' + C.addMonths(P, -1) + '">비상금 ' + shortWon(F.B) + '원</button> 기준</span>' + '</p>' + warn +
       '</div></header>';
   }
   function todoList() {
@@ -501,7 +501,7 @@
     const si = isPrev ? -1 : Math.max(0, rows.findIndex((r) => r.month === olSel)); const r = isPrev ? null : rows[si]; const B = Bs[Math.max(0, si)]; const v = lefts[si]; const lo = shorts[si]; const k = ks[si]; const over = v - B; const perDay = r ? Math.floor(Math.max(0, over) / Math.max(1, r.daysLeft) / 100) * 100 : 0;
     const shortN = (n) => (n < 0 ? '−' : '') + shortWon(Math.abs(n));
     let h = '<section class="card">' + head('달마다 여유', '7개월') +
-      (Bs.some((b) => b) ? '<div class="olegend"><span><i class="ok"></i>여유</span><span><i class="bad"></i>부족</span><span><i class="risk"></i>위험</span><span><i class="buf"></i>비상금</span></div>' : '') +
+      (Bs.some((b) => b) ? '<div class="olegend"><span><i class="ok"></i>여유</span><span><i class="bad"></i>부족</span><span><i class="risk"></i>위험</span><button class="oleg-buf" data-act="setBufMonth" data-m="' + (isPrev ? prevM : r.month) + '"><i class="buf"></i>' + mName(isPrev ? prevM : r.month) + ' 비상금 <b>' + shortWon(isPrev ? bufAmt(prevM) : B) + '원</b></button></div>' : '') +
       '<div class="ochart">' + (prevM ? '<button class="ocol prev' + (isPrev ? ' on' : '') + '" data-act="olPick" data-m="' + prevM + '"><span class="ocol-v">' + shortN(pv) + '</span><span class="ocol-pos" style="height:' + posH + 'px">' + (pv > 0 ? '<i style="height:' + Math.max(3, Math.round(posH * pv / pmx)) + 'px"></i>' : '') + '</span>' + (negH ? '<span class="ocol-neg" style="height:' + negH + 'px">' + (pv < 0 ? '<i style="height:' + Math.max(3, Math.round(negH * -pv / nmx)) + 'px"></i>' : '') + '</span>' : '') + '<span class="ocol-m">' + mName(prevM) + '</span></button>' : '') + rows.map((x, i) => {
         const w = lefts[i]; const neg = shorts[i];
         return '<button class="ocol' + (i === si ? ' on' : '') + (neg ? ' neg' : '') + (ks[i] === 'risk' ? ' risk' : '') + '" data-act="olPick" data-m="' + x.month + '">' +
@@ -518,12 +518,12 @@
       const endI = r.ends.filter((x) => !/다 갚음$/.test(x)).map(nm), endD = r.ends.filter((x) => /다 갚음$/.test(x)).map(nm);
       const notes = [endI.length ? '할부 끝 ' + endI.join(', ') : '', endD.length ? '다 갚음 ' + endD.join(', ') : '', r.extras.length ? '들어올 돈 ' + r.extras.map((x) => esc(x.name)).join(', ') : ''].filter(Boolean);
       const tags = notes.join(' · ');
-      h += '<div class="opick' + vCls(k) + '" role="button" tabindex="0" data-act="outlookDetail" data-m="' + r.month + '">' +
+      h += '<button class="opick' + vCls(k) + '" data-act="outlookDetail" data-m="' + r.month + '">' +
         '<span class="opick-top"><span class="opick-m">' + mName(r.month) + '</span><span class="verdict' + vCls(k) + '">' + VLAB[k] + '</span><span class="opick-more">흐름 보기' + I.right + '</span></span>' +
         '<span class="opick-lab">카드로 쓸 수 있는 돈' + (si === 0 ? ' (이번 달 쓴 것 뺌)' : '') + '</span><b class="opick-v">' + (over < 0 ? '−' : '') + won(Math.abs(over)) + '<em>원</em></b>' +
-        '<span class="opick-s">' + (k === 'risk' ? '비상금 없이도 <b>' + won(-v) + '원</b> 모자라요' : lo ? '비상금까지 <b>' + won(-over) + '원</b> 모자라요' : '하루 약 ' + shortWon(perDay) + '원 · 남은 ' + r.daysLeft + '일') + ' · <button class="obuf-in" data-act="setBufMonth" data-m="' + r.month + '">비상금 ' + shortWon(B) + '원</button> 기준</span>' +
+        '<span class="opick-s">' + (k === 'risk' ? '비상금 없이도 <b>' + won(-v) + '원</b> 모자라요' : lo ? '비상금까지 <b>' + won(-over) + '원</b> 모자라요' : '하루 약 ' + shortWon(perDay) + '원 · 남은 ' + r.daysLeft + '일') + (B ? ' · 비상금 ' + shortWon(B) + '원 기준' : '') + '</span>' +
         (si === 0 ? cashWarn(today(), over).replace('mast-warn', 'opick-warn').replace(/<(\/?)p/g, '<$1span') : '') +
-        (tags ? '<span class="opick-note">' + tags + '</span>' : '') + '</div>';
+        (tags ? '<span class="opick-note">' + tags + '</span>' : '') + '</button>';
     }
     if (isPrev) { const pB = bufAmt(prevM); const pk = pv < 0 ? 'risk' : pv < pB ? 'short' : 'ok';
       h += '<div class="opick' + vCls(pk) + '"><span class="opick-top"><span class="opick-m">' + mName(prevM) + '</span><span class="verdict' + vCls(pk) + '">' + VLAB[pk] + '</span></span>' +

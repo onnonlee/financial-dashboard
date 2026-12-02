@@ -1014,8 +1014,9 @@ body.pad-open .sheet.pop { top: auto; bottom: calc(var(--padh) + 12px); transfor
 .ocol.neg .ostack em { background: var(--warn); opacity: .3; }
 .ocol.neg.on .ostack em { opacity: 1; }
 .olegend i.buf { background: var(--text3); opacity: .45; }
-.opick[role=button] { cursor: pointer; }
-.obuf-in { font: inherit; font-weight: 600; color: var(--blue); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--blue) 40%, transparent); text-underline-offset: 3px; }
+.buf-link { font: inherit; font-weight: 600; color: var(--blue); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--blue) 40%, transparent); text-underline-offset: 3px; }
+.oleg-buf { display: flex; align-items: center; gap: 4px; margin-left: auto; font: inherit; color: var(--text3); background: none; border: 0; padding: 0; cursor: pointer; }
+.oleg-buf b { font-weight: 600; color: var(--blue); text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--blue) 40%, transparent); text-underline-offset: 3px; }
 .opick-warn { display: block; font-size: 13px; line-height: 1.5; color: var(--warn); margin-top: -2px; }
 .opick-warn.soft { color: var(--text2); }
 .opick-warn b { font-weight: 700; }
@@ -1027,3 +1028,4 @@ body.pad-open .sheet.pop { top: auto; bottom: calc(var(--padh) + 12px); transfor
 .mf-sec.k-debt { --c: #d6457a; background: color-mix(in srgb, var(--c) 8%, transparent); }
 .mf-sec.k-debt .mf-cap > span:first-child, .mf-sec.k-debt .mf-cap b { color: var(--c); }
 .opick-note { font-size: 12px; color: var(--text3); padding-top: 8px; margin-top: 2px; border-top: 1px solid var(--line); }
+.mast .buf-link { color: #fff; text-decoration-color: rgba(255,255,255,.5); }
