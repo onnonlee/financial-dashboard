@@ -450,7 +450,7 @@
     if (ins.length) h += box('in', '수입', ins, '받음', PL);
     if (cards.length) h += box('out k-card', '카드값', cards, '나감', MN);
     if (by('loan').length) h += box('out k-loan', '대출·이자', by('loan'), '나감', MN);
-    if (debtPay) h += '<details class="mf-sec out k-debt mf-infold"><summary class="mf-cap"><span>갚을 돈<small>' + debts.length + '건 · 계획</small></span><span class="mf-capr"><b>' + MN + won(debtPay) + '</b><em class="mf-chev"></em></span></summary>' + debts.map((l) => '<div class="mf-tr"><span class="d"></span><span class="n">' + esc(l.debt.who) + '</span><b class="amt">' + won(l.amount) + '</b></div>').join('') + '</details>';
+    if (debtPay) h += '<details class="mf-sec out k-debt mf-infold"><summary class="mf-cap"><span>갚을 돈<small>' + debts.length + '건 · 계획</small></span><span class="mf-capr"><b>' + MN + won(debtPay) + '</b><em class="mf-chev"></em></span></summary>' + debts.map((l) => '<div class="mf-tr"><span class="d"></span><span class="n">' + esc(l.debt.who) + '</span><b class="amt">' + MN + won(l.amount) + '</b></div>').join('') + '</details>';
     if (by('fix').length) h += box('out k-fix', '구독·보험 등', by('fix'), '나감', MN);
     if (!ins.length && !cards.length && !fixed.length) h += '<p class="hint">이 달에 들어오고 나갈 돈이 아직 없어요.</p>';
     // 맨 아래: 수입 − 카드값 − 고정비를 비상금 기준으로 여유/부족/위험
