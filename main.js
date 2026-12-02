@@ -448,7 +448,7 @@
     if (!ins.length && !cards.length && !fixed.length) h += '<p class="hint">이 달에 들어오고 나갈 돈이 아직 없어요.</p>';
     // 맨 아래: 수입 − 카드값 − 고정비를 비상금 기준으로 여유/부족/위험
     const B = Math.max(0, S.settings.buffer == null ? 80000 : S.settings.buffer); const lk = left < 0 ? 'risk' : left < B ? 'short' : 'ok';
-    h += '<div class="mf-sec mf-left k-' + lk + '"><div class="mf-cap"><span><span class="verdict' + vCls(lk) + '">' + VLAB[lk] + '</span>' + (B ? '<small>비상금 ' + shortWon(B) + '원 기준</small>' : '') + '</span><span class="mf-capr"><b>' + (left < 0 ? MN : PL) + won(Math.abs(left)) + '</b><em class="mf-chev mf-sp"></em></span></div></div>';
+    h += '<div class="mf-sec mf-left k-' + lk + '"><div class="mf-cap"><span><span class="verdict' + vCls(lk) + '">' + VLAB[lk] + '</span>' + (left < 0 ? '<small>비상금 0원 기준</small>' : B ? '<small>비상금 ' + shortWon(B) + '원 기준</small>' : '') + '</span><span class="mf-capr"><b>' + (left < 0 ? MN : PL) + won(Math.abs(left)) + '</b><em class="mf-chev mf-sp"></em></span></div></div>';
     return { h, f, left, lk, B, cin: ctot(ins), ccard: ctot(cards), cfix: ctot(fixed) };
   }
   // 종합: 이번 달만. 다른 달은 예상 탭에서 같은 모양으로
