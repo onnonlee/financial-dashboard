@@ -376,11 +376,10 @@
     return '<section class="card">' + head('통장별 잔액', md(p.end) + ' 카드값까지') +
       '<p class="hint plan-hint"><b>' + sub + '</b></p>' +
       (mv.length ? '<div class="plan-moves">' + mv.map((m) => '<button class="plan-move' + (m.enough ? '' : ' warn') + '" data-act="todoMove" data-key="' + esc(m.key) + '"><span class="pm-when">' + md(m.due) + '까지</span><span class="pm-what">' + esc(m.from.name) + ' → ' + esc(m.to.name) + ' <b>' + won(m.amount) + '원</b></span><span class="pm-why">' + moveWhy(m) + '</span></button>').join('') + '</div>' : '') +
-      // 한 줄씩: 통장 · 남는 돈 (모자랄 때만 설명). 합계 제외 통장은 접어 둠
-      (() => { const prow = (r) => row({ act: 'planAcct', data: { id: r.account.id }, cls: 'plan-row', lead: bankChip(r.account.bank || r.account.name), t: esc(r.account.name),
+      // 한 줄씩 촘촘하게: 통장 · 남는 돈 (모자랄 때만 설명)
+      (() => { const prow = (r) => row({ act: 'planAcct', data: { id: r.account.id }, cls: 'plan-row', lead: bankChip(r.account.bank || r.account.name), t: esc(r.account.name) + (r.included ? '' : '<small class="plan-x">합계 제외</small>'),
         amt: (fin(r) < 0 ? '−' : '') + won(fin(r)) + '원', amtCls: r.low < 0 ? 'warn' : '', end: r.low < 0 ? '중간에 모자라요' : '' });
-        const inc = p.rows.filter((r) => r.included || r.low < 0), exc = p.rows.filter((r) => !(r.included || r.low < 0));
-        return inc.map(prow).join('') + (exc.length ? '<details class="refl-more"><summary>합계 제외 통장 ' + exc.length + '개 · ' + won(sum(exc, fin)) + '원</summary>' + exc.map(prow).join('') + '</details>' : ''); })() + '</section>';
+        return p.rows.map(prow).join(''); })() + '</section>';
   }
   function planAcct(id) {
     const t = today(); const p = C.cashPlan(S, t); const r = p.rows.find((x) => x.account.id === id); if (!r) return;
@@ -913,7 +912,7 @@
       const c = b.card;
       h += '<section class="card"><div class="acct-head"><div class="acct-id">' + bankChip(c.name) + '<div><h2>' + esc(c.name) + '</h2><span class="s">' + md(b.payDate) + ' ' + esc((acct(c.accountId) || {}).name || '') + ' 출금</span></div></div><button class="icon-btn" data-act="editCard" data-id="' + c.id + '" aria-label="카드 정보">' + I.gear + '</button></div>' +
         '<div class="big-num">' + won(b.total) + '원<span>' + mName(b.payMonth) + ' 결제' + (b.payDate < today() ? '' : ' 예상') + '</span></div>' +
-        '<div class="kv"><div><span>청구 · 카드앱 ' + (b.app ? ago(b.app.at) : '확인 전') + '</span><b>' + (b.app ? won(b.app.amount) : '–') + '</b></div><div><span>미청구</span><b>+' + won(b.pendingTotal) + '</b></div>' + (b.instTotal ? '<div><span>그중 할부</span><b>' + won(b.instTotal) + '</b></div>' : '') + '</div>' +
+        '<div class="kv"><div><span>청구 · 카드앱 ' + (b.app ? ago(b.app.at) : '확인 전') + '</span><b>' + (b.app ? won(b.app.amount) : '–') + '</b></div><div><span>미청구</span><b>+' + won(b.pendingTotal) + '</b></div>' +  '</div>' +
         reflList(b) +
         '<button class="btn soft" data-act="cardApp" data-id="' + c.id + '" data-m="' + b.payMonth + '">카드앱 금액 입력</button></section>';
     }
@@ -1278,14 +1277,13 @@
   function reflList(b) {
     if (!b.items.length) return '<p class="hint">이 결제월 고정비·할부·가계부 사용이 없어요</p>';
     const one = (it) => '<button class="row" data-act="' + (it.approx ? 'reflEdit' : 'toggleRefl') + '" data-k="' + esc(it.key) + '" data-id="' + b.cardId + '" data-m="' + b.payMonth + '"><span class="grow"><span class="t">' + esc(it.name) + '</span><span class="s">' + (it.date ? md(it.date) + ' · ' : '') + (it.src === 'record' ? '가계부' : it.inst ? '할부' : '고정비') + (it.approx ? ' · 눌러서 금액 고치기' : '') + '</span></span><span class="amt' + (it.included ? ' muted' : '') + '">' + (it.included ? '' : '+') + (it.approx && !(S.over[it.key] || {}).amount ? '약 ' : '') + won(it.amount) + '</span><span class="mv-chip">' + (it.included ? '미청구로' : '청구로') + '</span></button>';
-    // 위: 고정비·구독만 청구/미청구 (매달 같은 돈이라 카드앱에 찍혔는지가 궁금한 것). 아래: 카드로 쓴 것·할부는 접어 둠
-    const fx = b.items.filter((x) => x.src === 'fixed'), rest = b.items.filter((x) => x.src !== 'fixed');
-    const pend = rest.filter((x) => !x.included), inc = rest.filter((x) => x.included);
+    // 순서(온): 이번 달 사용 → 할부 → 고정비·구독 미청구/청구. 사용·할부는 접어 둠
+    const fx = b.items.filter((x) => x.src === 'fixed'), ins = b.items.filter((x) => x.src === 'inst'), use = b.items.filter((x) => x.src !== 'fixed' && x.src !== 'inst');
     const fxP = fx.filter((x) => !x.included), fxI = fx.filter((x) => x.included);
+    const fold = (title, xs) => { if (!xs.length) return ''; const p = xs.filter((x) => !x.included);
+      return '<details class="refl-more"><summary>' + title + ' ' + xs.length + '건 · ' + won(sum(xs, (x) => x.amount)) + '원' + (p.length ? ' · 미청구 ' + p.length + '건' : '') + '</summary><div class="sub-list">' + xs.map(one).join('') + '</div></details>'; };
     const grp = (title, sub, xs, empty) => '<div class="refl-head"><b>' + title + '</b><span>' + sub + '</span></div>' + (xs.length ? '<div class="sub-list">' + xs.map(one).join('') + '</div>' : (empty ? '<p class="hint">' + empty + '</p>' : ''));
-    return (fx.length ? grp('고정비·구독 미청구', fxP.length ? '아직 카드앱에 없어서 더해요 · +' + won(sum(fxP, (x) => x.amount)) + '원' : '', fxP, '없어요. 다 청구됐어요.') + grp('고정비·구독 청구', '카드앱 금액에 들어 있어요', fxI, '없어요') : '') +
-      '<details class="refl-more"><summary>카드로 쓴 것·할부 ' + rest.length + '건' + (pend.length ? ' · 미청구 ' + pend.length + '건 +' + won(sum(pend, (x) => x.amount)) + '원' : '') + '</summary>' +
-      grp('미청구', pend.length ? '아직 카드앱에 없어서 더해요' : '', pend, '없어요') + grp('청구', '카드앱 금액에 들어 있어서 안 더해요', inc, '없어요') + '</details>' +
+    return fold('이번 달 사용', use) + fold('할부', ins) + (fx.length ? grp('고정비·구독 미청구', fxP.length ? '아직 카드앱에 없어서 더해요 · +' + won(sum(fxP, (x) => x.amount)) + '원' : '', fxP, '없어요. 다 청구됐어요.') + grp('고정비·구독 청구', '카드앱 금액에 들어 있어요', fxI, '없어요') : '') +
       '<p class="hint">날짜를 보고 앱이 알아서 나눠요. 틀린 것만 눌러서 옮기면 돼요.</p>';
   }
   // 도시가스·관리비처럼 매달 바뀌는 항목: 이번 달 금액을 고치면서 체크
