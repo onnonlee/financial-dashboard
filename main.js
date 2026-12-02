@@ -519,8 +519,8 @@
       // 이 달에 끝나는 할부·다 갚는 돈·들어올 돈: 칩 대신 한 줄 글로
       const nm = (x) => esc(x.replace(/\s*\d+개월/, '').replace(/\s*\d+건/, '').replace(/\s*다 갚음$/, ''));
       const endI = r.ends.filter((x) => !/다 갚음$/.test(x)).map(nm), endD = r.ends.filter((x) => /다 갚음$/.test(x)).map(nm);
-      const notes = [endI.length ? '마지막 할부: ' + endI.join(', ') : '', endD.length ? '다 갚음: ' + endD.join(', ') : '', r.extras.length ? '따로 들어올 돈: ' + r.extras.map((x) => esc(x.name)).join(', ') : ''].filter(Boolean);
-      const tags = notes.join(' · ');
+      const notes = [endI.length ? '<b>마지막 할부</b> ' + endI.join(', ') : '', endD.length ? '<b>다 갚음</b> ' + endD.join(', ') : '', r.extras.length ? '<b>비정기 수입</b> ' + r.extras.map((x) => esc(x.name)).join(', ') : ''].filter(Boolean);
+      const tags = notes.join('<br>');
       h += '<button class="opick' + vCls(k) + '" data-act="outlookDetail" data-m="' + r.month + '">' +
         '<span class="opick-top"><span class="opick-m">' + mName(r.month) + '</span><span class="verdict' + vCls(k) + '">' + VLAB[k] + '</span><span class="opick-more">흐름 보기' + I.right + '</span></span>' +
         '<span class="opick-lab">카드로 쓸 수 있는 돈' + (si === 0 ? ' (이번 달 쓴 것 뺌)' : '') + '</span><b class="opick-v">' + (over < 0 ? '−' : '') + won(Math.abs(over)) + '<em>원</em></b>' +

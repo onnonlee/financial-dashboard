@@ -1043,3 +1043,4 @@ body.pad-open .sheet.pop { top: auto; bottom: calc(var(--padh) + 12px); transfor
 .refl-more > summary { font-size: 15px; font-weight: 700; color: var(--text); }
 .refl-lab { margin: 8px 0 -4px; font-size: 12px; color: var(--text3); }
 .card:has(.acct-id) .kv > div { font-size: 14px; }
+.opick-note b { font-weight: 600; color: var(--text2); margin-right: 2px; }
