@@ -1019,3 +1019,7 @@ body.pad-open .sheet.pop { top: auto; bottom: calc(var(--padh) + 12px); transfor
 .opick-warn.soft { color: var(--text2); }
 .opick-warn b { font-weight: 700; }
 .mf-why { margin: -4px 0 10px; }
+.refl-more { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; }
+.refl-more > summary { font-size: 14px; font-weight: 600; color: var(--text2); cursor: pointer; padding: 6px 0; list-style: none; }
+.refl-more > summary::after { content: " ›"; color: var(--text3); }
+.refl-more[open] > summary::after { content: " ⌄"; }

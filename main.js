@@ -1261,10 +1261,14 @@
   function reflList(b) {
     if (!b.items.length) return '<p class="hint">이 결제월 고정비·할부·가계부 사용이 없어요</p>';
     const one = (it) => '<button class="row" data-act="' + (it.approx ? 'reflEdit' : 'toggleRefl') + '" data-k="' + esc(it.key) + '" data-id="' + b.cardId + '" data-m="' + b.payMonth + '"><span class="grow"><span class="t">' + esc(it.name) + '</span><span class="s">' + (it.date ? md(it.date) + ' · ' : '') + (it.src === 'record' ? '가계부' : it.inst ? '할부' : '고정비') + (it.approx ? ' · 눌러서 금액 고치기' : '') + '</span></span><span class="amt' + (it.included ? ' muted' : '') + '">' + (it.included ? '' : '+') + (it.approx && !(S.over[it.key] || {}).amount ? '약 ' : '') + won(it.amount) + '</span><span class="mv-chip">' + (it.included ? '미청구로' : '청구로') + '</span></button>';
-    const pend = b.items.filter((x) => !x.included), inc = b.items.filter((x) => x.included);
-    const grp = (title, sub, xs, empty) => '<div class="refl-head"><b>' + title + '</b><span>' + sub + '</span></div>' + (xs.length ? '<div class="sub-list">' + xs.map(one).join('') + '</div>' : '<p class="hint">' + empty + '</p>');
-    return grp('미청구', pend.length ? '아직 카드앱에 없어서 더해요 · +' + won(sum(pend, (x) => x.amount)) + '원' : '', pend, '없어요. 카드앱 금액 그대로예요.') +
-      grp('청구', '카드앱 금액에 들어 있어서 안 더해요', inc, '없어요') +
+    // 위: 고정비·구독만 청구/미청구 (매달 같은 돈이라 카드앱에 찍혔는지가 궁금한 것). 아래: 카드로 쓴 것·할부는 접어 둠
+    const fx = b.items.filter((x) => x.src === 'fixed'), rest = b.items.filter((x) => x.src !== 'fixed');
+    const pend = rest.filter((x) => !x.included), inc = rest.filter((x) => x.included);
+    const fxP = fx.filter((x) => !x.included), fxI = fx.filter((x) => x.included);
+    const grp = (title, sub, xs, empty) => '<div class="refl-head"><b>' + title + '</b><span>' + sub + '</span></div>' + (xs.length ? '<div class="sub-list">' + xs.map(one).join('') + '</div>' : (empty ? '<p class="hint">' + empty + '</p>' : ''));
+    return (fx.length ? grp('고정비·구독 미청구', fxP.length ? '아직 카드앱에 없어서 더해요 · +' + won(sum(fxP, (x) => x.amount)) + '원' : '', fxP, '없어요. 다 청구됐어요.') + grp('고정비·구독 청구', '카드앱 금액에 들어 있어요', fxI, '없어요') : '') +
+      '<details class="refl-more"><summary>카드로 쓴 것·할부 ' + rest.length + '건' + (pend.length ? ' · 미청구 ' + pend.length + '건 +' + won(sum(pend, (x) => x.amount)) + '원' : '') + '</summary>' +
+      grp('미청구', pend.length ? '아직 카드앱에 없어서 더해요' : '', pend, '없어요') + grp('청구', '카드앱 금액에 들어 있어서 안 더해요', inc, '없어요') + '</details>' +
       '<p class="hint">날짜를 보고 앱이 알아서 나눠요. 틀린 것만 눌러서 옮기면 돼요.</p>';
   }
   // 도시가스·관리비처럼 매달 바뀌는 항목: 이번 달 금액을 고치면서 체크
