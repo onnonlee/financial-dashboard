@@ -435,7 +435,12 @@
     const ins = by('in'), cards = by('card'), fixed = by('loan').concat(by('fix'));
     let h = '';
     if (start != null) { const od = S.accounts.some((a) => inc.has(a.id) && a.type === 'overdraft');
-      h += '<div class="mf-sec mf-bal"><div class="mf-cap"><span>' + (P === curP() ? '지금 통장' : '시작 통장') + (od ? '<small>마통 한도 포함</small>' : '') + '</span><span class="mf-capr"><b>' + (start < 0 ? MN : '') + won(Math.abs(start)) + '</b><em class="mf-chev mf-sp"></em></span></div></div>'; }
+      const cap = '<span>' + (P === curP() ? '지금 통장' : '시작 통장') + (od ? '<small>마통 한도 포함</small>' : '') + '</span>';
+      const amt = (chev) => '<span class="mf-capr"><b>' + (start < 0 ? MN : '') + won(Math.abs(start)) + '</b><em class="mf-chev' + chev + '"></em></span>';
+      // 지금 통장: 누르면 통장마다 쓸 수 있는 돈 (합계에 넣는 통장만)
+      const accs = P === curP() ? S.accounts.filter((a) => inc.has(a.id) && a.balanceDate) : [];
+      h += accs.length > 1 ? '<details class="mf-sec mf-bal mf-infold"><summary class="mf-cap">' + cap + amt('') + '</summary>' + accs.map((a) => '<div class="mf-tr"><span class="d"></span><span class="n">' + esc(a.name) + '</span><b class="amt">' + won(C.available(a, C.accountBalance(S, a.id, t))) + '</b></div>').join('') + '</details>'
+        : '<div class="mf-sec mf-bal"><div class="mf-cap">' + cap + amt(' mf-sp') + '</div></div>'; }
     if (ins.length) h += box('in', '수입', ins, '받음', PL);
     if (cards.length) h += box('out k-card', '카드값', cards, '나감', MN);
     if (by('loan').length) h += box('out k-loan', '대출·이자', by('loan'), '나감', MN);
