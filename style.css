@@ -1056,3 +1056,6 @@ body.pad-open .sheet.pop { top: auto; bottom: calc(var(--padh) + 12px); transfor
 .mgrid button.on.next::after { background: #fff; }
 .mgrid-hint { display: flex; align-items: center; gap: 6px; }
 .mgrid-hint i { position: static; display: inline-block; margin: 0; }
+.mnav { display: flex; align-items: center; gap: 2px; margin-left: -8px; }
+.mnav .icon-btn { width: 30px; height: 30px; padding: 0; background: none; color: var(--text2); }
+.mnav .mpick { margin: 0 4px; }

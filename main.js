@@ -908,7 +908,7 @@
       const pm = st.nextCards[0].payMonth;
       cardBase = C.addMonths(pm, -cardShift);
       const tot = st.nextCardTotal || 0; const pend = sum(st.nextCards, (b) => b.pendingTotal); const billed = tot - pend;
-      h += '<section class="card"><div class="sec-head"><button class="mpick" data-act="cardMonthPick"><h2>' + (pm.slice(0, 4) === today().slice(0, 4) ? mName(pm) : ymName(pm)) + ' 카드값</h2><em class="mf-chev"></em></button><span>' + st.nextCards.map((b) => md(C.bizAfter(b.payDate))).join(' · ') + '</span></div><div class="big-num">' + won(tot) + '원</div>' +
+      h += '<section class="card"><div class="sec-head"><div class="mnav"><button class="icon-btn" data-act="cardMonth" data-d="-1" aria-label="이전 달">' + I.left + '</button><button class="mpick" data-act="cardMonthPick"><h2>' + (Math.abs(cardShift) <= 6 ? mName(pm) : ymName(pm)) + ' 카드값</h2><em class="mf-chev"></em></button><button class="icon-btn" data-act="cardMonth" data-d="1" aria-label="다음 달">' + I.rightL + '</button></div><span>' + st.nextCards.map((b) => md(C.bizAfter(b.payDate))).join(' · ') + '</span></div><div class="big-num">' + won(tot) + '원</div>' +
         '<div class="segbar"><i class="s1" style="width:' + (tot ? Math.round(100 * billed / tot) : 0) + '%"></i><i class="s2" style="width:' + (tot ? Math.round(100 * pend / tot) : 0) + '%"></i></div>' +
         '<div class="seg-lg"><span><i class="s1"></i>청구 ' + won(billed) + '</span><span><i class="s2"></i>미청구 ' + won(pend) + '</span></div></section>';
     }
@@ -1916,6 +1916,7 @@
       openSheet({ title: '몇 월 카드값을 볼까요?', body: () => '<div class="ypick"><button class="icon-btn" data-act="cardYear" data-d="-1" aria-label="이전 해">' + I.left + '</button><b>' + pickYear + '년</b><button class="icon-btn" data-act="cardYear" data-d="1" aria-label="다음 해">' + I.rightL + '</button></div>' +
         '<div class="mgrid">' + Array.from({ length: 12 }, (_, n) => { const m = pickYear + '-' + String(n + 1).padStart(2, '0'); return '<button class="' + (m === cur ? 'on' : '') + (m === cardBase ? ' next' : '') + '" data-act="cardMonthSet" data-m="' + m + '">' + (n + 1) + '월</button>'; }).join('') + '</div>' +
         '<p class="hint mgrid-hint"><i></i>다음 결제 달</p>' }); },
+    cardMonth(d) { cardShift += Number(d.d); render(); },
     cardYear(d) { pickYear += Number(d.d); paintSheet(); },
     cardMonthSet(d) { cardShift = (Number(d.m.slice(0, 4)) - Number(cardBase.slice(0, 4))) * 12 + Number(d.m.slice(5, 7)) - Number(cardBase.slice(5, 7)); closeSheet(); render(); },
     addRecord(d) { if (!S.accounts.length) return toast('계좌를 먼저 추가해 주세요'); recordSheet(null, d.card && S.cards[0] ? { from: { type: 'card', id: S.cards[0].id } } : null); },
