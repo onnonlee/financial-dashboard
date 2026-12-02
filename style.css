@@ -1014,9 +1014,8 @@ body.pad-open .sheet.pop { top: auto; bottom: calc(var(--padh) + 12px); transfor
 .ocol.neg .ostack em { background: var(--warn); opacity: .3; }
 .ocol.neg.on .ostack em { opacity: 1; }
 .olegend i.buf { background: var(--text3); opacity: .45; }
-.obuf { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 2px 0; font-size: 13px; color: var(--text2); }
-.obuf b { font-weight: 600; color: var(--text); }
-.obuf-btn { font: inherit; font-size: 13px; font-weight: 600; color: var(--blue); background: var(--blue-bg); border: 0; border-radius: 999px; padding: 6px 14px; cursor: pointer; }
+.opick[role=button] { cursor: pointer; }
+.obuf-in { font: inherit; font-weight: 600; color: var(--blue); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--blue) 40%, transparent); text-underline-offset: 3px; }
 .opick-warn { display: block; font-size: 13px; line-height: 1.5; color: var(--warn); margin-top: -2px; }
 .opick-warn.soft { color: var(--text2); }
 .opick-warn b { font-weight: 700; }

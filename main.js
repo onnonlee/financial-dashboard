@@ -518,13 +518,12 @@
       const endI = r.ends.filter((x) => !/다 갚음$/.test(x)).map(nm), endD = r.ends.filter((x) => /다 갚음$/.test(x)).map(nm);
       const notes = [endI.length ? '할부 끝 ' + endI.join(', ') : '', endD.length ? '다 갚음 ' + endD.join(', ') : '', r.extras.length ? '들어올 돈 ' + r.extras.map((x) => esc(x.name)).join(', ') : ''].filter(Boolean);
       const tags = notes.join(' · ');
-      h += '<button class="opick' + vCls(k) + '" data-act="outlookDetail" data-m="' + r.month + '">' +
+      h += '<div class="opick' + vCls(k) + '" role="button" tabindex="0" data-act="outlookDetail" data-m="' + r.month + '">' +
         '<span class="opick-top"><span class="opick-m">' + mName(r.month) + '</span><span class="verdict' + vCls(k) + '">' + VLAB[k] + '</span><span class="opick-more">흐름 보기' + I.right + '</span></span>' +
         '<span class="opick-lab">카드로 쓸 수 있는 돈' + (si === 0 ? ' (이번 달 쓴 것 뺌)' : '') + '</span><b class="opick-v">' + (over < 0 ? '−' : '') + won(Math.abs(over)) + '<em>원</em></b>' +
-        '<span class="opick-s">' + (k === 'risk' ? '비상금 없이도 <b>' + won(-v) + '원</b> 모자라요' : lo ? '비상금까지 <b>' + won(-over) + '원</b> 모자라요' : '하루 약 ' + shortWon(perDay) + '원 · 남은 ' + r.daysLeft + '일') + (B ? ' · 비상금 ' + shortWon(B) + '원 기준' : '') + '</span>' +
+        '<span class="opick-s">' + (k === 'risk' ? '비상금 없이도 <b>' + won(-v) + '원</b> 모자라요' : lo ? '비상금까지 <b>' + won(-over) + '원</b> 모자라요' : '하루 약 ' + shortWon(perDay) + '원 · 남은 ' + r.daysLeft + '일') + ' · <button class="obuf-in" data-act="setBufMonth" data-m="' + r.month + '">비상금 ' + shortWon(B) + '원</button> 기준</span>' +
         (si === 0 ? cashWarn(today(), over).replace('mast-warn', 'opick-warn').replace(/<(\/?)p/g, '<$1span') : '') +
-        (tags ? '<span class="opick-note">' + tags + '</span>' : '') + '</button>' +
-        '<div class="obuf"><span>' + mName(r.month) + ' 비상금 <b>' + shortWon(B) + '원</b></span><button class="obuf-btn" data-act="setBufMonth" data-m="' + r.month + '">바꾸기</button></div>';
+        (tags ? '<span class="opick-note">' + tags + '</span>' : '') + '</div>';
     }
     if (isPrev) { const pB = bufAmt(prevM); const pk = pv < 0 ? 'risk' : pv < pB ? 'short' : 'ok';
       h += '<div class="opick' + vCls(pk) + '"><span class="opick-top"><span class="opick-m">' + mName(prevM) + '</span><span class="verdict' + vCls(pk) + '">' + VLAB[pk] + '</span></span>' +
