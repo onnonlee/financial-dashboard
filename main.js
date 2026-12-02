@@ -458,9 +458,8 @@
     if (P < cur) { const net = tot(ins) - tot(items.filter((x) => x.dir === 'out'));
       h += '<div class="mf-sec mf-left"><div class="mf-cap"><span>남은 돈<small>수입 − 나간 돈</small></span><span class="mf-capr"><b>' + (net < 0 ? MN : PL) + won(Math.abs(net)) + '</b><em class="mf-chev mf-sp"></em></span></div></div>';
       return { h, f, left: net, lk: 'ok', B, cin: tot(ins), ccard: tot(cards), cfix: tot(fixed) }; }
-    h += '<div class="mf-sec mf-left k-' + lk + '"><div class="mf-cap"><span><span class="verdict' + vCls(lk) + '">' + VLAB[lk] + '</span>' + (left < 0 ? '<small>비상금 0원 기준</small>' : '') + '</span><span class="mf-capr"><b>' + (left < 0 ? MN : PL) + won(Math.abs(left)) + '</b><em class="mf-chev mf-sp"></em></span></div>' +
-      // 비상금 빼고 남는 돈 = 상단 카드·예상 카드의 큰 숫자
-      (left >= 0 && B ? '<div class="mf-after"><span>비상금 ' + shortWon(B) + '원 빼면</span><b>' + (left - B < 0 ? MN : '') + won(Math.abs(left - B)) + '</b><em class="mf-chev mf-sp"></em></div>' : '') + '</div>';
+    const shown = left >= 0 && B ? left - B : left; // 비상금 빼고 남는 돈 = 상단 카드 숫자
+    h += '<div class="mf-sec mf-left k-' + lk + '"><div class="mf-cap"><span><span class="verdict' + vCls(lk) + '">' + VLAB[lk] + '</span>' + (left < 0 ? '<small>비상금 0원 기준</small>' : B ? '<small>비상금 ' + shortWon(B) + '원 기준</small>' : '') + '</span><span class="mf-capr"><b>' + (shown < 0 ? MN : PL) + won(Math.abs(shown)) + '</b><em class="mf-chev mf-sp"></em></span></div>' + '</div>';
     return { h, f, left, lk, B, cin: ctot(ins), ccard: ctot(cards), cfix: ctot(fixed) };
   }
   // 종합: 이번 달만. 다른 달은 예상 탭에서 같은 모양으로

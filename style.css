@@ -1026,6 +1026,3 @@ body.pad-open .sheet.pop { top: auto; bottom: calc(var(--padh) + 12px); transfor
 .mf-sec.k-debt { --c: #d6457a; background: color-mix(in srgb, var(--c) 8%, transparent); }
 .mf-sec.k-debt .mf-cap > span:first-child, .mf-sec.k-debt .mf-cap b { color: var(--c); }
 .opick-note { font-size: 12px; color: var(--text3); padding-top: 8px; margin-top: 2px; border-top: 1px solid var(--line); }
-.mf-after { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 0 2px; border-top: 1px solid var(--line); font-size: 13px; color: var(--text2); }
-.mf-after b { margin-left: auto; font-size: 15px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
-.mf-after .mf-chev { width: 11px; }
