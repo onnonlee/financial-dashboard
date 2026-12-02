@@ -1023,3 +1023,5 @@ body.pad-open .sheet.pop { top: auto; bottom: calc(var(--padh) + 12px); transfor
 .refl-more > summary { font-size: 14px; font-weight: 600; color: var(--text2); cursor: pointer; padding: 6px 0; list-style: none; }
 .refl-more > summary::after { content: " ›"; color: var(--text3); }
 .refl-more[open] > summary::after { content: " ⌄"; }
+.mf-sec.k-debt { --c: #d6457a; background: color-mix(in srgb, var(--c) 8%, transparent); }
+.mf-sec.k-debt .mf-cap > span:first-child, .mf-sec.k-debt .mf-cap b, .mf-sec.k-debt .mf-tr .amt { color: var(--c); }
