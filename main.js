@@ -899,7 +899,7 @@
   }
 
   // ===== 카드·할부 =====
-  let cardShift = 0, cardBase = null; // 카드 탭: 다음 결제월(cardBase)에서 몇 달 앞/뒤
+  let cardShift = 0, cardBase = null, pickYear = 0; // 카드 탭: 다음 결제월(cardBase)에서 몇 달 앞/뒤
   function cardsScreen() {
     const st = C.status(S, today());
     if (cardShift) { st.nextCards = st.nextCards.map((b) => ({ card: b.card, ...C.cardBill(S, b.card.id, C.addMonths(b.payMonth, cardShift)) })); st.nextCardTotal = sum(st.nextCards, (b) => b.total); }
@@ -1911,9 +1911,12 @@
   const A = {
     closeSheet,
     period(d) { view.P = C.addMonths(view.P, Number(d.d)); render(); },
-    cardMonthPick() { if (!cardBase) return; const cur = C.addMonths(cardBase, cardShift);
-      const ms = []; for (let i = -9; i <= 5; i++) ms.push(C.addMonths(cardBase, i));
-      openSheet({ title: '몇 월 카드값을 볼까요?', body: () => '<div class="mgrid">' + ms.map((m) => '<button class="' + (m === cur ? 'on' : '') + (m === cardBase ? ' next' : '') + '" data-act="cardMonthSet" data-m="' + m + '"><b>' + Number(m.slice(5, 7)) + '월</b><span>' + (m === cardBase ? '다음 결제' : m.slice(2, 4) + '년') + '</span></button>').join('') + '</div>' }); },
+    cardMonthPick() { if (!cardBase) return; const cur = C.addMonths(cardBase, cardShift); pickYear = Number(cur.slice(0, 4));
+      // 위에서 연도 고르고 아래 1~12월
+      openSheet({ title: '몇 월 카드값을 볼까요?', body: () => '<div class="ypick"><button class="icon-btn" data-act="cardYear" data-d="-1" aria-label="이전 해">' + I.left + '</button><b>' + pickYear + '년</b><button class="icon-btn" data-act="cardYear" data-d="1" aria-label="다음 해">' + I.rightL + '</button></div>' +
+        '<div class="mgrid">' + Array.from({ length: 12 }, (_, n) => { const m = pickYear + '-' + String(n + 1).padStart(2, '0'); return '<button class="' + (m === cur ? 'on' : '') + (m === cardBase ? ' next' : '') + '" data-act="cardMonthSet" data-m="' + m + '">' + (n + 1) + '월</button>'; }).join('') + '</div>' +
+        '<p class="hint mgrid-hint"><i></i>다음 결제 달</p>' }); },
+    cardYear(d) { pickYear += Number(d.d); paintSheet(); },
     cardMonthSet(d) { cardShift = (Number(d.m.slice(0, 4)) - Number(cardBase.slice(0, 4))) * 12 + Number(d.m.slice(5, 7)) - Number(cardBase.slice(5, 7)); closeSheet(); render(); },
     addRecord(d) { if (!S.accounts.length) return toast('계좌를 먼저 추가해 주세요'); recordSheet(null, d.card && S.cards[0] ? { from: { type: 'card', id: S.cards[0].id } } : null); },
     editRecord(d) { const r = S.records.find((x) => x.id === d.id); if (r) recordSheet(r); },
