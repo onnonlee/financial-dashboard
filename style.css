@@ -1051,7 +1051,7 @@ body.pad-open .sheet.pop { top: auto; bottom: calc(var(--padh) + 12px); transfor
 .ypick b { font-size: 18px; font-weight: 700; }
 .mgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 4px 0 8px; }
 .mgrid button { position: relative; display: block; text-align: center; padding: 14px 0; border-radius: 14px; border: 1px solid var(--line); background: var(--card); font: inherit; font-size: 15px; font-weight: 600; color: var(--text); }
-.mgrid button.next::after, .mgrid-hint i { content: ""; position: absolute; left: 50%; bottom: 6px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: var(--blue); }
+.mgrid button.next::after, .mgrid-hint i { content: ""; display: inline-block; width: 6px; height: 6px; margin-left: 4px; vertical-align: 3px; border-radius: 50%; background: var(--blue); }
 .mgrid button.on { background: var(--blue); border-color: var(--blue); color: #fff; }
 .mgrid button.on.next::after { background: #fff; }
 .mgrid-hint { display: flex; align-items: center; gap: 6px; }
