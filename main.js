@@ -369,7 +369,7 @@
     const sal = p.rows.some((r) => r.items.some((it) => it.cat === '급여'));
     const mv = p.moves.filter((m) => m.from);
     const sub = mv.length ? mv.length + '번 옮기면 돼요' : '옮길 돈 없어요';
-    return '<section class="card">' + head('통장별 돈 계획', md(p.end) + ' 카드값까지') +
+    return '<section class="card">' + head('통장별 잔액', md(p.end) + ' 카드값까지') +
       '<p class="hint plan-hint">' + md(p.end) + ' 카드값이 나갈 때까지 통장마다 들어오고 나가는 돈을 계산했어요. ' + '<b>' + sub + '</b></p>' +
       (mv.length ? '<div class="plan-moves">' + mv.map((m) => '<button class="plan-move' + (m.enough ? '' : ' warn') + '" data-act="todoMove" data-key="' + esc(m.key) + '"><span class="pm-when">' + md(m.due) + '까지</span><span class="pm-what">' + esc(m.from.name) + ' → ' + esc(m.to.name) + ' <b>' + won(m.amount) + '원</b></span><span class="pm-why">' + moveWhy(m) + '</span></button>').join('') + '</div>' : '') +
       p.rows.map((r) => row({ act: 'planAcct', data: { id: r.account.id }, lead: bankChip(r.account.bank || r.account.name), t: esc(r.account.name) + (r.included ? '' : badge('합계 제외', '')),
@@ -384,9 +384,9 @@
     let cur = r.now;
     const lines = ev.map((e) => { cur += e.d; return '<div class="plan-line' + (e.mv ? ' mv' : '') + (cur < 0 ? ' neg' : '') + '"><span class="d">' + md(e.date) + '</span><span class="n">' + esc(e.name) + '</span><span class="a ' + (e.d > 0 ? 'in' : '') + '">' + (e.d > 0 ? '+' : '−') + won(e.d) + '</span><span class="r">' + (cur < 0 ? '−' : '') + won(cur) + '</span></div>'; }).join('');
     const a = r.account;
-    openSheet({ title: a.name + ' 돈 계획', body: () => '<p class="hint">' + (a.type === 'overdraft' ? '마이너스통장은 <b>남은 한도</b>로 계산해요. 0 아래로 내려가면 출금이 안 돼요.' : '통장 잔액으로 계산해요.') + (r.included ? '' : ' 합계에서는 빠진 통장이지만 이자가 나가서 같이 계산해요.') + '</p>' +
-      '<div class="plan-line th"><span class="d">날짜</span><span class="n">지금 여유</span><span class="a"></span><span class="r">' + (r.now < 0 ? '−' : '') + won(r.now) + '</span></div>' + lines +
-      '<p class="hint">오른쪽 숫자는 그날 이후 남는 돈이에요. 파란 줄은 옮겨 두면 좋은 돈이에요.</p>' });
+    openSheet({ title: a.name + ' 통장 날짜별 잔액', body: () => '<p class="hint">' + (a.type === 'overdraft' ? '마이너스통장은 <b>남은 한도</b>로 계산해요. 0 아래로 내려가면 출금이 안 돼요.' : '통장 잔액으로 계산해요.') + (r.included ? '' : ' 합계에서는 빠진 통장이지만 이자가 나가서 같이 계산해요.') + '</p>' +
+      '<div class="plan-line th"><span class="d">날짜</span><span class="n">지금 쓸 수 있는 돈</span><span class="a"></span><span class="r">' + (r.now < 0 ? '−' : '') + won(r.now) + '</span></div>' + lines +
+      '<p class="hint">오른쪽 숫자는 그날 돈이 나간 뒤 남는 돈이에요. 파란 줄은 미리 옮겨 두면 좋은 돈이에요.</p>' });
   }
   // 월간 흐름(B): 수입·카드값·고정비·대출 합계 줄, 누르면 날짜별 목록+합계. 종합(이번 달)과 예상(고른 달)이 같이 씀
   const mfBuf = () => { const B = bufAmt(); return B ? '<small class="mf-buf">비상금 ' + shortWon(B) + '원 기준</small>' : ''; };
