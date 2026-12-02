@@ -182,6 +182,7 @@
   const SUB = ['fixed', 'loans', 'income', 'debts', 'settings', 'book', 'flow', 'input'];
   const TABS = NAV.concat(SUB.map((k) => [k]), [['more']]);
   const navOf = (t) => (SUB.includes(t) || t === 'more') ? '' : t;
+  let lastTab = '';
   function render() {
     const app = document.getElementById('app');
     for (const f of S.fixed) if (f.base) f.amount = C.fixedAmount(f, curP());
@@ -196,9 +197,12 @@
     const mast = view.tab === 'home' ? homeMast3() : '';
     const nv = navOf(view.tab);
     const link = ([k, l, ic]) => '<a href="#/' + k + '"' + (nv === k ? ' class="on" aria-current="page"' : '') + '>' + I[ic] + '<span>' + l + '</span></a>';
+    // 같은 화면을 다시 그릴 때(청구로/미청구로 등) 펼친 칸과 스크롤 위치를 그대로 둠
+    const sameTab = lastTab === view.tab + '|' + location.hash; const keep = sameTab ? [...app.querySelectorAll('details')].map((d) => d.open) : null; const sy = window.scrollY; lastTab = view.tab + '|' + location.hash;
     app.innerHTML = mast + '<main class="screen' + (mast ? '' : ' top') + '">' + pageHead(st) + fn() + '</main>' +
       '<nav class="bnav" aria-label="메뉴"><div class="bnav-in">' + NAV.slice(0, 2).map(link).join('') +
       '<button class="bnav-add" data-act="addRecord" aria-label="가계부 기록">' + I.plus + '</button>' + NAV.slice(2).map(link).join('') + '</div></nav>';
+    if (keep) { const ds = app.querySelectorAll('details'); if (ds.length === keep.length) ds.forEach((d, n) => { d.open = keep[n]; }); window.scrollTo(0, sy); }
     if (view.tab === 'input') inputPreview();
   }
   const head = (title, right, tab) => tab ? '<a class="sec-head" href="#/' + tab + '"><h2>' + title + '</h2><span>' + (right || '') + I.right + '</span></a>' : '<div class="sec-head"><h2>' + title + '</h2><span>' + (right || '') + '</span></div>';
