@@ -386,7 +386,8 @@
       const src = ok || cands[0];
       const enough = !!ok;
       // 다 못 채우면 보낼 통장이 비지 않는 만큼만 옮기고, 이 통장은 더 채우지 않음
-      const amount = enough ? round(hit.need, src.cap) : Math.max(0, src ? src.cap : 0);
+      // 다 못 채우는데 옮길 돈이 만 원도 안 되면 옮기라고 하지 않음 (모자란 것만 할 일에 보임)
+      const part = Math.max(0, src ? src.cap : 0); const amount = enough ? round(hit.need, src.cap) : part >= 10000 ? part : 0;
       const why = items.filter((it) => it.acct === hit.acct.id && it.dir === 'out' && it.date >= due && it.date <= hit.date);
       if (!enough) stuck.add(hit.acct.id);
       if (!amount) continue;
