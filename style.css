@@ -1003,3 +1003,4 @@ body.pad-open .sheet.pop { top: auto; bottom: calc(var(--padh) + 12px); transfor
 .mflow .mf-cap b.mf-dim { opacity: .45; }
 
 .mf-cap > span:first-child { white-space: nowrap; }
+.ocol.prev .ocol-v { color: var(--text3); font-weight: 500; }

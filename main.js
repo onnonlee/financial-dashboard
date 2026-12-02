@@ -448,6 +448,9 @@
     if (!ins.length && !cards.length && !fixed.length) h += '<p class="hint">이 달에 들어오고 나갈 돈이 아직 없어요.</p>';
     // 맨 아래: 수입 − 카드값 − 고정비를 비상금 기준으로 여유/부족/위험
     const B = Math.max(0, S.settings.buffer == null ? 80000 : S.settings.buffer); const lk = left < 0 ? 'risk' : left < B ? 'short' : 'ok';
+    if (P < cur) { const net = tot(ins) - tot(items.filter((x) => x.dir === 'out'));
+      h += '<div class="mf-sec mf-left"><div class="mf-cap"><span>남은 돈<small>수입 − 나간 돈</small></span><span class="mf-capr"><b>' + (net < 0 ? MN : PL) + won(Math.abs(net)) + '</b><em class="mf-chev mf-sp"></em></span></div></div>';
+      return { h, f, left: net, lk: 'ok', B, cin: tot(ins), ccard: tot(cards), cfix: tot(fixed) }; }
     h += '<div class="mf-sec mf-left k-' + lk + '"><div class="mf-cap"><span><span class="verdict' + vCls(lk) + '">' + VLAB[lk] + '</span>' + (left < 0 ? '<small>비상금 0원 기준</small>' : B ? '<small>비상금 ' + shortWon(B) + '원 기준</small>' : '') + '</span><span class="mf-capr"><b>' + (left < 0 ? MN : PL) + won(Math.abs(left)) + '</b><em class="mf-chev mf-sp"></em></span></div></div>';
     return { h, f, left, lk, B, cin: ctot(ins), ccard: ctot(cards), cfix: ctot(fixed) };
   }
@@ -482,12 +485,13 @@
     const B = Math.max(0, S.settings.buffer == null ? 80000 : S.settings.buffer); const lefts = vals.map((v, i) => (i === 0 ? v + B : v)); const shorts = lefts.map((x) => x < B); const ks = lefts.map((x) => (x < 0 ? 'risk' : x < B ? 'short' : 'ok'));
     const pmx = Math.max(1, B * 1.4, ...lefts); const nmx = Math.max(0, ...lefts.map((x) => -x));
     const negH = nmx ? Math.round(120 * nmx / (pmx + nmx)) : 0; const posH = 120 - negH; const lineY = Math.round(posH * B / pmx);
-    if (!rows.some((r) => r.month === olSel)) olSel = rows[0] && rows[0].month;
-    const si = Math.max(0, rows.findIndex((r) => r.month === olSel)); const r = rows[si]; const v = lefts[si]; const lo = shorts[si]; const k = ks[si]; const over = v - B; const perDay = r ? Math.floor(Math.max(0, over) / Math.max(1, r.daysLeft) / 100) * 100 : 0;
+    const prevM = rows[0] ? C.addMonths(rows[0].month, -1) : null; const isPrev = olSel === prevM && !!prevM;
+    if (!isPrev && !rows.some((r) => r.month === olSel)) olSel = rows[0] && rows[0].month;
+    const si = isPrev ? -1 : Math.max(0, rows.findIndex((r) => r.month === olSel)); const r = isPrev ? null : rows[si]; const v = lefts[si]; const lo = shorts[si]; const k = ks[si]; const over = v - B; const perDay = r ? Math.floor(Math.max(0, over) / Math.max(1, r.daysLeft) / 100) * 100 : 0;
     const shortN = (n) => (n < 0 ? '−' : '') + shortWon(Math.abs(n));
     let h = '<section class="card">' + head('달마다 여유', '7개월') +
       (B ? '<div class="olegend"><span><i class="ok"></i>여유</span><span><i class="bad"></i>부족</span><span><i class="risk"></i>위험</span><span><u></u>비상금 ' + shortWon(B) + '</span></div>' : '') +
-      '<div class="ochart">' + rows.map((x, i) => {
+      '<div class="ochart">' + (prevM ? '<button class="ocol prev' + (isPrev ? ' on' : '') + '" data-act="olPick" data-m="' + prevM + '"><span class="ocol-v">지난달</span><span class="ocol-pos" style="height:' + posH + 'px"></span>' + (negH ? '<span class="ocol-neg" style="height:' + negH + 'px"></span>' : '') + '<span class="ocol-m">' + mName(prevM) + '</span></button>' : '') + rows.map((x, i) => {
         const w = lefts[i]; const neg = shorts[i];
         return '<button class="ocol' + (i === si ? ' on' : '') + (neg ? ' neg' : '') + (ks[i] === 'risk' ? ' risk' : '') + '" data-act="olPick" data-m="' + x.month + '">' +
           '<span class="ocol-v">' + shortN(w) + '</span>' +
@@ -504,7 +508,7 @@
         (tags ? '<span class="otags">' + tags + '</span>' : '') + '</button>';
     }
     h += '<p class="hint">' + (B ? '막대는 그달 남는 돈이에요. 점선(비상금 ' + shortWon(B) + '원) 아래면 부족, 0 밑으로 내려가면 위험이에요. ' : '') + '막대를 누르면 그 달이 아래에 나와요.</p></section>';
-    if (r) { const fP = C.addMonths(flowDefault(today()), si); const fb = flowBlock(fP, today()); h += '<section class="card mflow">' + '<div class="sec-head"><h2>' + pName(fP) + ' 흐름<small class="mf-range">' + md(fb.f.start) + '~' + md(fb.f.end) + '</small></h2></div>' + fb.h + '</section>'; }
+    if (r || isPrev) { const fP = C.addMonths(flowDefault(today()), si); const fb = flowBlock(fP, today()); h += '<section class="card mflow">' + '<div class="sec-head"><h2>' + pName(fP) + ' 흐름<small class="mf-range">' + md(fb.f.start) + '~' + md(fb.f.end) + '</small></h2></div>' + fb.h + '</section>'; }
     // 한 번씩 받는 돈
     const ex = (S.extras || []).slice().sort((a, b) => (a.date < b.date ? -1 : 1));
     h += '<section class="card">' + head('비정기 수입', ex.length ? ex.length + '개' : '') + (ex.map((x) => row({ act: 'editExtra', data: { id: x.id }, lead: '<span class="date">' + md(x.date) + '</span>', t: esc(x.name), s: x.date.slice(0, 4) + '년 · ' + esc((acct(x.accountId) || {}).name || ''), amt: '+' + won(x.amount), amtCls: 'in' })).join('') || '<p class="hint">정근수당, 명절휴가비, 연말정산 환급처럼 가끔 들어오는 돈을 적어 두면 그달 예상에 들어가요.</p>') +
