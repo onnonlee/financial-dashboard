@@ -1280,10 +1280,12 @@
     // 순서(온): 이번 달 사용 → 할부 → 고정비·구독 미청구/청구. 사용·할부는 접어 둠
     const fx = b.items.filter((x) => x.src === 'fixed'), ins = b.items.filter((x) => x.src === 'inst'), use = b.items.filter((x) => x.src !== 'fixed' && x.src !== 'inst');
     const fxP = fx.filter((x) => !x.included), fxI = fx.filter((x) => x.included);
-    const fold = (title, xs) => { if (!xs.length) return ''; const p = xs.filter((x) => !x.included);
-      return '<details class="refl-more"><summary>' + title + ' ' + xs.length + '건 · ' + won(sum(xs, (x) => x.amount)) + '원' + (p.length ? ' · 미청구 ' + p.length + '건' : '') + '</summary><div class="sub-list">' + xs.map(one).join('') + '</div></details>'; };
+    // 세 묶음 모두 같은 모양: 제목 줄(건수·금액) + 펼치면 목록. 고정비·구독만 처음부터 펼쳐 두고 미청구/청구로 나눔
+    const fold = (title, xs, inner, open) => { if (!xs.length) return ''; const p = xs.filter((x) => !x.included);
+      return '<details class="refl-more"' + (open ? ' open' : '') + '><summary>' + title + ' ' + xs.length + '건 · ' + won(sum(xs, (x) => x.amount)) + '원' + (p.length ? ' · 미청구 ' + p.length + '건' : '') + '</summary>' + (inner || '<div class="sub-list">' + xs.map(one).join('') + '</div>') + '</details>'; };
+    const part = (lab, xs) => xs.length ? '<p class="refl-lab">' + lab + '</p><div class="sub-list">' + xs.map(one).join('') + '</div>' : '';
     const grp = (title, sub, xs, empty) => '<div class="refl-head"><b>' + title + '</b><span>' + sub + '</span></div>' + (xs.length ? '<div class="sub-list">' + xs.map(one).join('') + '</div>' : (empty ? '<p class="hint">' + empty + '</p>' : ''));
-    return fold('이번 달 사용', use) + fold('할부', ins) + (fx.length ? grp('고정비·구독 미청구', fxP.length ? '아직 카드앱에 없어서 더해요 · +' + won(sum(fxP, (x) => x.amount)) + '원' : '', fxP, '없어요. 다 청구됐어요.') + grp('고정비·구독 청구', '카드앱 금액에 들어 있어요', fxI, '없어요') : '') +
+    return fold('이번 달 사용', use) + fold('할부', ins) + fold('고정비·구독', fx, part('미청구 · 아직 카드앱에 없어서 더해요', fxP) + part('청구 · 카드앱 금액에 들어 있어요', fxI), true) +
       '<p class="hint">날짜를 보고 앱이 알아서 나눠요. 틀린 것만 눌러서 옮기면 돼요.</p>';
   }
   // 도시가스·관리비처럼 매달 바뀌는 항목: 이번 달 금액을 고치면서 체크

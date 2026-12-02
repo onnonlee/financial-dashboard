@@ -1041,3 +1041,5 @@ body.pad-open .sheet.pop { top: auto; bottom: calc(var(--padh) + 12px); transfor
 .sub-list .row .t, .sub-list .row .amt { font-size: 14px; }
 .sub-list .row .s { font-size: 12px; }
 .refl-more > summary { font-size: 15px; font-weight: 700; color: var(--text); }
+.refl-lab { margin: 8px 0 -4px; font-size: 12px; color: var(--text3); }
+.card:has(.acct-id) .kv > div { font-size: 14px; }
