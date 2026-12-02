@@ -512,13 +512,17 @@
           '<span class="ocol-m">' + (i === 0 ? '이번 달' : mName(x.month)) + '</span></button>';
       }).join('') + '</div>';
     if (r) {
-      const tags = r.extras.map((x) => '<span class="otag in">+ ' + esc(x.name) + '</span>').join('') + r.ends.map((x) => '<span class="otag">' + esc(x.replace(/\s*\d+개월.*$/, '')) + (/다 갚음$/.test(x) ? '' : ' 할부 끝') + '</span>').join('');
+      // 이 달에 끝나는 할부·다 갚는 돈·들어올 돈: 칩 대신 한 줄 글로
+      const nm = (x) => esc(x.replace(/\s*\d+개월.*$/, '').replace(/\s*다 갚음$/, ''));
+      const endI = r.ends.filter((x) => !/다 갚음$/.test(x)).map(nm), endD = r.ends.filter((x) => /다 갚음$/.test(x)).map(nm);
+      const notes = [endI.length ? '할부 끝 ' + endI.join(', ') : '', endD.length ? '다 갚음 ' + endD.join(', ') : '', r.extras.length ? '들어올 돈 ' + r.extras.map((x) => esc(x.name)).join(', ') : ''].filter(Boolean);
+      const tags = notes.join(' · ');
       h += '<button class="opick' + vCls(k) + '" data-act="outlookDetail" data-m="' + r.month + '">' +
         '<span class="opick-top"><span class="opick-m">' + mName(r.month) + '</span><span class="verdict' + vCls(k) + '">' + VLAB[k] + '</span><span class="opick-more">계산 보기' + I.right + '</span></span>' +
         '<span class="opick-lab">카드로 쓸 수 있는 돈' + (si === 0 ? ' (이번 달 쓴 것 뺌)' : '') + '</span><b class="opick-v">' + (over < 0 ? '−' : '') + won(Math.abs(over)) + '<em>원</em></b>' +
         '<span class="opick-s">' + (k === 'risk' ? '비상금 없이도 <b>' + won(-v) + '원</b> 모자라요' : lo ? '비상금까지 <b>' + won(-over) + '원</b> 모자라요' : '하루 약 ' + shortWon(perDay) + '원 · 남은 ' + r.daysLeft + '일') + (B ? ' · 비상금 ' + shortWon(B) + '원 기준' : '') + '</span>' +
         (si === 0 ? cashWarn(today(), over).replace('mast-warn', 'opick-warn').replace(/<(\/?)p/g, '<$1span') : '') +
-        (tags ? '<span class="otags">' + tags + '</span>' : '') + '</button>' +
+        (tags ? '<span class="opick-note">' + tags + '</span>' : '') + '</button>' +
         '<button class="link-btn obuf" data-act="setBufMonth" data-m="' + r.month + '">' + mName(r.month) + ' 비상금 ' + shortWon(B) + '원 · 바꾸기</button>';
     }
     if (isPrev) { const pB = bufAmt(prevM); const pk = pv < 0 ? 'risk' : pv < pB ? 'short' : 'ok';
