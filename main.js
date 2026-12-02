@@ -524,7 +524,7 @@
         '<span class="opick-s">' + (k === 'risk' ? '비상금 없이도 <b>' + won(-v) + '원</b> 모자라요' : lo ? '비상금까지 <b>' + won(-over) + '원</b> 모자라요' : '하루 약 ' + shortWon(perDay) + '원 · 남은 ' + r.daysLeft + '일') + (B ? ' · 비상금 ' + shortWon(B) + '원 기준' : '') + '</span>' +
         (si === 0 ? cashWarn(today(), over).replace('mast-warn', 'opick-warn').replace(/<(\/?)p/g, '<$1span') : '') +
         (tags ? '<span class="opick-note">' + tags + '</span>' : '') + '</button>' +
-        '<button class="link-btn obuf" data-act="setBufMonth" data-m="' + r.month + '">' + mName(r.month) + ' 비상금 ' + shortWon(B) + '원 · 바꾸기</button>';
+        '<div class="obuf"><span>' + mName(r.month) + ' 비상금 <b>' + shortWon(B) + '원</b></span><button class="obuf-btn" data-act="setBufMonth" data-m="' + r.month + '">바꾸기</button></div>';
     }
     if (isPrev) { const pB = bufAmt(prevM); const pk = pv < 0 ? 'risk' : pv < pB ? 'short' : 'ok';
       h += '<div class="opick' + vCls(pk) + '"><span class="opick-top"><span class="opick-m">' + mName(prevM) + '</span><span class="verdict' + vCls(pk) + '">' + VLAB[pk] + '</span></span>' +
