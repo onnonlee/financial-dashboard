@@ -902,7 +902,7 @@
     let h = '';
     if (st.nextCards.length) {
       const pm = st.nextCards[0].payMonth;
-      h += '<div class="period"><button class="icon-btn" data-act="cardMonth" data-d="-1" aria-label="이전 달">' + I.left + '</button><div><b>' + ymName(pm) + ' 결제</b><span>' + (cardShift === 0 ? '다음 결제' : cardShift < 0 ? '지난 결제' : '앞으로 결제') + '</span></div><button class="icon-btn" data-act="cardMonth" data-d="1" aria-label="다음 달">' + I.rightL + '</button></div>';
+      h += '<div class="period"><button class="icon-btn" data-act="cardMonth" data-d="-1" aria-label="이전 달">' + I.left + '</button><div><b>' + ymName(pm) + ' 결제</b></div><button class="icon-btn" data-act="cardMonth" data-d="1" aria-label="다음 달">' + I.rightL + '</button></div>';
       const tot = st.nextCardTotal || 0; const pend = sum(st.nextCards, (b) => b.pendingTotal); const billed = tot - pend;
       h += '<section class="card"><div class="sec-head"><h2>' + mName(st.nextCards[0].payMonth) + ' 카드값</h2><span>' + st.nextCards.map((b) => md(C.bizAfter(b.payDate))).join(' · ') + '</span></div><div class="big-num">' + won(tot) + '원</div>' +
         '<div class="segbar"><i class="s1" style="width:' + (tot ? Math.round(100 * billed / tot) : 0) + '%"></i><i class="s2" style="width:' + (tot ? Math.round(100 * pend / tot) : 0) + '%"></i></div>' +
