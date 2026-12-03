@@ -294,9 +294,24 @@
     return out;
   }
   const incAcct = (st) => new Set(st.accounts.filter((a) => a.include !== false && a.type !== 'local').map((a) => a.id));
+  // 합계 제외 통장(지역화폐 말고)에서 나가는 돈도 결국 합계 통장에서 채워야 하니 계산에 넣음
+  const extAcct = (st) => new Set(st.accounts.filter((a) => a.include === false && a.type !== 'local').map((a) => a.id));
+  const countsIn = (st) => { const inc = incAcct(st), ext = extAcct(st); return (x) => inc.has(x.acct) || (x.dir === 'out' && ext.has(x.acct)); };
+  // 지금 기간 것만: 이미 넣어 둔 돈(그 통장 잔액, 마통은 남은 한도)으로 낼 수 있는 만큼은 빼 줌. 다음 기간부터는 매달 국민에서 넣어 주니 전부 계산
+  let extMemo = null;
+  function extCoverMap(st, today) {
+    const sig = today + '|' + (st.updatedAt || '') + '|' + st.records.length + '|' + st.accounts.map((a) => a.balanceAt).join(',');
+    if (extMemo && extMemo.st === st && extMemo.sig === sig) return extMemo.map;
+    const ext = extAcct(st); const own = {}; const map = new Map();
+    for (const a of st.accounts) if (ext.has(a.id)) own[a.id] = Math.max(0, available(a, accountBalance(st, a.id, today)));
+    const xs = itemsBetween(st, addDays(today, -1), periodRange(st, periodOf(st, today)).end, today).filter((x) => x.dir === 'out' && x.src !== 'card' && !x.done && ext.has(x.acct)).sort((a, b) => (a.date < b.date ? -1 : 1));
+    for (const x of xs) { const u = Math.min(own[x.acct] || 0, x.amount); if (u) { own[x.acct] -= u; map.set(x.key, u); } }
+    extMemo = { st, sig, map }; return map;
+  }
+  function extCovered(st, items, today) { const m = extCoverMap(st, today); return sum(items.filter((x) => x.dir === 'out'), (x) => m.get(x.key) || 0); }
   function monthOutlook(st, today, n) {
     n = n || 7;
-    const M0 = monthOf(today); const inc = incAcct(st); const buffer = bufOf(st, M0);
+    const M0 = monthOf(today); const inc = incAcct(st); const cnt = countsIn(st); const buffer = bufOf(st, M0);
     const planLeft = {}; // 갚을 돈 계획: 달이 지나며 줄어드는 남은 금액
     for (const d of st.debts) planLeft[d.id] = debtStatus(st, d).left;
     const rows = [];
@@ -316,9 +331,9 @@
       const fixedCard = sum(byCard, (x) => x.set), spent = sum(byCard, (x) => x.spent);
       // 들어오는 돈·통장에서 나가는 돈 (이번 달은 오늘 이후 것만)
       const from = k === 0 ? (winStart > today ? winStart : today) : winStart;
-      const items = itemsBetween(st, from, winEnd, today).filter((x) => x.src !== 'card' && inc.has(x.acct));
+      const items = itemsBetween(st, from, winEnd, today).filter((x) => x.src !== 'card' && cnt(x));
       const ins = items.filter((x) => x.dir === 'in'), outs = items.filter((x) => x.dir === 'out');
-      const inflow = sum(ins, (x) => x.amount), outflow = sum(outs, (x) => x.amount);
+      const inflow = sum(ins, (x) => x.amount), outflow = sum(outs, (x) => x.amount) - extCovered(st, outs, today);
       // 갚을 돈 계획 (받을 돈 계획은 들어오는 돈으로)
       let debtPay = 0, debtIn = 0; const debtLines = [];
       for (const d of st.debts) {
@@ -331,8 +346,8 @@
       let carry = 0, carryItems = [];
       if (k === 0) {
         const spendable = sum(st.accounts.filter((a) => inc.has(a.id)), (a) => available(a, accountBalance(st, a.id, today)));
-        carryItems = winStart > today ? itemsBetween(st, today, winStart, today).filter((x) => inc.has(x.acct)) : [];
-        carry = spendable + sum(carryItems.filter((x) => x.dir === 'in'), (x) => x.amount) - sum(carryItems.filter((x) => x.dir === 'out'), (x) => x.amount) - buffer;
+        carryItems = winStart > today ? itemsBetween(st, today, winStart, today).filter((x) => cnt(x)) : [];
+        carry = spendable + sum(carryItems.filter((x) => x.dir === 'in'), (x) => x.amount) - sum(carryItems.filter((x) => x.dir === 'out'), (x) => x.amount) + extCovered(st, carryItems, today) - buffer;
       }
       const payable = inflow + debtIn - outflow;
       const room = payable - fixedCard - debtPay + carry;
@@ -432,6 +447,6 @@
 
   const api = { addMonths, addDays, dateIn, daysBetween, monthDiff, periodOf, periodRange, dayInPeriod, payMonthOf, cardPayDate,
     schedule, cardCharges, cardBill, accountBalance, available, loanBalance, loanSummary, debtStatus, flow, status, installmentTrend, findDuplicate, emptyState, fixedAmount, bizBefore, bizAfter, isOff,
-    monthOutlook, todos, cashPlan, bufOf, lastCardDate, itemsBetween };
+    monthOutlook, todos, cashPlan, bufOf, lastCardDate, itemsBetween, countsIn, extCovered };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Core = api;
 })(this);
