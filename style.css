@@ -1075,6 +1075,12 @@ body.pad-open .sheet.pop { top: auto; bottom: calc(var(--padh) + 12px); transfor
 .dhist { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
 .dhist > summary { font-size: 14px; }
 .dhist .sub-list { margin-top: 4px; }
-.dpay { margin-top: 22px; }
-.dpay-h { margin: 0 0 10px; font-size: 17px; font-weight: 700; color: var(--text); }
+.dpay { margin-top: 20px; }
+.dpay-h { margin: 0 0 8px; font-size: 16px; font-weight: 700; color: var(--text); }
+.dpay .field { margin: 0; }
+.dpay .field > .lab:empty, .dpay .ko-row { display: none; }
+.dacc { display: flex; gap: 6px; overflow-x: auto; margin-top: 10px; padding-bottom: 2px; scrollbar-width: none; }
+.dacc::-webkit-scrollbar { display: none; }
+.dacc-b { flex: none; font: inherit; font-size: 14px; font-weight: 600; color: var(--text2); background: var(--soft); border: 1px solid transparent; border-radius: 999px; padding: 7px 13px; cursor: pointer; }
+.dacc-b.on { color: var(--blue); background: var(--blue-bg); border-color: var(--blue); }
 .dsum-kv .dsum-gap { display: block; height: 0; border-top: 1px dashed var(--line); margin: 2px 0; }

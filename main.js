@@ -1539,16 +1539,19 @@
 
   function editDebt(id) {
     const d = id ? S.debts.find((y) => y.id === id) : null;
-    formSheet(d ? '갚을·받을 돈 고치기' : '갚을·받을 돈 추가', [
-      { name: 'dir', label: '방향', type: 'select', value: d ? d.dir : 'pay', options: [['pay', '갚을 돈'], ['recv', '받을 돈']] },
+    // 고치기 화면은 갚을 돈 시트와 같은 순서 (사유 → 처음 금액 → 매달 갚기 → 예정일)
+    const fDir = { name: 'dir', label: '방향', type: 'select', value: d ? d.dir : 'pay', options: [['pay', '갚을 돈'], ['recv', '받을 돈']] };
+    formSheet(d ? d.who + ' · 고치기' : '갚을·받을 돈 추가', [
+      ...(d ? [] : [fDir]),
       { name: 'who', label: '누구 (또는 계좌)', value: d ? d.who : '', ph: '예: 친구, 사업계좌' },
       { name: 'reason', label: '사유', value: d ? d.reason || '' : '', ph: '예: 임시출금' },
-      { name: 'amount', label: '금액', type: 'money', value: d ? d.amount : '' },
-      { name: 'due', label: '예정일 (선택)', type: 'date', value: d ? d.due || '' : '' },
-      { name: 'inForecast', label: '예정일에 흐름·예상잔액에 넣기', type: 'switch', value: d ? d.inForecast : false },
+      { name: 'amount', label: '처음 금액', type: 'money', value: d ? d.amount : '' },
       { name: 'planMonthly', label: '매달 갚을 금액 (선택)', sub: '전망에 들어가요', type: 'money', value: d && d.plan ? d.plan.monthly : '' },
       { name: 'planFrom', label: '언제부터', type: 'select', value: d && d.plan && d.plan.from ? d.plan.from : today().slice(0, 7), options: monthOpts() },
+      { name: 'due', label: '예정일 (선택)', type: 'date', value: d ? d.due || '' : '' },
+      { name: 'inForecast', label: '예정일에 흐름·예상잔액에 넣기', type: 'switch', value: d ? d.inForecast : false },
       { name: 'note', label: '메모 (선택)', value: d ? d.note || '' : '' },
+      ...(d ? [fDir] : []),
     ], () => {
       const who = val('who').trim(); const amount = Math.abs(parseAmt(val('amount')));
       if (!who || !amount) return toast('누구와 금액을 적어 주세요');
@@ -1558,10 +1561,15 @@
       if (!d) S.debts.push(y);
       return d ? LINKED : true;
     }, d ? () => { S.records = S.records.filter((r) => r.debtId !== d.id); S.debts = S.debts.filter((y) => y !== d); return true; } : null);
+    if (d) sheet.after = () => debtSheet(d.id);
   }
   function debtSheet(id) {
     const d = S.debts.find((y) => y.id === id); const st = C.debtStatus(S, d);
     const hist = S.records.filter((r) => r.type === 'settle' && r.debtId === d.id);
+    // 계좌: 머니 합계에 넣는 통장 먼저, 기본은 지난번 정산 계좌 → 카드값 통장
+    const accs = S.accounts.filter((a) => a.include !== false).concat(S.accounts.filter((a) => a.include === false));
+    const lastRef = hist.length ? (hist[hist.length - 1].from || hist[hist.length - 1].to) : null;
+    const accDef = (lastRef && lastRef.type === 'account' && acct(lastRef.id) ? lastRef.id : null) || (acct(S.settings.cashAccountId) ? S.settings.cashAccountId : null) || (accs[0] || {}).id;
     openSheet({
       title: d.who + ' · ' + (d.dir === 'pay' ? '갚을 돈' : '받을 돈'),
       body: () => '<div class="dsum"><div class="dsum-h"><span>' + esc([d.reason, d.note].filter(Boolean).join(' · ') || '내용') + '</span><button class="dsum-edit" data-act="editDebt" data-id="' + d.id + '">수정</button></div>' +
@@ -1571,8 +1579,8 @@
         (d.due ? '<div><span>예정일</span><b>' + md(d.due) + (d.inForecast ? ' · 흐름에 넣음' : '') + '</b></div>' : '') + '</div>' +
         (hist.length ? '<details class="refl-more dhist"><summary>지난 정산 ' + hist.length + '건</summary><div class="sub-list">' + hist.map(recRow).join('') + '</div></details>' : '') + '</div>' +
         '<div class="dpay"><p class="dpay-h">' + (d.dir === 'pay' ? '이번에 갚기' : '이번에 받기') + '</p>' +
-        field({ name: 'amt', label: '금액', type: 'money', value: st.left || '' }) +
-        '<label class="field"><span class="lab">' + (d.dir === 'pay' ? '나간 계좌' : '들어온 계좌') + '</span><select class="input" name="acc">' + methodOptions('', false) + '</select></label></div>',
+        field({ name: 'amt', label: '', type: 'money', value: st.left || '' }) +
+        '<input type="hidden" name="acc" value="account:' + accDef + '"><div class="dacc">' + accs.map((a) => '<button class="dacc-b' + (a.id === accDef ? ' on' : '') + '" data-act="pickAcc" data-v="account:' + a.id + '">' + esc(a.name) + '</button>').join('') + '</div></div>',
       foot: () => '<button class="btn" data-act="settle" data-id="' + d.id + '">' + (d.dir === 'pay' ? '갚은 돈 기록' : '받은 돈 기록') + '</button>',
     });
   }
@@ -2034,8 +2042,9 @@
     inputReset() { render(); toast('되돌렸어요'); },
     editAccount: (d) => editAccount(d.id), editCard: (d) => editCard(d.id), editFixed: (d) => editFixed(d.id, { name: d.name, cat: d.cat }), fixedInfo: (d) => fixedInfo(d.id), editIncome: (d) => editIncome(d.id),
     editLoan: (d) => editLoan(d.id), editInst: (d) => editInst(d.id, d.card), editDebt: (d) => editDebt(d.id), debt: (d) => debtSheet(d.id),
-    formSave() { const r = sheet.onSave(); if (r === true || typeof r === 'string') { save(); closeSheet(); render(); toast(r === true ? '저장했어요' : r); } },
+    formSave() { const after = sheet.after; const r = sheet.onSave(); if (r === true || typeof r === 'string') { save(); closeSheet(); render(); toast(r === true ? '저장했어요' : r); if (after) after(); } },
     async formDelete() { if (!(await ask('삭제할까요?', '모든 탭에서 같이 빠져요.', '삭제', true))) return; if (sheet.onDelete() !== false) { save(); closeSheet(); render(); toast('삭제했어요 · 모든 탭에서 빠졌어요'); } },
+    pickAcc(d, el) { const w = el.closest('.dpay'); w.querySelector('[name=acc]').value = d.v; w.querySelectorAll('.dacc-b').forEach((b) => b.classList.toggle('on', b === el)); },
     settle(d) {
       const debt = S.debts.find((x) => x.id === d.id); const amt = Math.abs(parseAmt(val('amt'))); const acc = refOf(val('acc'));
       if (!amt) return toast('금액을 적어 주세요');
