@@ -469,7 +469,7 @@
   }
   // 종합: 이번 달만. 다른 달은 예상 탭에서 같은 모양으로
   function monthFlowCard(t) {
-    const P = flowDefault(t); const { h, f } = flowBlock(P, t);
+    const P = payP(t.slice(0, 7)); const { h, f } = flowBlock(P, t); // 상단 카드와 같은 달 (같은 비상금, 같은 숫자)
     return '<section class="card mflow"><button class="sec-head mf-head" data-act="mfOpen" data-m="' + P + '"><h2>통장 흐름<small class="mf-range">' + md(f.start) + '~' + md(f.end) + '</small></h2><span>' + I.right + '</span></button>' + h + '</section>';
   }
   function homeScreen() {
