@@ -1597,8 +1597,8 @@
           const has = !!(d.plan && d.plan.monthly);
           const lr = (lab, ctl, cls) => '<label class="erow' + (cls || '') + '"><span>' + lab + '</span>' + ctl + '</label>';
           return '<div class="dsum editing"><div class="dsum-h"><span class="ehd"><em>사유</em><label class="epill">' + ti('reason', d.reason, '사유') + pen + '</label></span><button class="dsum-edit" data-act="debtEditOff">취소</button></div>' +
-            '<div class="dsum-kv"><div><span>처음 금액</span><label class="epill">' + pen + mi('amount', d.amount) + '</label></div><div class="ro"><span>정산함</span><b>' + won(st.settled) + '</b></div><div class="ro dleft"><span>남은 금액</span><b>' + won(st.left) + '</b></div></div>' +
-            (hist.length ? '<details class="refl-more dhist"><summary>지난 정산 ' + hist.length + '건</summary><div class="sub-list">' + hist.map(recRow).join('') + '</div></details>' : '') + '</div>' +
+            '<div class="dsum-kv"><div><span>처음 금액</span><label class="epill">' + pen + mi('amount', d.amount) + '</label></div><div class="ro dleft"><span>남은 금액</span><b>' + won(st.left) + '</b></div></div>' +
+            (hist.length ? '<details class="refl-more dhist"><summary><span>' + (d.dir === 'pay' ? '갚은' : '받은') + ' 금액</span><b>' + won(st.settled) + '</b></summary><div class="sub-list">' + hist.map(recRow).join('') + '</div></details>' : '') + '</div>' +
             '<div class="elist"><p class="dpay-h">' + (d.dir === 'pay' ? '상환 계획' : '받을 계획') + '</p>' +
             lr('매달 ' + (d.dir === 'pay' ? '갚기' : '받기'), mi('planMonthly', d.plan && d.plan.monthly, '설정 안 함') + '<i class="chev"></i>') +
             '<label class="erow efrom' + (has ? ' has' : '') + '"><span>언제부터</span><select class="einp" name="planFrom">' + mo + '</select><i class="chev"></i></label>' +
@@ -1607,11 +1607,11 @@
             lr('이름', ti('who', d.who, '입력') + '<i class="chev"></i>') + lr('메모', ti('note', d.note, '입력') + '<i class="chev"></i>') + '</div>';
         }
         return '<div class="dsum"><div class="dsum-h"><span>' + esc([d.reason, d.note].filter(Boolean).join(' · ') || '내용') + '</span><button class="dsum-edit" data-act="debtEditOn" data-id="' + d.id + '">수정</button></div>' +
-        '<div class="dsum-kv"><div><span>처음 금액</span><b>' + won(d.amount) + '</b></div><div><span>정산함</span><b>' + won(st.settled) + '</b></div><div class="dleft"><span>남은 금액</span><b>' + won(st.left) + '</b></div>' + (st.extra ? '<div><span>더 ' + (d.dir === 'pay' ? '갚은' : '받은') + ' 금액</span><b>' + won(st.extra) + '</b></div>' : '') +
+        '<div class="dsum-kv"><div><span>처음 금액</span><b>' + won(d.amount) + '</b></div><div class="dleft"><span>남은 금액</span><b>' + won(st.left) + '</b></div>' + (st.extra ? '<div><span>더 ' + (d.dir === 'pay' ? '갚은' : '받은') + ' 금액</span><b>' + won(st.extra) + '</b></div>' : '') +
         ((d.plan && d.plan.monthly) || d.due ? '<i class="dsum-gap"></i>' : '') +
         (d.plan && d.plan.monthly ? '<div><span>매달 ' + (d.dir === 'pay' ? '갚기' : '받기') + '</span><b>' + shortWon(d.plan.monthly) + '원 · ' + ymName(d.plan.from) + '부터</b></div>' : '') +
         (d.due ? '<div><span>예정일</span><b>' + md(d.due) + (d.inForecast ? ' · 흐름에 넣음' : '') + '</b></div>' : '') + '</div>' +
-        (hist.length ? '<details class="refl-more dhist"><summary>지난 정산 ' + hist.length + '건</summary><div class="sub-list">' + hist.map(recRow).join('') + '</div></details>' : '') + '</div>' +
+        (hist.length ? '<details class="refl-more dhist"><summary><span>' + (d.dir === 'pay' ? '갚은' : '받은') + ' 금액</span><b>' + won(st.settled) + '</b></summary><div class="sub-list">' + hist.map(recRow).join('') + '</div></details>' : '') + '</div>' +
         '<div class="dpay"><p class="dpay-h">' + (d.dir === 'pay' ? '이번에 갚기' : '이번에 받기') + '</p>' +
         field({ name: 'amt', label: '', type: 'money', value: '' }) +
         '<input type="hidden" name="acc" value="account:' + accDef + '"><div class="dacc">' + accs.map((a) => '<button class="dacc-b' + (a.id === accDef ? ' on' : '') + '" data-act="pickAcc" data-v="account:' + a.id + '">' + acctChip(a) + '<span>' + esc(a.name) + '</span></button>').join('') + '</div></div>';

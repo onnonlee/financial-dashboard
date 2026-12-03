@@ -1124,3 +1124,6 @@ body.pad-open .sheet.pop { top: auto; bottom: calc(var(--padh) + 12px); transfor
 .dacc-b.noic { padding-left: 12px; }
 .dsum.editing .ro span, .dsum.editing .ro b { color: var(--text3); }
 .dsum.editing .dhist > summary { color: var(--text3); }
+.dhist > summary b { margin-left: auto; font-weight: 600; color: var(--text2); }
+.dhist > summary { justify-content: flex-start; }
+.dsum.editing .dhist > summary b { color: var(--text3); }
