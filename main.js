@@ -536,7 +536,7 @@
       h += '<button class="opick' + vCls(pk) + '" data-act="outlookDetail" data-m="' + prevM + '"><span class="opick-top"><span class="opick-m">' + mName(prevM) + '</span><span class="verdict' + vCls(pk) + '">' + VLAB[pk] + '</span><span class="opick-more">흐름 보기' + I.right + '</span></span>' +
         '<span class="opick-lab">' + mName(prevM) + ' 카드값까지 내고 남는 돈</span><b class="opick-v">' + (pv < 0 ? '−' : '') + won(Math.abs(pv)) + '<em>원</em></b>' +
         '<span class="opick-s">비상금 ' + (pv < 0 ? '0' : shortWon(pB)) + '원 기준</span></button>'; }
-    h += '<p class="hint">' + (Bs.some((b) => b) ? '막대 위 숫자는 비상금 빼고 카드로 쓸 수 있는 돈이에요. 아래 회색이 그 달 비상금이라, 회색만 있으면 부족, 0 밑으로 내려가면 위험이에요. 달 이름 아래 숫자가 그 달 비상금이고, 누르면 바꿀 수 있어요. ' : '') + '막대를 누르면 그 달이 아래에 나와요.</p></section>';
+    h += '<p class="hint">' + (Bs.some((b) => b) ? '막대 위 숫자는 비상금 빼고 카드로 쓸 수 있는 돈이에요. 아래 회색이 그 달 비상금이라, 회색만 있으면 부족, 0 밑으로 내려가면 위험이에요. 달 이름 아래 숫자가 비상금이에요(모자란 달은 0). 누르면 모든 달이 같이 바뀌어요. ' : '') + '막대를 누르면 그 달이 아래에 나와요.</p></section>';
     if (r || isPrev) { const fM = isPrev ? prevM : r.month; const fP = payP(fM); const fb = flowBlock(fP, today()); h += '<section class="card mflow" id="olflow">' + '<div class="sec-head"><h2>통장 흐름<small class="mf-range">' + md(fb.f.start) + '~' + md(fb.f.end) + '</small></h2></div>' + '<p class="hint mf-why">' + mName(fM) + '에 쓴 카드값이 나가는 기간이에요. 지금 통장으로 다 낼 수 있는지 봐요.</p>' + fb.h + '</section>'; }
     // 한 번씩 받는 돈
     const ex = (S.extras || []).slice().sort((a, b) => (a.date < b.date ? -1 : 1));
@@ -1980,8 +1980,8 @@
       S.records.push({ id: uid(), type: 'transfer', amount: x.amount, date: today(), memo: (x.why[0] ? x.why[0].name : x.to.name) + ' 낼 돈', from: { type: 'account', id: x.from.id }, to: { type: 'account', id: x.to.id }, at: now() });
       S.todoDone = S.todoDone || {}; S.todoDone[x.key] = today(); save(); closeSheet(); render(); toast('이체로 기록했어요');
     },
-    setBufMonth(d) { const by = S.settings.bufferBy || {}; formSheet(mName(d.m) + ' 비상금', [{ name: 'amount', label: mName(d.m) + '에 남겨 둘 금액', type: 'money', value: C.bufOf(S, d.m) }], () => { const v = Math.abs(parseAmt(val('amount'))); const def = S.settings.buffer == null ? 80000 : S.settings.buffer; if (v === def) delete by[d.m]; else by[d.m] = v; S.settings.bufferBy = by; return true; }, null, '기본 비상금은 ' + won(S.settings.buffer == null ? 80000 : S.settings.buffer) + '원이에요. 이 달만 바뀌어요.'); },
-    setBuffer() { formSheet('비상금', [{ name: 'amount', label: '남겨 둘 금액', type: 'money', value: S.settings.buffer == null ? 80000 : S.settings.buffer }], () => { S.settings.buffer = Math.abs(parseAmt(val('amount'))); return true; }); },
+    setBufMonth() { A.setBuffer(); },
+    setBuffer() { formSheet('비상금', [{ name: 'amount', label: '남겨 둘 금액', type: 'money', value: S.settings.buffer == null ? 80000 : S.settings.buffer }], () => { S.settings.buffer = Math.abs(parseAmt(val('amount'))); delete S.settings.bufferBy; return true; }, null, '모든 달에 같이 적용돼요. 모자란 달은 0원 기준으로 봐요.'); },
     setCash() { formSheet('카드값 낼 돈을 모아 두는 통장', [{ name: 'acc', label: '통장', type: 'select', value: S.settings.cashAccountId || '', options: [['', '자동 (쓸 수 있는 돈이 가장 많은 통장)']].concat(acctOpts()) }], () => { S.settings.cashAccountId = val('acc') || null; return true; }); },
     dynAdd(d, el) { el.insertAdjacentHTML('beforebegin', d.t === 'disc' ? discRow() : d.t === 'inc' ? extraRow() : perkRow()); const r = el.previousElementSibling; r.querySelector('input').focus(); },
     dynDel(d, el) { el.closest('.dyn-row').remove(); },

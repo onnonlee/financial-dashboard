@@ -33,8 +33,8 @@
   // 매달 d일 항목이 주기 P 안에서 오는 날짜
   const dayInPeriod = (st, P, d) => (d >= payDay(st) ? dateIn(addMonths(P, -1), d) : dateIn(P, d));
   const activeIn = (x, P) => x.active !== false && (!x.from || P >= x.from) && (!x.until || P <= x.until);
-  // 비상금: 달마다 따로 정할 수 있음 (settings.bufferBy[YYYY-MM]), 없으면 기본(settings.buffer)
-  const bufOf = (st, M) => { const by = st.settings.bufferBy || {}; const b = by[M] != null ? by[M] : st.settings.buffer == null ? 80000 : st.settings.buffer; return Math.max(0, b); };
+  // 비상금: 모든 달 같은 값 하나 (settings.buffer). 예전 달별 값(bufferBy)은 쓰지 않음
+  const bufOf = (st) => Math.max(0, st.settings.buffer == null ? 80000 : st.settings.buffer);
   const findBy = (xs, id) => xs.find((x) => x.id === id);
   // 고정비 금액: 기본 요금(base)이 있으면 그 달에 적용되는 할인을 차례로 빼서 계산 (통신사 할인 → 카드 청구할인 % 순서)
   const inRange = (x, P) => (!x.from || P >= x.from) && (!x.until || P <= x.until);
