@@ -1607,7 +1607,7 @@
             lr('이름', ti('who', d.who, '입력') + '<i class="chev"></i>') + lr('메모', ti('note', d.note, '입력') + '<i class="chev"></i>') + '</div>';
         }
         return '<div class="dsum"><div class="dsum-h"><span>' + esc([d.reason, d.note].filter(Boolean).join(' · ') || '내용') + '</span><button class="dsum-edit" data-act="debtEditOn" data-id="' + d.id + '">수정</button></div>' +
-        '<div class="dsum-kv"><div><span>처음 금액</span><b>' + won(d.amount) + '</b></div><div><span>정산함</span><b>' + won(st.settled) + '</b></div><div><span>남은 금액</span><b>' + won(st.left) + '</b></div>' + (st.extra ? '<div><span>더 ' + (d.dir === 'pay' ? '갚은' : '받은') + ' 금액</span><b>' + won(st.extra) + '</b></div>' : '') +
+        '<div class="dsum-kv"><div><span>처음 금액</span><b>' + won(d.amount) + '</b></div><div><span>정산함</span><b>' + won(st.settled) + '</b></div><div class="dleft"><span>남은 금액</span><b>' + won(st.left) + '</b></div>' + (st.extra ? '<div><span>더 ' + (d.dir === 'pay' ? '갚은' : '받은') + ' 금액</span><b>' + won(st.extra) + '</b></div>' : '') +
         ((d.plan && d.plan.monthly) || d.due ? '<i class="dsum-gap"></i>' : '') +
         (d.plan && d.plan.monthly ? '<div><span>매달 ' + (d.dir === 'pay' ? '갚기' : '받기') + '</span><b>' + shortWon(d.plan.monthly) + '원 · ' + ymName(d.plan.from) + '부터</b></div>' : '') +
         (d.due ? '<div><span>예정일</span><b>' + md(d.due) + (d.inForecast ? ' · 흐름에 넣음' : '') + '</b></div>' : '') + '</div>' +
