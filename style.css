@@ -1127,3 +1127,7 @@ body.pad-open .sheet.pop { top: auto; bottom: calc(var(--padh) + 12px); transfor
 .dhist > summary b { margin-left: auto; font-weight: 600; color: var(--text2); }
 .dhist > summary { justify-content: flex-start; }
 .dsum.editing .dhist > summary b { color: var(--text3); }
+/* 수정 칸 숫자 끝을 다른 줄 숫자 끝과 같은 자리에 (칸 여백만큼 밖으로) */
+.dsum-kv .epill { margin: -5px -10px -5px 0; }
+.dsum.editing .dsum-kv div { min-height: 0; }
+.dsum .dsum-kv { gap: 12px; }
