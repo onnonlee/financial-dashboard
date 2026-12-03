@@ -1081,7 +1081,8 @@ body.pad-open .sheet.pop { top: auto; bottom: calc(var(--padh) + 12px); transfor
 .dpay .field > .lab:empty, .dpay .ko-row { display: none; }
 .dacc { display: flex; gap: 6px; overflow-x: auto; margin-top: 10px; padding-bottom: 2px; scrollbar-width: none; }
 .dacc::-webkit-scrollbar { display: none; }
-.dacc-b { flex: none; font: inherit; font-size: 14px; font-weight: 600; color: var(--text2); background: var(--soft); border: 1px solid transparent; border-radius: 999px; padding: 7px 13px; cursor: pointer; }
+.dacc-b { flex: none; display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text2); background: var(--soft); border: 1px solid transparent; border-radius: 999px; padding: 4px 12px 4px 4px; cursor: pointer; }
+.dacc-b .bico { width: 26px; height: 26px; border-radius: 50%; font-size: 10px; }
 .dacc-b.on { color: var(--blue); background: var(--blue-bg); border-color: var(--blue); }
 .dsum-kv .dsum-gap { display: block; height: 0; border-top: 1px dashed var(--line); margin: 2px 0; }
 .dedit .ko-row { display: none; }
@@ -1095,10 +1096,10 @@ body.pad-open .sheet.pop { top: auto; bottom: calc(var(--padh) + 12px); transfor
 .einp::placeholder { color: var(--text3); font-weight: 500; }
 .einp:focus { outline: none; border-bottom: 1px solid var(--blue); }
 select.einp { width: auto; text-align-last: right; }
-input[type=date].einp { width: 9.5em; }
-.einp-h { flex: 1; width: auto; text-align: left; font-size: 13px; font-weight: 500; color: var(--text2); }
+input[type=date].einp { width: 8.6em; }
+.einp-h { text-align: left; font-size: 13px; font-weight: 500; color: var(--text2); }
 .epair { display: inline-flex; align-items: center; gap: 6px; }
-.epair .einp { width: 6.5em; }
 .epair em { font-style: normal; font-size: 14px; color: var(--text2); }
 .eflow { display: flex; align-items: center; justify-content: space-between; font-size: 14px; color: var(--text2); margin-top: 4px; cursor: pointer; }
 .eflow .switch { min-height: 0; transform: scale(.85); transform-origin: right center; }
+.dsum.editing .ro, .dsum.editing .ro b { color: var(--text3); font-weight: 500; }
