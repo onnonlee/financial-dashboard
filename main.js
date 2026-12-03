@@ -659,7 +659,7 @@
   function recRow(r) {
     const plus = r.type === 'income' || (r.type === 'settle' && r.to);
     const isT = r.type === 'transfer';
-    return row({ act: 'editRecord', data: { id: r.id }, t: esc(isT ? refName(r.from) + ' → ' + refName(r.to) : r.memo || r.cat || '기록'), s: md(r.date) + (r.cat && r.memo ? ' · ' + esc(r.cat) : '') + ' · ' + esc(isT ? '이체' : refName(r.from || r.to)), amt: isT ? won(r.amount) : (plus ? '+' : '') + won(r.amount), amtCls: plus ? 'in' : isT ? 'muted' : '' });
+    return row({ act: 'editRecord', data: { id: r.id }, t: esc(isT ? refName(r.from) + ' → ' + refName(r.to) : r.memo || r.cat || '기록'), s: md(r.date) + (r.cat && r.memo ? ' · ' + esc(r.cat) : '') + ' · ' + esc(isT ? '이체' : refName(r.from || r.to) || (r.type === 'expense' ? '현금' : '')), amt: isT ? won(r.amount) : (plus ? '+' : '') + won(r.amount), amtCls: plus ? 'in' : isT ? 'muted' : '' });
   }
   function schedRow(x, P) {
     const st = x.skip ? badge('건너뜀', 'gray') : x.edited ? badge('이번 달만', 'blue') : '';
@@ -1208,7 +1208,15 @@
           const cats = f.type === 'income' ? ['급여', '용돈', '정산', '환급', '수당', '기타'] : S.categories;
           h += '<div class="cats">' + cats.map((c) => '<button class="cat' + (f.cat === c ? ' on' : '') + '" data-act="recCat" data-c="' + esc(c) + '">' + esc(c) + '</button>').join('') + '</div>';
         }
-        if (f.type === 'expense') h += '<label class="field"><span class="lab">결제수단</span><select class="input" name="from" data-live="hint">' + methodOptions(refVal(x.from), true) + '</select></label>';
+        if (f.type === 'expense') {
+          // 결제수단: 먼저 카드 / 계좌 / 현금, 그다음 어느 것인지 (로고 버튼)
+          const cur = refVal(x.from); const accs = S.accounts.filter((a) => a.type !== 'local'), locs = S.accounts.filter((a) => a.type === 'local');
+          const groups = [['card', '카드', S.cards.map((c) => ['card:' + c.id, bankChip(c.bank || c.name), c.name])], ['account', '계좌', accs.map((a) => ['account:' + a.id, acctChip(a), a.name])], ['cash', '현금', locs.map((a) => ['account:' + a.id, acctChip(a), a.name]).concat([['', '', '지갑 현금']])]];
+          const kind = !cur ? 'cash' : cur.startsWith('card:') ? 'card' : locs.some((a) => cur === 'account:' + a.id) ? 'cash' : 'account';
+          h += '<div class="field"><span class="lab">결제수단</span><div class="pk-seg">' + groups.map(([k, l]) => '<button data-act="payKind" data-k="' + k + '"' + (k === kind ? ' class="on"' : '') + '>' + l + '</button>').join('') + '</div>' +
+            groups.map(([k, , items]) => '<div class="dacc pk-list" data-k="' + k + '"' + (k === kind ? '' : ' hidden') + '>' + items.map(([v, ic, nm]) => '<button class="dacc-b' + (v === cur ? ' on' : '') + (ic ? '' : ' noic') + '" data-act="payPick" data-v="' + v + '">' + ic + '<span>' + esc(nm) + '</span></button>').join('') + '</div>').join('') +
+            '<input type="hidden" name="from" value="' + cur + '"></div>';
+        }
         if (f.type === 'income') h += '<label class="field"><span class="lab">들어온 계좌</span><select class="input" name="to" data-live="hint">' + methodOptions(refVal(x.to), false) + '</select></label>';
         if (f.type === 'transfer') h += '<div class="grid2"><label class="field"><span class="lab">보낸 계좌</span><select class="input" name="from">' + methodOptions(refVal(x.from), false) + '</select></label><label class="field"><span class="lab">받은 계좌</span><select class="input" name="to">' + methodOptions(refVal(x.to) || (S.accounts[1] ? 'account:' + S.accounts[1].id : ''), false) + '</select></label></div>';
         h += '<div class="grid2"><label class="field"><span class="lab">날짜</span><input class="input" type="date" name="date" value="' + x.date + '" data-live="hint"></label><label class="field"><span class="lab">메모</span><input class="input" name="memo" value="' + esc(x.memo || '') + '" placeholder="가게 이름 등"></label></div>';
@@ -1226,6 +1234,7 @@
       const r = refOf(val('from'));
       if (r && r.type === 'card') { const c = card(r.id); t = c.name + ' ' + mName(C.payMonthOf(c, d)) + ' 결제 카드값에 더해져요'; }
       else if (r) t = (acct(r.id) || {}).name + ' 잔액과 ' + mName(C.periodOf(S, d)) + ' 흐름에서 빠져요';
+      else t = '지갑 현금이라 통장 잔액은 그대로예요';
     } else if (f.type === 'income') { const r = refOf(val('to')); if (r) t = (acct(r.id) || {}).name + ' 잔액과 ' + mName(C.periodOf(S, d)) + ' 수입에 더해져요' + (f.cat === '급여' ? ' · 정기 급여는 수입 탭에 이미 있어요' : ''); }
     else t = '내 계좌끼리 옮긴 거라 합계는 그대로예요';
     el.textContent = t;
@@ -1963,6 +1972,9 @@
     cardMonthSet(d) { cardShift = (Number(d.m.slice(0, 4)) - Number(cardBase.slice(0, 4))) * 12 + Number(d.m.slice(5, 7)) - Number(cardBase.slice(5, 7)); closeSheet(); render(); },
     addRecord(d) { if (!S.accounts.length) return toast('계좌를 먼저 추가해 주세요'); recordSheet(null, d.card && S.cards[0] ? { from: { type: 'card', id: S.cards[0].id } } : null); },
     editRecord(d) { const r = S.records.find((x) => x.id === d.id); if (r) recordSheet(r); },
+    payKind(d, el) { const w = el.closest('.field'); w.querySelectorAll('.pk-seg button').forEach((b) => b.classList.toggle('on', b === el)); w.querySelectorAll('.pk-list').forEach((l) => { l.hidden = l.dataset.k !== d.k; });
+      const list = w.querySelector('.pk-list[data-k="' + d.k + '"]'); const on = list.querySelector('.dacc-b.on') || list.querySelector('.dacc-b'); if (on) A.payPick(on.dataset, on); },
+    payPick(d, el) { const w = el.closest('.field'); w.querySelector('[name=from]').value = d.v; w.querySelectorAll('.dacc-b').forEach((b) => b.classList.toggle('on', b === el)); recHint(); },
     recType(d) { const rec = sheet.rec; rec.x.amount = Math.abs(parseAmt(val('amt'))); rec.x.memo = val('memo'); rec.x.date = val('date'); rec.f.type = d.k; rec.f.cat = d.k === 'income' ? '급여' : rec.f.cat === '급여' ? last.cat || '식비' : rec.f.cat; paintSheet(); },
     recCat(d) { sheet.rec.f.cat = d.c; document.querySelectorAll('#sheet .cat').forEach((b) => b.classList.toggle('on', b.dataset.c === d.c)); recHint(); },
     padKey(d) {
