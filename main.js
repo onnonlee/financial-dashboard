@@ -1211,9 +1211,9 @@
         if (f.type === 'expense') {
           // 결제수단: 먼저 카드 / 계좌 / 현금, 그다음 어느 것인지 (로고 버튼)
           const cur = refVal(x.from); const accs = S.accounts.filter((a) => a.type !== 'local'), locs = S.accounts.filter((a) => a.type === 'local');
-          const groups = [['card', '카드', S.cards.map((c) => ['card:' + c.id, bankChip(c.bank || c.name), c.name])], ['account', '계좌', accs.map((a) => ['account:' + a.id, acctChip(a), a.name])], ['cash', '현금', locs.map((a) => ['account:' + a.id, acctChip(a), a.name]).concat([['', '', '지갑 현금']])]];
+          const groups = [['card', '카드', S.cards.map((c) => ['card:' + c.id, bankChip(c.bank || c.name), c.name])], ['account', '계좌', accs.map((a) => ['account:' + a.id, acctChip(a), a.name])], ['cash', '현금', locs.map((a) => ['account:' + a.id, acctChip(a), a.name]).concat([['', '', '현금']])]];
           const kind = !cur ? 'cash' : cur.startsWith('card:') ? 'card' : locs.some((a) => cur === 'account:' + a.id) ? 'cash' : 'account';
-          h += '<div class="field"><span class="lab">결제수단</span><div class="pk-seg">' + groups.map(([k, l]) => '<button data-act="payKind" data-k="' + k + '"' + (k === kind ? ' class="on"' : '') + '>' + l + '</button>').join('') + '</div>' +
+          h += '<div class="field"><div class="pk-top"><span class="lab">결제수단</span><div class="pk-seg">' + groups.map(([k, l]) => '<button data-act="payKind" data-k="' + k + '"' + (k === kind ? ' class="on"' : '') + '>' + l + '</button>').join('') + '</div></div>' +
             groups.map(([k, , items]) => '<div class="dacc pk-list" data-k="' + k + '"' + (k === kind ? '' : ' hidden') + '>' + items.map(([v, ic, nm]) => '<button class="dacc-b' + (v === cur ? ' on' : '') + (ic ? '' : ' noic') + '" data-act="payPick" data-v="' + v + '">' + ic + '<span>' + esc(nm) + '</span></button>').join('') + '</div>').join('') +
             '<input type="hidden" name="from" value="' + cur + '"></div>';
         }
@@ -1234,7 +1234,7 @@
       const r = refOf(val('from'));
       if (r && r.type === 'card') { const c = card(r.id); t = c.name + ' ' + mName(C.payMonthOf(c, d)) + ' 결제 카드값에 더해져요'; }
       else if (r) t = (acct(r.id) || {}).name + ' 잔액과 ' + mName(C.periodOf(S, d)) + ' 흐름에서 빠져요';
-      else t = '지갑 현금이라 통장 잔액은 그대로예요';
+      else t = '현금이라 통장 잔액은 그대로예요';
     } else if (f.type === 'income') { const r = refOf(val('to')); if (r) t = (acct(r.id) || {}).name + ' 잔액과 ' + mName(C.periodOf(S, d)) + ' 수입에 더해져요' + (f.cat === '급여' ? ' · 정기 급여는 수입 탭에 이미 있어요' : ''); }
     else t = '내 계좌끼리 옮긴 거라 합계는 그대로예요';
     el.textContent = t;
@@ -1593,11 +1593,11 @@
           const ti = (name, v, ph, cls) => '<input class="einp' + (cls || '') + '" name="' + name + '" value="' + esc(v || '') + '" placeholder="' + esc(ph || '') + '">';
           const mi = (name, v, ph) => '<input class="einp" name="' + name + '" inputmode="numeric" data-live="money" value="' + (v ? won(v) : '') + '" placeholder="' + esc(ph || '0') + '">';
           const r = (lab, ctl) => '<div><span>' + lab + '</span>' + ctl + '</div>';
-          return '<div class="dsum editing"><div class="dsum-h">' + ti('reason', d.reason, '사유 (예: 임시출금)', ' einp-h') + '<button class="dsum-edit" data-act="debtEditOff">취소</button></div>' +
-            '<div class="dsum-kv">' + r('처음 금액', mi('amount', d.amount)) + '<div class="ro"><span>정산함</span><b>' + won(st.settled) + '</b></div><div class="ro"><span>남은 금액</span><b>' + won(st.left) + '</b></div>' +
+          return '<div class="dsum editing"><div class="dsum-h"><span>내용 고치기</span><button class="dsum-edit" data-act="debtEditOff">취소</button></div>' +
+            '<div class="dsum-kv">' + r('사유', ti('reason', d.reason, '없음')) + r('처음 금액', mi('amount', d.amount)) + '<div class="ro"><span>정산함</span><b>' + won(st.settled) + '</b></div><div class="ro"><span>남은 금액</span><b>' + won(st.left) + '</b></div>' +
             '<i class="dsum-gap"></i>' +
-            r('매달 ' + (d.dir === 'pay' ? '갚기' : '받기'), '<span class="epair">' + mi('planMonthly', d.plan && d.plan.monthly, '없음') + '<select class="einp" name="planFrom">' + mo + '</select><em>부터</em></span>') +
-            r('예정일', '<input class="einp" type="date" name="due" value="' + (d.due || '') + '">') +
+            r('매달 ' + (d.dir === 'pay' ? '갚기' : '받기'), '<span class="epair' + (d.plan && d.plan.monthly ? ' has' : '') + '"><span class="efrom"><select class="einp" name="planFrom">' + mo + '</select><em>부터</em></span>' + mi('planMonthly', d.plan && d.plan.monthly, '없음') + '</span>') +
+            r('예정일', '<label class="edate"><span class="einp' + (d.due ? '' : ' empty') + '">' + (d.due ? md(d.due) : '없음') + '</span><input type="date" name="due" value="' + (d.due || '') + '"></label>') +
             '<i class="dsum-gap"></i>' +
             r('이름', ti('who', d.who, '')) + r('메모', ti('note', d.note, '없음')) +
             '<label class="eflow"><span>예정일에 흐름에 넣기</span><span class="switch"><input type="checkbox" name="inForecast"' + (d.inForecast ? ' checked' : '') + '><i></i></span></label></div></div>';
@@ -1614,7 +1614,10 @@
       },
       // 입력칸 폭 = 글자 길이 (밑줄이 글자만큼만)
       mount: (el) => { const fit = (x) => { const v = x.value || x.placeholder || ''; const w = [...v].reduce((n, c) => n + (/[ㄱ-힣]/.test(c) ? 1.9 : 1.05), 0); x.style.width = Math.max(2, w + 0.6) + 'ch'; };
-        el.querySelectorAll('input.einp:not([type=date])').forEach(fit); el.oninput = (e) => { if (e.target.matches && e.target.matches('input.einp')) fit(e.target); }; },
+        el.querySelectorAll('input.einp').forEach(fit);
+        // 매달 금액이 있을 때만 '언제부터' 보임, 예정일은 비면 '없음'
+        const sync = (t) => { if (t.name === 'planMonthly') t.closest('.epair').classList.toggle('has', !!parseAmt(t.value)); if (t.name === 'due') { const sp = t.previousElementSibling; sp.textContent = t.value ? md(t.value) : '없음'; sp.classList.toggle('empty', !t.value); } };
+        el.oninput = (e) => { const t = e.target; if (!t.matches) return; if (t.matches('input.einp')) fit(t); sync(t); }; el.onchange = (e) => e.target.matches && sync(e.target); },
       foot: () => debtEdit === d.id
         ? '<button class="btn" data-act="debtEditSave" data-id="' + d.id + '">저장</button><button class="btn ghost danger" data-act="debtDelete" data-id="' + d.id + '">삭제</button>'
         : '<button class="btn" data-act="settle" data-id="' + d.id + '">' + (d.dir === 'pay' ? '갚은 돈 기록' : '받은 돈 기록') + '</button>',

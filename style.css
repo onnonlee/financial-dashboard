@@ -1096,15 +1096,20 @@ body.pad-open .sheet.pop { top: auto; bottom: calc(var(--padh) + 12px); transfor
 .einp::placeholder { color: var(--text3); font-weight: 500; }
 .einp:focus { outline: none; border-bottom: 1px solid var(--blue); }
 select.einp { width: auto; text-align-last: right; }
-input[type=date].einp { width: 8.6em; }
-.einp-h { text-align: left; font-size: 13px; font-weight: 500; color: var(--text2); }
+.edate { position: relative; display: inline-block; cursor: pointer; }
+.edate .einp { display: inline-block; width: auto; }
+.edate .einp.empty { color: var(--text3); font-weight: 500; }
+.edate input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; border: 0; padding: 0; margin: 0; cursor: pointer; }
+.epair .efrom { display: none; align-items: center; gap: 4px; }
+.epair.has .efrom { display: inline-flex; }
 .epair { display: inline-flex; align-items: center; gap: 6px; }
 .epair em { font-style: normal; font-size: 14px; color: var(--text2); }
 .eflow { display: flex; align-items: center; justify-content: space-between; font-size: 14px; color: var(--text2); margin-top: 4px; cursor: pointer; }
 .eflow .switch { min-height: 0; transform: scale(.85); transform-origin: right center; }
 .dsum.editing .ro, .dsum.editing .ro b { color: var(--text3); font-weight: 500; }
 /* 가계부 기록: 결제수단 종류 → 어느 것 */
-.pk-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 3px; background: var(--soft); border-radius: 10px; }
-.pk-seg button { font: inherit; font-size: 14px; font-weight: 600; color: var(--text2); background: none; border: 0; border-radius: 8px; padding: 6px 14px; cursor: pointer; }
+.pk-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.pk-seg { display: inline-flex; gap: 2px; padding: 3px; background: var(--soft); border-radius: 10px; }
+.pk-seg button { font: inherit; font-size: 13px; font-weight: 600; color: var(--text2); text-align: center; background: none; border: 0; border-radius: 8px; padding: 4px 12px; cursor: pointer; }
 .pk-seg button.on { background: var(--card); color: var(--text); box-shadow: 0 1px 3px rgba(0, 0, 0, .08); }
 .dacc-b.noic { padding-left: 12px; }
