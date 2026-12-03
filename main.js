@@ -399,7 +399,9 @@
   }
   // 월간 흐름(B): 수입·카드값·고정비·대출 합계 줄, 누르면 날짜별 목록+합계. 종합(이번 달)과 예상(고른 달)이 같이 씀
   const mfBuf = () => { const B = bufAmt(); return B ? '<small class="mf-buf">비상금 ' + shortWon(B) + '원 기준</small>' : ''; };
-  function flowDefault(t) { const cur = curP(); const f0 = C.flow(S, cur, t); return C.daysBetween(t, f0.end) <= 1 ? C.addMonths(cur, 1) : cur; }
+  // 홈 통장 흐름: 지금 기간, 그 기간 카드값이 다 나가면 다음 기간
+  function flowDefault(t) { const cur = curP(); const f0 = C.flow(S, cur, t); const cs = f0.schedule.filter((x) => x.src === 'card' && x.amount);
+    return (cs.length && cs.every((x) => x.done)) || C.daysBetween(t, f0.end) <= 1 ? C.addMonths(cur, 1) : cur; }
   // 흐름 맨 위 잔액: 지금 기간이면 지금 쓸 수 있는 돈, 다음 기간부터는 앞 기간이 끝날 때 남을 돈
   const flowInc = () => new Set(S.accounts.filter((a) => a.include !== false && a.type !== 'local').map((a) => a.id));
   const flowNet = (P, t) => { const inc = flowInc(); return sum(C.flow(S, P, t).schedule.filter((x) => x.amount && !x.done && inc.has(x.acct)), (x) => (x.dir === 'in' ? x.amount : -x.amount)); };
@@ -469,7 +471,7 @@
   }
   // 종합: 이번 달만. 다른 달은 예상 탭에서 같은 모양으로
   function monthFlowCard(t) {
-    const P = payP(t.slice(0, 7)); const { h, f } = flowBlock(P, t); // 상단 카드와 같은 달 (같은 비상금, 같은 숫자)
+    const P = flowDefault(t); const { h, f } = flowBlock(P, t);
     return '<section class="card mflow"><button class="sec-head mf-head" data-act="mfOpen" data-m="' + P + '"><h2>통장 흐름<small class="mf-range">' + md(f.start) + '~' + md(f.end) + '</small></h2><span>' + I.right + '</span></button>' + h + '</section>';
   }
   function homeScreen() {
