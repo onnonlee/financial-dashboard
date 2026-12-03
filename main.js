@@ -963,7 +963,8 @@
   function debtsScreen() {
     const st = C.status(S, today());
     const pay = st.debts.filter((x) => x.debt.dir === 'pay'), recv = st.debts.filter((x) => x.debt.dir === 'recv');
-    let h = '<section class="hero plain"><span class="hero-label">상환할 돈</span><span class="hero-num">' + won(st.payable) + '원</span><div class="mini"><div><span>받을 돈</span><b class="in">' + won(st.receivable) + '</b></div><div><span>건수</span><b>' + st.debts.filter((x) => x.left > 0).length + '건</b></div></div></section>';
+    // 갚을 돈·받을 돈을 같은 크기로 나란히
+    let h = '<section class="card dtop"><div><span>갚을 돈</span><b>' + won(st.payable) + '원</b></div><div><span>받을 돈</span><b class="in">' + won(st.receivable) + '원</b></div></section>';
     h += '<section class="card">' + head('갚을 돈', won(st.payable) + '원') + (pay.map(debtRow).join('') || '<p class="hint">없어요</p>') + '</section>';
     h += '<section class="card">' + head('받을 돈', won(st.receivable) + '원') + (recv.map(debtRow).join('') || '<p class="hint">없어요</p>') + '</section>';
     h += '<button class="btn ghost" data-act="editDebt">추가</button><p class="hint center">사업계좌에서 잠깐 가져온 돈(임시출금)도 갚을 돈으로 적어요. 정산하면 계좌 잔액이 같이 바뀌어요.</p>';

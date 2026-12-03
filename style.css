@@ -1131,3 +1131,9 @@ body.pad-open .sheet.pop { top: auto; bottom: calc(var(--padh) + 12px); transfor
 .dsum-kv .epill { margin: -5px -10px -5px 0; }
 .dsum.editing .dsum-kv div { min-height: 0; }
 .dsum .dsum-kv { gap: 12px; }
+.dtop { display: grid; grid-template-columns: 1fr 1fr; }
+.dtop > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.dtop > div + div { border-left: 1px solid var(--line); padding-left: 16px; }
+.dtop span { font-size: 14px; color: var(--text2); }
+.dtop b { font-size: 22px; font-weight: 700; letter-spacing: -0.5px; color: var(--text); }
+.dtop b.in { color: var(--blue); }
