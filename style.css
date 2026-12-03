@@ -1065,3 +1065,7 @@ body.pad-open .sheet.pop { top: auto; bottom: calc(var(--padh) + 12px); transfor
 .row.paid .t { color: var(--text3); }
 .row.paid .amt { color: var(--text3); font-weight: 500; }
 .paid-chip { display: inline-block; vertical-align: 1px; margin-left: 6px; padding: 1px 6px; border-radius: 6px; background: var(--line); color: var(--text2); font-size: 11px; font-weight: 600; line-height: 1.5; }
+/* 갚을 돈 시트: 입력 묶음 */
+.dpay { margin-top: 6px; padding-top: 16px; border-top: 1px solid var(--line); }
+.dpay-h { margin: 0 0 10px; font-size: 16px; font-weight: 700; color: var(--text); }
+.dhist { margin-top: 14px; }
