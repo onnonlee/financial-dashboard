@@ -1613,11 +1613,13 @@
         '<input type="hidden" name="acc" value="account:' + accDef + '"><div class="dacc">' + accs.map((a) => '<button class="dacc-b' + (a.id === accDef ? ' on' : '') + '" data-act="pickAcc" data-v="account:' + a.id + '">' + acctChip(a) + '<span>' + esc(a.name) + '</span></button>').join('') + '</div></div>';
       },
       // 입력칸 폭 = 글자 길이 (밑줄이 글자만큼만)
-      mount: (el) => { const fit = (x) => { const v = x.value || x.placeholder || ''; const w = [...v].reduce((n, c) => n + (/[ㄱ-힣]/.test(c) ? 1.9 : 1.05), 0); x.style.width = Math.max(2, w + 0.6) + 'ch'; };
-        el.querySelectorAll('input.einp').forEach(fit);
+      mount: (el) => { const cv = document.createElement('canvas').getContext('2d');
+        // 실제 글자 폭을 재서 밑줄을 글자 길이에 딱 맞춤
+        const fit = (x) => { const cs = getComputedStyle(x); cv.font = cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily; const tx = x.tagName === 'SELECT' ? (x.options[x.selectedIndex] || {}).text || '' : x.value || x.placeholder || ''; x.style.width = Math.ceil(cv.measureText(tx).width + 2) + 'px'; };
+        el.querySelectorAll('input.einp, select.einp').forEach(fit);
         // 매달 금액이 있을 때만 '언제부터' 보임, 예정일은 비면 '없음'
         const sync = (t) => { if (t.name === 'planMonthly') t.closest('.epair').classList.toggle('has', !!parseAmt(t.value)); if (t.name === 'due') { const sp = t.previousElementSibling; sp.textContent = t.value ? md(t.value) : '없음'; sp.classList.toggle('empty', !t.value); } };
-        el.oninput = (e) => { const t = e.target; if (!t.matches) return; if (t.matches('input.einp')) fit(t); sync(t); }; el.onchange = (e) => e.target.matches && sync(e.target); },
+        el.oninput = (e) => { const t = e.target; if (!t.matches) return; if (t.matches('input.einp')) fit(t); sync(t); }; el.onchange = (e) => { const t = e.target; if (!t.matches) return; if (t.matches('select.einp')) fit(t); sync(t); }; },
       foot: () => debtEdit === d.id
         ? '<button class="btn" data-act="debtEditSave" data-id="' + d.id + '">저장</button><button class="btn ghost danger" data-act="debtDelete" data-id="' + d.id + '">삭제</button>'
         : '<button class="btn" data-act="settle" data-id="' + d.id + '">' + (d.dir === 'pay' ? '갚은 돈 기록' : '받은 돈 기록') + '</button>',

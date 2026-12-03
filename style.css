@@ -1095,7 +1095,7 @@ body.pad-open .sheet.pop { top: auto; bottom: calc(var(--padh) + 12px); transfor
 .einp { min-width: 0; width: 9.5em; font: inherit; font-size: 15px; font-weight: 600; color: var(--text); text-align: right; background: transparent; border: 0; border-bottom: 1px dashed var(--text3); border-radius: 0; padding: 1px 0; appearance: none; -webkit-appearance: none; }
 .einp::placeholder { color: var(--text3); font-weight: 500; }
 .einp:focus { outline: none; border-bottom: 1px solid var(--blue); }
-select.einp { width: auto; text-align-last: right; }
+select.einp { width: auto; padding: 1px 0; text-align-last: right; }
 .edate { position: relative; display: inline-block; cursor: pointer; }
 .edate .einp { display: inline-block; width: auto; }
 .edate .einp.empty { color: var(--text3); font-weight: 500; }
