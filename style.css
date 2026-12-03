@@ -1122,3 +1122,5 @@ body.pad-open .sheet.pop { top: auto; bottom: calc(var(--padh) + 12px); transfor
 .pk-seg button { font: inherit; font-size: 13px; font-weight: 600; color: var(--text2); text-align: center; background: none; border: 0; border-radius: 8px; padding: 4px 12px; cursor: pointer; }
 .pk-seg button.on { background: var(--card); color: var(--text); box-shadow: 0 1px 3px rgba(0, 0, 0, .08); }
 .dacc-b.noic { padding-left: 12px; }
+.dsum.editing .ro span, .dsum.editing .ro b { color: var(--text3); }
+.dsum.editing .dhist > summary { color: var(--text3); }
