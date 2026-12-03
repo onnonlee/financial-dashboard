@@ -1084,3 +1084,8 @@ body.pad-open .sheet.pop { top: auto; bottom: calc(var(--padh) + 12px); transfor
 .dacc-b { flex: none; font: inherit; font-size: 14px; font-weight: 600; color: var(--text2); background: var(--soft); border: 1px solid transparent; border-radius: 999px; padding: 7px 13px; cursor: pointer; }
 .dacc-b.on { color: var(--blue); background: var(--blue-bg); border-color: var(--blue); }
 .dsum-kv .dsum-gap { display: block; height: 0; border-top: 1px dashed var(--line); margin: 2px 0; }
+.dedit .ko-row { display: none; }
+.dedit .grid2 { gap: 8px; }
+.dedit-more { margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--line); }
+.dedit-more > summary { font-size: 14px; color: var(--text2); }
+.dedit > .field, .dedit > .grid2 { margin-bottom: 14px; }

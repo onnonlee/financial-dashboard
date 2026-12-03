@@ -1539,20 +1539,21 @@
 
   function editDebt(id) {
     const d = id ? S.debts.find((y) => y.id === id) : null;
-    // 고치기 화면은 갚을 돈 시트와 같은 순서 (사유 → 처음 금액 → 매달 갚기 → 예정일)
+    // 고치기: 자주 고치는 것만 위에, 나머지는 '더 보기' 안에 (갚을 돈 시트와 같은 순서)
     const fDir = { name: 'dir', label: '방향', type: 'select', value: d ? d.dir : 'pay', options: [['pay', '갚을 돈'], ['recv', '받을 돈']] };
-    formSheet(d ? d.who + ' · 고치기' : '갚을·받을 돈 추가', [
-      ...(d ? [] : [fDir]),
-      { name: 'who', label: '누구 (또는 계좌)', value: d ? d.who : '', ph: '예: 친구, 사업계좌' },
-      { name: 'reason', label: '사유', value: d ? d.reason || '' : '', ph: '예: 임시출금' },
-      { name: 'amount', label: '처음 금액', type: 'money', value: d ? d.amount : '' },
-      { name: 'planMonthly', label: '매달 갚을 금액 (선택)', sub: '전망에 들어가요', type: 'money', value: d && d.plan ? d.plan.monthly : '' },
-      { name: 'planFrom', label: '언제부터', type: 'select', value: d && d.plan && d.plan.from ? d.plan.from : today().slice(0, 7), options: monthOpts() },
-      { name: 'due', label: '예정일 (선택)', type: 'date', value: d ? d.due || '' : '' },
-      { name: 'inForecast', label: '예정일에 흐름·예상잔액에 넣기', type: 'switch', value: d ? d.inForecast : false },
-      { name: 'note', label: '메모 (선택)', value: d ? d.note || '' : '' },
-      ...(d ? [fDir] : []),
-    ], () => {
+    const fWho = { name: 'who', label: '누구 (또는 계좌)', value: d ? d.who : '', ph: '예: 친구, 사업계좌' };
+    const fReason = { name: 'reason', label: '사유', value: d ? d.reason || '' : '', ph: '예: 임시출금' };
+    const fAmt = { name: 'amount', label: d ? '처음 금액' : '금액', type: 'money', value: d ? d.amount : '' };
+    const fPlan = { name: 'planMonthly', label: '매달 갚기', type: 'money', value: d && d.plan ? d.plan.monthly : '', ph: '없음' };
+    const fFrom = { name: 'planFrom', label: '언제부터', type: 'select', value: d && d.plan && d.plan.from ? d.plan.from : today().slice(0, 7), options: monthOpts() };
+    const fDue = { name: 'due', label: '예정일', type: 'date', value: d ? d.due || '' : '' };
+    const fIn = { name: 'inForecast', label: '예정일에 흐름에 넣기', type: 'switch', value: d ? d.inForecast : false };
+    const fNote = { name: 'note', label: '메모', value: d ? d.note || '' : '' };
+    const H = (html) => ({ type: 'html', html });
+    formSheet(d ? d.who + ' · 고치기' : '갚을·받을 돈 추가', d ? [
+      H('<div class="dedit">'), fReason, fAmt, H('<div class="grid2">' + field(fPlan) + field(fFrom) + '</div>'), fDue,
+      H('<details class="refl-more dedit-more"><summary>더 보기</summary>'), fWho, fIn, fNote, fDir, H('</details></div>'),
+    ] : [fDir, fWho, fReason, fAmt, fDue, fIn, fPlan, fFrom, fNote    ], () => {
       const who = val('who').trim(); const amount = Math.abs(parseAmt(val('amount')));
       if (!who || !amount) return toast('누구와 금액을 적어 주세요');
       const y = d || { id: uid() };
