@@ -1077,3 +1077,4 @@ body.pad-open .sheet.pop { top: auto; bottom: calc(var(--padh) + 12px); transfor
 .dhist .sub-list { margin-top: 4px; }
 .dpay { margin-top: 22px; }
 .dpay-h { margin: 0 0 10px; font-size: 17px; font-weight: 700; color: var(--text); }
+.dsum-kv .dsum-gap { display: block; height: 0; border-top: 1px dashed var(--line); margin: 2px 0; }
