@@ -1065,7 +1065,15 @@ body.pad-open .sheet.pop { top: auto; bottom: calc(var(--padh) + 12px); transfor
 .row.paid .t { color: var(--text3); }
 .row.paid .amt { color: var(--text3); font-weight: 500; }
 .paid-chip { display: inline-block; vertical-align: 1px; margin-left: 6px; padding: 1px 6px; border-radius: 6px; background: var(--line); color: var(--text2); font-size: 11px; font-weight: 600; line-height: 1.5; }
-/* 갚을 돈 시트: 입력 묶음 */
-.dpay { margin-top: 6px; padding-top: 16px; border-top: 1px solid var(--line); }
-.dpay-h { margin: 0 0 10px; font-size: 16px; font-weight: 700; color: var(--text); }
-.dhist { margin-top: 14px; }
+/* 갚을 돈 시트: 위 = 지금 상태(회색 상자), 아래 = 입력 */
+.dsum { background: var(--soft); border-radius: 14px; padding: 12px 14px; }
+.dsum-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; font-size: 13px; color: var(--text3); }
+.dsum-edit { font: inherit; font-size: 13px; font-weight: 600; color: var(--blue); background: none; border: 0; padding: 4px 0 4px 8px; cursor: pointer; }
+.dsum-kv { display: flex; flex-direction: column; gap: 6px; }
+.dsum-kv div { display: flex; justify-content: space-between; gap: 12px; font-size: 15px; color: var(--text2); }
+.dsum-kv b { font-weight: 600; color: var(--text); }
+.dhist { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+.dhist > summary { font-size: 14px; }
+.dhist .sub-list { margin-top: 4px; }
+.dpay { margin-top: 22px; }
+.dpay-h { margin: 0 0 10px; font-size: 17px; font-weight: 700; color: var(--text); }
