@@ -297,14 +297,14 @@
   // 합계 제외 통장(지역화폐 말고)에서 나가는 돈도 결국 합계 통장에서 채워야 하니 계산에 넣음
   const extAcct = (st) => new Set(st.accounts.filter((a) => a.include === false && a.type !== 'local').map((a) => a.id));
   const countsIn = (st) => { const inc = incAcct(st), ext = extAcct(st); return (x) => inc.has(x.acct) || (x.dir === 'out' && ext.has(x.acct)); };
-  // 그 통장에 이미 있는 돈(마통은 남은 한도)으로 낼 수 있는 만큼은 빼 줌. 오늘부터 날짜 순으로 한 번만 씀 (옮긴 돈은 잔액에 들어가 있음)
+  // 지금 기간 것만: 이미 넣어 둔 돈(그 통장 잔액, 마통은 남은 한도)으로 낼 수 있는 만큼은 빼 줌. 다음 기간부터는 매달 국민에서 넣어 주니 전부 계산
   let extMemo = null;
   function extCoverMap(st, today) {
     const sig = today + '|' + (st.updatedAt || '') + '|' + st.records.length + '|' + st.accounts.map((a) => a.balanceAt).join(',');
     if (extMemo && extMemo.st === st && extMemo.sig === sig) return extMemo.map;
     const ext = extAcct(st); const own = {}; const map = new Map();
     for (const a of st.accounts) if (ext.has(a.id)) own[a.id] = Math.max(0, available(a, accountBalance(st, a.id, today)));
-    const xs = itemsBetween(st, addDays(today, -1), addDays(today, 400), today).filter((x) => x.dir === 'out' && x.src !== 'card' && !x.done && ext.has(x.acct)).sort((a, b) => (a.date < b.date ? -1 : 1));
+    const xs = itemsBetween(st, addDays(today, -1), periodRange(st, periodOf(st, today)).end, today).filter((x) => x.dir === 'out' && x.src !== 'card' && !x.done && ext.has(x.acct)).sort((a, b) => (a.date < b.date ? -1 : 1));
     for (const x of xs) { const u = Math.min(own[x.acct] || 0, x.amount); if (u) { own[x.acct] -= u; map.set(x.key, u); } }
     extMemo = { st, sig, map }; return map;
   }
