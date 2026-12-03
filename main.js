@@ -404,7 +404,7 @@
     return (cs.length && cs.every((x) => x.done)) || C.daysBetween(t, f0.end) <= 1 ? C.addMonths(cur, 1) : cur; }
   // 흐름 맨 위 잔액: 지금 기간이면 지금 쓸 수 있는 돈, 다음 기간부터는 앞 기간이 끝날 때 남을 돈
   const flowInc = () => new Set(S.accounts.filter((a) => a.include !== false && a.type !== 'local').map((a) => a.id));
-  const flowNet = (P, t) => { const inc = flowInc(); return sum(C.flow(S, P, t).schedule.filter((x) => x.amount && !x.done && inc.has(x.acct)), (x) => (x.dir === 'in' ? x.amount : -x.amount)); };
+  const flowNet = (P, t) => { const cnt = C.countsIn(S); const xs = C.flow(S, P, t).schedule.filter((x) => x.amount && !x.done && cnt(x)); return sum(xs, (x) => (x.dir === 'in' ? x.amount : -x.amount)) + C.extCovered(S, xs, t); };
   function flowStart(P, t) {
     const cur = curP(); if (P < cur) return null;
     if (P === cur) return C.status(S, t).spendable;
@@ -419,14 +419,14 @@
     const by = (k) => items.filter((x) => kind(x) === k);
     const tot = (xs) => sum(xs, (x) => x.amount);
     // 잔액이 있으면 아직 안 지난 것만 셈 (지난 것은 이미 잔액에 들어 있음)
-    const start = flowStart(P, t); const inc = flowInc();
-    const counted = (xs) => (start == null ? xs : xs.filter((x) => !x.done && inc.has(x.acct)));
+    const start = flowStart(P, t); const inc = flowInc(); const cIn = C.countsIn(S);
+    const counted = (xs) => (start == null ? xs : xs.filter((x) => !x.done && cIn(x)));
     const ctot = (xs) => tot(counted(xs));
     // 연하게 = 계산에 안 들어감 (지난 것, 머니에 안 넣는 통장)
-    const isPast = (x) => x.date < t || x.done || (start != null && !inc.has(x.acct));
+    const isPast = (x) => x.date < t || x.done || (start != null && !cIn(x));
     // 갚을 돈 계획: 이 기간에 카드값이 나가는 달(예상 화면의 그 달)의 몫
     const orow = start != null ? outRows(7).find((x) => payP(x.month) === P) : null; const debts = orow ? orow.debtLines.filter((l) => l.debt.dir === 'pay' && l.amount) : []; const debtPay = sum(debts, (l) => l.amount);
-    const left = (start || 0) + ctot(by('in')) - ctot(items.filter((x) => x.dir === 'out')) - debtPay;
+    const left = (start || 0) + ctot(by('in')) - ctot(items.filter((x) => x.dir === 'out')) + (start == null ? 0 : C.extCovered(S, counted(items), t)) - debtPay;
     // 부호는 작고 가볍게(.sg)
     const MN = '<span class="sg">−</span>', PL = '<span class="sg">+</span>';
     // 펼친 목록은 표처럼: 날짜 · 항목 · 금액 줄 맞춤
@@ -443,9 +443,9 @@
     const grp = (k, lab) => { const xs = by(k); if (!xs.length) return '';
       return '<details class="mf-fold"><summary>' + row({ t: lab, s: cnt(xs, '나감'), amt: MN + won(tot(xs)) }) + '</summary>' + list(xs) + '<div class="kv tot"><div><span>' + lab + ' 합계</span><b>' + won(tot(xs)) + '원</b></div></div></details>'; };
     // 한 줄짜리 칸: 누르면 날짜별 목록이 펼쳐짐
-    // 머니 합계에서 뺀 통장에서 나가는 건 칸에서도 뺌 (그 돈은 '통장 채우기' 고정비로 따로 들어가 있음) → 칸 합계 = 계산에 쓰는 값
-    const box = (cls, lab, xs0, verb, sign) => { const xs = start == null ? xs0 : xs0.filter((x) => inc.has(x.acct)); if (!xs.length) return ''; const n = counted(xs).length;
-      return '<details class="mf-sec ' + cls + ' mf-infold"><summary class="mf-cap"><span>' + lab + '<small>' + xs.length + '건' + (xs.length && !n ? ' · 다 ' + verb : '') + '</small></span><span class="mf-capr"><b>' + sign + won(tot(xs)) + '</b><em class="mf-chev"></em></span></summary>' + list(xs) + '<div class="kv tot"><div><span>' + lab + ' 합계</span><b>' + won(tot(xs)) + '원</b></div></div></details>'; };
+    // 칸에는 계산에 들어가는 것만 (합계 제외 통장 수입·지역화폐는 뺌) → 칸 합계 = 계산에 쓰는 값
+    const box = (cls, lab, xs0, verb, sign) => { const xs = start == null ? xs0 : xs0.filter((x) => cIn(x)); if (!xs.length) return ''; const n = counted(xs).length; const cov = start == null ? 0 : C.extCovered(S, counted(xs), t); const T = tot(xs) - cov;
+      return '<details class="mf-sec ' + cls + ' mf-infold"><summary class="mf-cap"><span>' + lab + '<small>' + xs.length + '건' + (xs.length && !n ? ' · 다 ' + verb : '') + '</small></span><span class="mf-capr"><b>' + sign + won(T) + '</b><em class="mf-chev"></em></span></summary>' + list(xs) + (cov ? '<div class="mf-tr sub"><span class="d"></span><span class="n">그 통장에 있는 돈으로 냄</span><b class="amt">+' + won(cov) + '</b></div>' : '') + '<div class="kv tot"><div><span>' + lab + ' 합계</span><b>' + won(T) + '원</b></div></div></details>'; };
     const ins = by('in'), cards = by('card'), fixed = by('loan').concat(by('fix'));
     let h = '';
     if (start != null) { const od = S.accounts.some((a) => inc.has(a.id) && a.type === 'overdraft');
