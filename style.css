@@ -1089,3 +1089,10 @@ body.pad-open .sheet.pop { top: auto; bottom: calc(var(--padh) + 12px); transfor
 .dedit-more { margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--line); }
 .dedit-more > summary { font-size: 14px; color: var(--text2); }
 .dedit > .field, .dedit > .grid2 { margin-bottom: 14px; }
+/* 갚을 돈: 같은 화면에서 수정 */
+.dsum.editing .dsum-kv div { align-items: center; min-height: 34px; }
+.dinp { font: inherit; font-size: 15px; font-weight: 600; color: var(--text); text-align: right; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; width: 150px; max-width: 55%; }
+.dinp:focus { outline: none; border-color: var(--blue); }
+select.dinp { text-align-last: right; appearance: none; -webkit-appearance: none; }
+.dinp-t { flex: 1; width: auto; max-width: none; text-align: left; font-size: 14px; font-weight: 500; }
+.dmore { display: block; margin: 12px auto 0; font: inherit; font-size: 13px; color: var(--text3); background: none; border: 0; text-decoration: underline; cursor: pointer; }
