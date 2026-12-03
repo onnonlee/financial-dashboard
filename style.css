@@ -1110,7 +1110,7 @@ body.pad-open .sheet.pop { top: auto; bottom: calc(var(--padh) + 12px); transfor
 .erow .einp { flex: 1; width: auto; font-weight: 500; color: var(--text2); }
 .erow select.einp { text-align-last: right; }
 .erow .switch { margin-left: auto; min-height: 0; }
-.chev { flex: none; width: 7px; height: 7px; margin: 0 4px 0 2px; border-right: 1.6px solid var(--text3); border-top: 1.6px solid var(--text3); transform: rotate(45deg); }
+.erow .echev { flex: none; width: 7px; height: 7px; margin: 0 4px 0 2px; border-right: 1.6px solid var(--text3); border-top: 1.6px solid var(--text3); transform: rotate(45deg); }
 .efrom { display: none; }
 .efrom.has { display: flex; }
 .edate span.einp { flex: 1; text-align: right; }

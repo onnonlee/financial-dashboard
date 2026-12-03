@@ -4,7 +4,7 @@
   const C = window.Core;
   const KEY = 'money.v2';
   const OLDKEY = 'money.v1';
-  const VERSION = '4.34';
+  const VERSION = '4.35';
 
   // ---------- 저장 ----------
   const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -1600,11 +1600,11 @@
             '<div class="dsum-kv"><div><span>처음 금액</span><label class="epill">' + pen + mi('amount', d.amount) + '</label></div><div class="ro dleft"><span>남은 금액</span><b>' + won(st.left) + '</b></div></div>' +
             (hist.length ? '<details class="refl-more dhist"><summary><span>' + (d.dir === 'pay' ? '갚은' : '받은') + ' 금액</span><b>' + won(st.settled) + '</b></summary><div class="sub-list">' + hist.map(recRow).join('') + '</div></details>' : '') + '</div>' +
             '<div class="elist"><p class="dpay-h">' + (d.dir === 'pay' ? '상환 계획' : '받을 계획') + '</p>' +
-            lr('매달 ' + (d.dir === 'pay' ? '갚기' : '받기'), mi('planMonthly', d.plan && d.plan.monthly, '설정 안 함') + '<i class="chev"></i>') +
-            '<label class="erow efrom' + (has ? ' has' : '') + '"><span>언제부터</span><select class="einp" name="planFrom">' + mo + '</select><i class="chev"></i></label>' +
-            '<label class="erow edate"><span>예정일</span><span class="einp' + (d.due ? '' : ' empty') + '">' + (d.due ? md(d.due) : '날짜 선택') + '</span><i class="chev"></i><input type="date" name="due" value="' + (d.due || '') + '"></label>' +
+            lr('매달 ' + (d.dir === 'pay' ? '갚기' : '받기'), mi('planMonthly', d.plan && d.plan.monthly, '설정 안 함') + '<i class="echev"></i>') +
+            '<label class="erow efrom' + (has ? ' has' : '') + '"><span>언제부터</span><select class="einp" name="planFrom">' + mo + '</select><i class="echev"></i></label>' +
+            '<label class="erow edate"><span>예정일</span><span class="einp' + (d.due ? '' : ' empty') + '">' + (d.due ? md(d.due) : '날짜 선택') + '</span><i class="echev"></i><input type="date" name="due" value="' + (d.due || '') + '"></label>' +
             '<label class="erow"><span>예정일에 월간 흐름 반영</span><span class="switch"><input type="checkbox" name="inForecast"' + (d.inForecast ? ' checked' : '') + '><i></i></span></label>' +
-            lr('이름', ti('who', d.who, '입력') + '<i class="chev"></i>') + lr('메모', ti('note', d.note, '입력') + '<i class="chev"></i>') + '</div>';
+            lr('이름', ti('who', d.who, '입력') + '<i class="echev"></i>') + lr('메모', ti('note', d.note, '입력') + '<i class="echev"></i>') + '</div>';
         }
         return '<div class="dsum"><div class="dsum-h"><span>' + esc([d.reason, d.note].filter(Boolean).join(' · ') || '내용') + '</span><button class="dsum-edit" data-act="debtEditOn" data-id="' + d.id + '">수정</button></div>' +
         '<div class="dsum-kv"><div><span>처음 금액</span><b>' + won(d.amount) + '</b></div><div class="dleft"><span>남은 금액</span><b>' + won(st.left) + '</b></div>' + (st.extra ? '<div><span>더 ' + (d.dir === 'pay' ? '갚은' : '받은') + ' 금액</span><b>' + won(st.extra) + '</b></div>' : '') +
