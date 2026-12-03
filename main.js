@@ -1580,13 +1580,15 @@
         // 수정: 같은 화면에서 위 상자 숫자만 입력칸으로 바뀜
         if (debtEdit === d.id) {
           const mo = monthOpts().map(([v, l]) => '<option value="' + v + '"' + ((d.plan && d.plan.from ? d.plan.from : today().slice(0, 7)) === v ? ' selected' : '') + '>' + esc(l) + '</option>').join('');
-          return '<div class="dsum editing"><div class="dsum-h"><input class="dinp dinp-t" name="reason" value="' + esc(d.reason || '') + '" placeholder="사유 (예: 임시출금)"><button class="dsum-edit" data-act="debtEditOff">취소</button></div>' +
-            '<div class="dsum-kv"><div><span>처음 금액</span><input class="dinp" name="amount" inputmode="numeric" data-live="money" value="' + won(d.amount) + '"></div><div><span>정산함</span><b>' + won(st.settled) + '</b></div><div><span>남은 금액</span><b>' + won(st.left) + '</b></div>' +
-            '<i class="dsum-gap"></i>' +
-            '<div><span>매달 ' + (d.dir === 'pay' ? '갚기' : '받기') + '</span><input class="dinp" name="planMonthly" inputmode="numeric" data-live="money" value="' + (d.plan && d.plan.monthly ? won(d.plan.monthly) : '') + '" placeholder="없음"></div>' +
-            '<div><span>언제부터</span><select class="dinp" name="planFrom">' + mo + '</select></div>' +
-            '<div><span>예정일</span><input class="dinp" type="date" name="due" value="' + (d.due || '') + '"></div></div></div>' +
-            '<button class="dmore" data-act="editDebt" data-id="' + d.id + '">이름·메모·흐름 넣기 고치기</button>';
+          const er = (lab, ctl) => '<label class="erow"><span>' + lab + '</span>' + ctl + '</label>';
+          const ti = (name, v, ph) => '<input class="einp" name="' + name + '" value="' + esc(v || '') + '" placeholder="' + esc(ph || '') + '">';
+          const mi = (name, v, ph) => '<input class="einp" name="' + name + '" inputmode="numeric" data-live="money" value="' + (v ? won(v) : '') + '" placeholder="' + esc(ph || '0') + '">';
+          return '<div class="dsum editing"><div class="dsum-h"><span>고치는 중</span><button class="dsum-edit" data-act="debtEditOff">취소</button></div>' +
+            er('이름', ti('who', d.who, '예: 친구')) + er('사유', ti('reason', d.reason, '예: 임시출금')) + er('처음 금액', mi('amount', d.amount)) +
+            er('매달 ' + (d.dir === 'pay' ? '갚기' : '받기'), mi('planMonthly', d.plan && d.plan.monthly, '없음')) + er('언제부터', '<select class="einp" name="planFrom">' + mo + '</select>') +
+            er('예정일', '<input class="einp" type="date" name="due" value="' + (d.due || '') + '">') +
+            '<label class="erow"><span>예정일에 흐름에 넣기</span><span class="eswitch switch"><input type="checkbox" name="inForecast"' + (d.inForecast ? ' checked' : '') + '><i></i></span></label>' +
+            er('메모', ti('note', d.note, '없음')) + '</div>';
         }
         return '<div class="dsum"><div class="dsum-h"><span>' + esc([d.reason, d.note].filter(Boolean).join(' · ') || '내용') + '</span><button class="dsum-edit" data-act="debtEditOn" data-id="' + d.id + '">수정</button></div>' +
         '<div class="dsum-kv"><div><span>처음 금액</span><b>' + won(d.amount) + '</b></div><div><span>정산함</span><b>' + won(st.settled) + '</b></div><div><span>남은 금액</span><b>' + won(st.left) + '</b></div>' + (st.extra ? '<div><span>더 ' + (d.dir === 'pay' ? '갚은' : '받은') + ' 금액</span><b>' + won(st.extra) + '</b></div>' : '') +
@@ -2066,7 +2068,7 @@
     debtEditOn(d) { debtEdit = d.id; paintSheet(); },
     debtEditOff() { debtEdit = null; paintSheet(); },
     debtEditSave(d) { const x = S.debts.find((y) => y.id === d.id); const amount = Math.abs(parseAmt(val('amount'))); if (!amount) return toast('처음 금액을 적어 주세요');
-      x.reason = val('reason').trim(); x.amount = amount; x.due = val('due') || null; const pm = Math.abs(parseAmt(val('planMonthly'))); if (pm) x.plan = { monthly: pm, from: val('planFrom') }; else delete x.plan;
+      x.who = val('who').trim() || x.who; x.note = val('note').trim(); x.inForecast = !!val('inForecast'); x.reason = val('reason').trim(); x.amount = amount; x.due = val('due') || null; const pm = Math.abs(parseAmt(val('planMonthly'))); if (pm) x.plan = { monthly: pm, from: val('planFrom') }; else delete x.plan;
       save(); render(); debtEdit = null; paintSheet(); toast(LINKED); },
     async debtDelete(d) { if (!(await ask('삭제할까요?', '정산 기록도 같이 빠져요.', '삭제', true))) return; S.records = S.records.filter((r) => r.debtId !== d.id); S.debts = S.debts.filter((y) => y.id !== d.id); save(); closeSheet(); render(); toast('삭제했어요 · 모든 탭에서 빠졌어요'); },
     pickAcc(d, el) { const w = el.closest('.dpay'); w.querySelector('[name=acc]').value = d.v; w.querySelectorAll('.dacc-b').forEach((b) => b.classList.toggle('on', b === el)); },
