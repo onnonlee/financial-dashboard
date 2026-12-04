@@ -2085,7 +2085,7 @@
     obDone: () => obFinish(),
     cardAppSave(d) {
       const c = card(d.id); const v = val('amt'); const p = val('paid');
-      if (String(v).trim() !== '') { const amt = Math.abs(parseAmt(v)); const prev = c.app && c.app[d.m]; if (!prev || prev.amount !== amt) c.app = Object.assign({}, c.app, { [d.m]: { amount: amt, at: now(), date: today() } }); }
+      if (String(v).trim() !== '') { const amt = Math.abs(parseAmt(v)); /* 같은 금액으로 다시 저장해도 '지금 확인함'으로 시간 갱신 → 그 전 미청구가 청구로 */ c.app = Object.assign({}, c.app, { [d.m]: { amount: amt, at: now(), date: today() } }); }
       const k = 'card:' + d.id + ':' + d.m;
       if (String(p).trim() !== '') S.over[k] = { amount: Math.abs(parseAmt(p)) }; else delete S.over[k];
       save(); closeSheet(); render(); toast('카드값을 맞췄어요 · 현황과 흐름에 반영됐어요');
