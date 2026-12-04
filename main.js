@@ -1318,6 +1318,9 @@
   }
   function toggleRefl(k, id, m) {
     const b = C.cardBill(S, id, m); const it = b.items.find((x) => x.key === k); if (!it) return;
+    // 청구로/미청구로는 칸만 옮김: 카드앱 금액에 그만큼 더하거나 빼서 합계는 그대로
+    const ap = (card(id) || {}).app && card(id).app[m]; if (!ap) return toast('카드앱 금액을 먼저 적어 주세요');
+    ap.amount = Math.max(0, (ap.amount || 0) + (it.included ? -it.amount : it.amount));
     if (it.src === 'record') { const r = S.records.find((y) => y.id === it.id); r.reflected = !it.included; } else S.over[k] = Object.assign({}, S.over[k], { reflected: !it.included });
     save(); render(); if (sheet) paintSheet();
   }
