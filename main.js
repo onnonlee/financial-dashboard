@@ -4,7 +4,7 @@
   const C = window.Core;
   const KEY = 'money.v2';
   const OLDKEY = 'money.v1';
-  const VERSION = '4.39';
+  const VERSION = '4.40';
 
   // ---------- 저장 ----------
   const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -46,6 +46,8 @@
   const curP = () => C.periodOf(S, today());
   const acct = (id) => S.accounts.find((a) => a.id === id);
   const card = (id) => S.cards.find((c) => c.id === id);
+  // 카드 청구서에서 미매입(가계부 카드 기록 중 카드앱 금액에 아직 없는 것) 합계
+  const miOf = (b) => (b.items || []).filter((x) => x.src === 'record' && !x.included).reduce((n, x) => n + (x.amount || 0), 0);
   const refName = (r) => (!r ? '' : r.type === 'card' ? (card(r.id) || {}).name || '카드' : (acct(r.id) || {}).name || '계좌');
   const ago = (t) => {
     if (!t) return '확인 전';
@@ -911,15 +913,17 @@
       const pm = st.nextCards[0].payMonth;
       cardBase = C.addMonths(pm, -cardShift);
       const tot = st.nextCardTotal || 0; const pend = sum(st.nextCards, (b) => b.pendingTotal); const billed = tot - pend;
+      // 큰 숫자에서는 미매입(가계부에 카드로 쓴 것 중 카드앱에 아직 없는 것)만 뺌. 고정비 미청구는 그대로
+      const mi = sum(st.nextCards, miOf);
       h += '<section class="card"><div class="sec-head"><div class="mnav"><button class="icon-btn" data-act="cardMonth" data-d="-1" aria-label="이전 달">' + I.left + '</button><button class="mpill" data-act="cardMonthPick">' + (Math.abs(cardShift) <= 6 ? mName(pm) : ymName(pm)) + '</button><h2>카드값</h2><button class="icon-btn" data-act="cardMonth" data-d="1" aria-label="다음 달">' + I.rightL + '</button></div></div>' +
-        '<div class="big-num">' + won(billed) + '원' + (pend ? '<em class="pendf">예상 ' + won(tot) + '원</em>' : '') + '<span>' + st.nextCards.map((b) => md(C.bizAfter(b.payDate))).join(' · ') + ' 출금</span></div>' +
+        '<div class="big-num">' + won(tot - mi) + '원' + (mi ? '<em class="pendf">예상 ' + won(tot) + '원</em>' : '') + '<span>' + st.nextCards.map((b) => md(C.bizAfter(b.payDate))).join(' · ') + ' 출금</span></div>' +
         '<div class="segbar"><i class="s1" style="width:' + (tot ? Math.round(100 * billed / tot) : 0) + '%"></i><i class="s2" style="width:' + (tot ? Math.round(100 * pend / tot) : 0) + '%"></i></div>' +
         '<div class="seg-lg"><span><i class="s1"></i>청구 ' + won(billed) + '</span><span><i class="s2"></i>미청구 ' + won(pend) + '</span></div></section>';
     }
     for (const b of st.nextCards) {
       const c = b.card;
       h += '<section class="card"><div class="acct-head"><div class="acct-id">' + bankChip(c.name) + '<div><h2>' + esc(c.name) + '</h2><span class="s">' + md(b.payDate) + ' ' + esc((acct(c.accountId) || {}).name || '') + ' 출금</span></div></div><button class="icon-btn" data-act="editCard" data-id="' + c.id + '" aria-label="카드 정보">' + I.gear + '</button></div>' +
-        '<div class="big-num">' + won(b.total - b.pendingTotal) + '원' + (b.pendingTotal ? '<em class="pendf">예상 ' + won(b.total) + '원</em>' : '') + '<span>' + mName(b.payMonth) + ' 결제' + (b.payDate < today() || b.pendingTotal ? '' : ' 예상') + '</span></div>' +
+        '<div class="big-num">' + won(b.total - miOf(b)) + '원' + (miOf(b) ? '<em class="pendf">예상 ' + won(b.total) + '원</em>' : '') + '<span>' + mName(b.payMonth) + ' 결제' + (b.payDate < today() || miOf(b) ? '' : ' 예상') + '</span></div>' +
         '<div class="kv kv1"><div><span>청구 <b>' + (b.app ? won(b.app.amount) : '–') + '</b> · 미청구 <b>+' + won(b.pendingTotal) + '</b></span><small>카드앱 ' + (b.app ? ago(b.app.at) : '확인 전') + '</small></div></div>' +
         reflList(b) +
         '<button class="btn soft" data-act="cardApp" data-id="' + c.id + '" data-m="' + b.payMonth + '">카드앱 금액 입력</button></section>';
