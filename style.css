@@ -1030,7 +1030,8 @@ body.pad-open .sheet.pop { top: auto; bottom: calc(var(--padh) + 12px); transfor
 .mf-sec.k-debt { --c: #d6457a; background: color-mix(in srgb, var(--c) 8%, transparent); }
 .mf-sec.k-debt .mf-cap > span:first-child, .mf-sec.k-debt .mf-cap b { color: var(--c); }
 .opick-note { font-size: 12px; color: var(--text3); padding-top: 8px; margin-top: 2px; border-top: 1px solid var(--line); }
-.mast .buf-link { color: #fff; text-decoration-color: rgba(255,255,255,.5); }
+.mast .buf-link { display: inline-flex; align-items: center; gap: 4px; color: #fff; text-decoration: none; background: rgba(255,255,255,.18); border-radius: 8px; padding: 2px 8px; }
+.buf-pen { width: 12px; height: 12px; flex: none; }
 .acct-id { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .acct-id > .bico { flex: none; width: 36px; height: 36px; border-radius: 11px; font-size: 11px; margin: 0; }
 .acct-id > .bank { flex: none; margin: 0; }

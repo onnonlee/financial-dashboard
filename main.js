@@ -346,7 +346,7 @@
     const sub = spend >= 0 ? '<b>하루 약 ' + shortWon(Math.floor(spend / days)) + '원</b><span class="mast-buf"> · 남은 ' + days + '일</span>' : '쓰면 <b>' + shortWon(-spend) + '원</b> 모자라요';
     return '<header class="masthead"><div class="mast home v3 v4' + (short ? ' short' : '') + (k === 'risk' ? ' risk' : '') + '"><div class="mast-top"><div class="mast-main"><p class="mast-lab">' + mName(M) + ' 자금 현황<span class="verdict' + vCls(k) + '">' + VLAB[k] + '</span></p><b class="mast-num' + vCls(k) + '">' + (spend < 0 ? '−' : '') + won(Math.abs(spend)) + '<em>원</em></b></div>' +
       '<a class="mast-btn" href="#/more" aria-label="전체 메뉴">' + MENU_IC + '</a></div>' +
-      '<p class="mast-sub">' + sub + '<span class="mast-buf"> · <button class="buf-link" data-act="setBufMonth" data-m="' + C.addMonths(P, -1) + '">비상금 ' + shortWon(F.B) + '원</button> 기준</span>' + '</p>' + warn +
+      '<p class="mast-sub">' + sub + '<span class="mast-buf"> · <button class="buf-link" data-act="setBufMonth" data-m="' + C.addMonths(P, -1) + '">비상금 ' + shortWon(F.B) + '원<svg class="buf-pen" viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 2.5l3 3L5 14H2v-3z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></button> 기준</span>' + '</p>' + warn +
       '</div></header>';
   }
   function todoList() {
