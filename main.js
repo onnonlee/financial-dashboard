@@ -914,11 +914,13 @@
       cardBase = C.addMonths(pm, -cardShift);
       const tot = st.nextCardTotal || 0; const pend = sum(st.nextCards, (b) => b.pendingTotal); const billed = tot - pend;
       // 큰 숫자에서는 미매입(가계부에 카드로 쓴 것 중 카드앱에 아직 없는 것)만 뺌. 고정비 미청구는 그대로
-      const mi = sum(st.nextCards, miOf);
+      const mi = sum(st.nextCards, miOf); const lim = st.nextCards.every((b) => b.card.limit) ? sum(st.nextCards, (b) => b.card.limit) : 0;
       h += '<section class="card"><div class="sec-head"><div class="mnav"><button class="icon-btn" data-act="cardMonth" data-d="-1" aria-label="이전 달">' + I.left + '</button><button class="mpill" data-act="cardMonthPick">' + (Math.abs(cardShift) <= 6 ? mName(pm) : ymName(pm)) + '</button><h2>카드값</h2><button class="icon-btn" data-act="cardMonth" data-d="1" aria-label="다음 달">' + I.rightL + '</button></div></div>' +
         '<div class="big-num">' + won(tot - mi) + '원' + (mi ? '<em class="pendf">예상 ' + won(tot) + '원</em>' : '') + '<span>' + st.nextCards.map((b) => md(C.bizAfter(b.payDate))).join(' · ') + ' 출금</span></div>' +
-        '<div class="segbar"><i class="s1" style="width:' + (tot ? Math.round(100 * billed / tot) : 0) + '%"></i><i class="s2" style="width:' + (tot ? Math.round(100 * pend / tot) : 0) + '%"></i></div>' +
-        '<div class="seg-lg"><span><i class="s1"></i>청구 ' + won(billed) + '</span><span><i class="s2"></i>미청구 ' + won(pend) + '</span></div></section>';
+        // 막대 = 카드 한도 중 이번 카드값이 찬 만큼 (미매입은 주황). 한도를 안 적었으면 안내만
+        (lim ? '<div class="segbar"><i class="s1" style="width:' + Math.min(100, Math.round(100 * (tot - mi) / lim)) + '%"></i><i class="s2" style="width:' + Math.min(100, Math.round(100 * mi / lim)) + '%"></i></div>' +
+          '<div class="seg-lg"><span><i class="s1"></i>카드값 ' + won(tot - mi) + '</span>' + (mi ? '<span><i class="s2"></i>미매입 ' + won(mi) + '</span>' : '') + '<span class="lim">남은 한도 ' + wonS(lim - tot) + '</span></div>'
+          : '<p class="hint">카드 정보(톱니)에서 한도를 적으면 한도 막대가 보여요.</p>') + '</section>';
     }
     for (const b of st.nextCards) {
       const c = b.card;
@@ -1379,10 +1381,12 @@
       { name: 'payDay', label: '결제일', type: 'select', value: c ? c.payDay : 15, options: dayOpts },
       { name: 'offset', label: '사용기간', type: 'select', value: c ? (c.offset == null ? 1 : c.offset) : 1, options: [[1, '전월 1일~말일 사용분'], [2, '전전월 사용분'], [0, '당월 사용분']] },
       { name: 'accountId', label: '출금 계좌', type: 'select', value: c ? c.accountId : S.accounts[0].id, options: acctOpts() },
+      { name: 'limit', label: '카드 한도 (선택)', type: 'money', value: c && c.limit ? c.limit : '', ph: '카드앱에 나온 한도' },
     ], () => {
       const name = val('name').trim(); if (!name) return toast('이름을 적어 주세요');
       const x = c || { id: uid() };
       x.name = name; x.payDay = Number(val('payDay')); x.offset = Number(val('offset')); x.accountId = val('accountId');
+      const lim = Math.abs(parseAmt(val('limit')) || 0); if (lim) x.limit = lim; else delete x.limit;
       if (!c) S.cards.push(x);
       // 가계부 카드 사용의 결제월도 새 사용기간으로
       S.records.forEach((r) => { if (r.from && r.from.type === 'card' && r.from.id === x.id) r.payMonth = C.payMonthOf(x, r.date); });

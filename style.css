@@ -1139,3 +1139,4 @@ body.pad-open .sheet.pop { top: auto; bottom: calc(var(--padh) + 12px); transfor
 .dtop b.in { color: var(--blue); }
 /* 카드값: 매입된 금액 옆에 미매입을 연하게 */
 .big-num .pendf { font-style: normal; font-size: 14px; font-weight: 400; letter-spacing: 0; color: var(--text3); }
+.seg-lg .lim { margin-left: auto; color: var(--text3); }
