@@ -4,7 +4,7 @@
   const C = window.Core;
   const KEY = 'money.v2';
   const OLDKEY = 'money.v1';
-  const VERSION = '4.36';
+  const VERSION = '4.37';
 
   // ---------- 저장 ----------
   const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -1634,16 +1634,30 @@
   // ===== 캡처로 가져오기 (iPhone 글자 인식 → 붙여넣기 → 확인 후 저장) =====
   function parseCapture(text) {
     const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-    const y = today().slice(0, 4); const out = []; let lastDate = null;
-    const dateRe = /(?:(20\d{2})[.\-/년]\s*)?(\d{1,2})[.\-/월]\s*(\d{1,2})일?/;
+    const y = today().slice(0, 4); const out = []; let lastDate = null; let after = null; let pending = null;
+    // 2026.12.03 · 26.12.03 · 12.03 · 12월 3일
+    const dateRe = /(?:(20\d{2}|\d{2})[.\-/년]\s*)?(\d{1,2})[.\-/월]\s*(\d{1,2})일?/;
     const amtRe = /(-?\d{1,3}(?:,\d{3})+|-?\d{3,})\s*원/;
+    const skip = /합계|총|잔액|한도|결제\s*예정|청구/;
+    const toDate = (dm) => { const yy = dm[1] ? (dm[1].length === 2 ? '20' + dm[1] : dm[1]) : y; const m = +dm[2]; const d = +dm[3]; return m >= 1 && m <= 12 && d >= 1 && d <= 31 ? yy + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0') : null; };
     for (let i = 0; i < lines.length; i++) {
-      const l = lines[i]; const dm = l.match(dateRe);
-      if (dm) lastDate = (dm[1] || y) + '-' + String(dm[2]).padStart(2, '0') + '-' + String(dm[3]).padStart(2, '0');
-      const am = l.match(amtRe); if (!am || /합계|총|잔액|한도|결제\s*예정|청구/.test(l)) continue;
+      const l = lines[i]; const dm = l.match(dateRe); const dt = dm && !/\d{1,2}:\d{2}/.test(dm[0]) ? toDate(dm) : null;
+      const am = l.match(amtRe);
+      if (dt) {
+        // 날짜가 금액 아래 줄에 있는 화면(삼성카드 명세서 등): 그 날짜는 바로 위 항목 것
+        if (after && !am) { if (pending) { pending.date = dt; pending = null; } continue; }
+        lastDate = dt;
+      }
+      if (!am || skip.test(l)) continue;
       let name = l.replace(amtRe, '').replace(dateRe, '').replace(/\d{1,2}:\d{2}/, '').replace(/[|·•]/g, ' ').trim();
-      if (!name && i > 0) name = lines[i - 1].replace(dateRe, '').replace(/\d{1,2}:\d{2}/, '').trim();
-      out.push({ date: lastDate || today(), amount: Math.abs(parseAmt(am[1])), memo: name.slice(0, 30), cancel: /취소|환불/.test(l) });
+      // 이름이 없으면 위 두 줄에서 찾기 (총 결제금액 같은 합계 줄이면 건너뜀)
+      if (!/[가-힣A-Za-z]{2}/.test(name)) { const up = lines.slice(Math.max(0, i - 2), i).reverse(); if (up.some((u) => skip.test(u))) continue; name = (up.find((u) => /[가-힣A-Za-z]{2}/.test(u)) || '').replace(dateRe, '').replace(/\d{1,2}:\d{2}/, '').trim(); }
+      // 아이콘이 글자로 읽힌 앞부분(".내   ", "에   ", ">. ")과 금액 앞 '_' 빼기
+      name = name.replace(/^\S{1,2}\s{2,}/, '').replace(/^[^가-힣A-Za-z0-9(]+/, '').replace(/[\s_\-]+$/, '').replace(/\s{2,}/g, ' ');
+      const r = { date: lastDate || today(), amount: Math.abs(parseAmt(am[1])), memo: name.slice(0, 30), cancel: /취소|환불/.test(l) };
+      // 첫 항목 전에 날짜가 없었으면 '날짜가 아래 줄' 화면으로 봄
+      if (after === null) after = !lastDate;
+      out.push(r); pending = after && !dt ? r : null;
     }
     return out;
   }
