@@ -915,12 +915,13 @@
       const tot = st.nextCardTotal || 0; const pend = sum(st.nextCards, (b) => b.pendingTotal); const billed = tot - pend;
       // 큰 숫자에서는 미매입(가계부에 카드로 쓴 것 중 카드앱에 아직 없는 것)만 뺌. 고정비 미청구는 그대로
       const mi = sum(st.nextCards, miOf); // 한도 = 이 카드값을 쓴 달의 '쓸 수 있는 돈'(홈 맨 위와 같은 계산) + 이미 쓴 카드값
-      const Fs = flowBlock(payP(C.addMonths(pm, -1)), today()); const room = Fs.left - Fs.B; const closed = C.addMonths(pm, -1) < today().slice(0, 7); const lim = closed ? 0 : Math.max(tot, tot + room);
+      const Fs = flowBlock(payP(C.addMonths(pm, -1)), today()); const room = Fs.left - Fs.B; const Ms = C.addMonths(pm, -1); const closed = Ms < today().slice(0, 7);
+      const mEnd = C.addDays(C.addMonths(Ms, 1) + '-01', -1); const daysLeft = Math.max(1, C.daysBetween(Ms === today().slice(0, 7) ? today() : Ms + '-01', mEnd) + 1); const lim = closed ? 0 : Math.max(tot, tot + room);
       h += '<section class="card"><div class="sec-head"><div class="mnav"><button class="icon-btn" data-act="cardMonth" data-d="-1" aria-label="이전 달">' + I.left + '</button><button class="mpill" data-act="cardMonthPick">' + (Math.abs(cardShift) <= 6 ? mName(pm) : ymName(pm)) + '</button><h2>카드값</h2><button class="icon-btn" data-act="cardMonth" data-d="1" aria-label="다음 달">' + I.rightL + '</button></div></div>' +
         '<div class="big-num">' + won(tot - mi) + '원' + (mi ? '<em class="pendf">예상 ' + won(tot) + '원</em>' : '') + '<span>' + st.nextCards.map((b) => md(C.bizAfter(b.payDate))).join(' · ') + ' 출금</span></div>' +
         // 막대 = 쓸 수 있는 한도 중 이 카드값이 찬 만큼 (미매입은 주황). 넘으면 꽉 차고 '넘음'
         (lim ? '<div class="segbar' + (room < 0 ? ' over' : '') + '"><i class="s1" style="width:' + Math.min(100, Math.round(100 * (tot - mi) / lim)) + '%"></i><i class="s2" style="width:' + Math.min(100, Math.round(100 * mi / lim)) + '%"></i></div>' +
-          '<div class="seg-lg"><span><i class="s1"></i>카드값 ' + won(tot - mi) + '</span>' + (mi ? '<span><i class="s2"></i>미매입 ' + won(mi) + '</span>' : '') + '<span class="lim' + (room < 0 ? ' over' : '') + '">' + (room >= 0 ? '더 쓸 수 있는 돈 ' + won(room) : won(-room) + ' 넘음') + '</span></div>' : closed ? '<p class="hint">' + mName(C.addMonths(pm, -1)) + '에 쓴 카드값 · 마감</p>' : '') + '</section>';
+          '<div class="seg-lg"><span><i class="s1"></i>카드값 ' + won(tot - mi) + '</span>' + (mi ? '<span><i class="s2"></i>미매입 ' + won(mi) + '</span>' : '') + '<span class="lim' + (room < 0 ? ' over' : '') + '">' + (room >= 0 ? '사용 가능 ' + won(room) + '원 / 하루 약 ' + shortWon(Math.floor(room / daysLeft)) + '원' : won(-room) + '원 넘음') + '</span></div>' : closed ? '<p class="hint">' + mName(C.addMonths(pm, -1)) + '에 쓴 카드값 · 마감</p>' : '') + '</section>';
     }
     for (const b of st.nextCards) {
       const c = b.card;
