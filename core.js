@@ -112,6 +112,7 @@
       if (o.skip) continue;
       items.push({ key, src: 'fixed', id: f.id, name: f.name, date: o.date || date, amount: o.amount != null ? o.amount : fixedAmount(f, P), approx: !!f.approx, reflected: o.reflected });
     }
+    items.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)); // 고정비는 나가는 날짜 순서(온)
     for (const i of st.installments) {
       if (i.cardId !== cardId) continue;
       const k = monthDiff(i.startMonth, m);
