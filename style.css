@@ -1143,4 +1143,6 @@ body.pad-open .sheet.pop { top: auto; bottom: calc(var(--padh) + 12px); transfor
 .seg-lg .lim { margin-left: auto; color: var(--text3); }
 .seg-lg .lim.over { color: var(--warn); font-weight: 600; }
 
-.mflow .mf-tr.mf-cov .n { grid-column: 2 / -1; white-space: normal; color: var(--text3); }
+.mflow .mf-tr.mf-cov { padding: 0 0 10px; margin-top: 0; }
+.mflow .mf-tr.mf-cov .n { grid-column: 2 / -1; padding-left: 0; white-space: normal; color: var(--text3); }
+.mflow .mf-tr:has(+ .mf-cov) { padding-bottom: 2px; }
