@@ -1148,6 +1148,11 @@ body.pad-open .sheet.pop { top: auto; bottom: calc(var(--padh) + 12px); transfor
 .mflow .mf-tr:has(+ .mf-cov) { padding-bottom: 2px; }
 
 /* 카드 큰 숫자 밑 청구·미청구 요약: 아래 접는 목록과 구분되게 연한 칸(온) */
-.kv.cbill { margin-top: 10px; padding: 10px 12px; border-top: 0; background: var(--soft); border-radius: 10px; }
+.kv.cbill { margin-top: 10px; padding: 10px; border-top: 0; background: var(--soft); border-radius: 10px; }
 .card:has(.acct-id) .kv.cbill > div { font-size: 13.5px; }
 .kv.cbill + .refl-more, .kv.cbill ~ .refl-more:first-of-type { margin-top: 14px; }
+
+/* 예상 막대 아래 비상금: 고칠 수 있는 칸으로 보이게(온) */
+.ocol .ocol-buf { display: inline-flex; align-items: center; gap: 2px; margin-top: 3px; padding: 1px 5px; border-radius: 6px; background: var(--soft); text-decoration: none; }
+.ocol .ocol-buf .buf-pen { width: 9px; height: 9px; }
+.kv.cbill span { white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; }

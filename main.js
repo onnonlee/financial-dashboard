@@ -519,7 +519,7 @@
     const shortN = (n) => (n < 0 ? '−' : '') + shortWon(Math.abs(n));
     // 여유 숫자는 막대 꼭대기에 붙어 따라다님, 비상금은 달 이름 바로 아래(누르면 바꾸기)
     const VH = 16; const vLab = (t, barH) => '<span class="ocol-v" style="bottom:' + (barH + 3) + 'px">' + t + '</span>';
-    const bufLab = (m, b) => '<span class="ocol-buf" data-act="setBufMonth" data-m="' + m + '">' + (b ? shortWon(b) : '0') + '</span>';
+    const bufLab = (m, b) => '<span class="ocol-buf" data-act="setBufMonth" data-m="' + m + '">' + (b ? shortWon(b) : '0') + '<svg class="buf-pen" viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 2.5l3 3L5 14H2v-3z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></span>';
     let h = '<section class="card">' + head('달마다 여유', '7개월') +
       (Bs.some((b) => b) ? '<div class="olegend"><span><i class="ok"></i>여유</span><span><i class="bad"></i>부족</span><span><i class="risk"></i>위험</span><span><i class="buf"></i>비상금</span></div>' : '') +
       '<div class="ochart">' + (prevM ? '<button class="ocol prev' + (isPrev ? ' on' : '') + '" data-act="olPick" data-m="' + prevM + '"><span class="ocol-pos" style="height:' + (posH + VH) + 'px">' + vLab(shortN(pv), pv > 0 ? Math.max(3, Math.round(posH * pv / pmx)) : 0) + (pv > 0 ? '<i style="height:' + Math.max(3, Math.round(posH * pv / pmx)) + 'px"></i>' : '') + '</span>' + (negH ? '<span class="ocol-neg" style="height:' + negH + 'px">' + (pv < 0 ? '<i style="height:' + Math.max(3, Math.round(negH * -pv / nmx)) + 'px"></i>' : '') + '</span>' : '') + '<span class="ocol-m">' + mName(prevM) + '</span>' + bufLab(prevM, pv < 0 ? 0 : bufAmt(prevM)) + '</button>' : '') + rows.map((x, i) => {
@@ -934,7 +934,7 @@
       const c = b.card;
       h += '<section class="card"><div class="acct-head"><div class="acct-id">' + bankChip(c.name) + '<div><h2>' + esc(c.name) + '</h2><span class="s">' + md(b.payDate) + ' ' + esc((acct(c.accountId) || {}).name || '') + ' 출금</span></div></div><button class="icon-btn" data-act="editCard" data-id="' + c.id + '" aria-label="카드 정보">' + I.gear + '</button></div>' +
         '<div class="big-num">' + won(b.total - miOf(b)) + '원' + (miOf(b) ? '<em class="pendf">예상 ' + won(b.total) + '원</em>' : '') + '<span>' + mName(b.payMonth) + ' 결제' + (b.payDate < today() || miOf(b) ? '' : ' 예상') + '</span></div>' +
-        '<div class="kv kv1 cbill"><div><span>청구 <b>' + (b.app ? won(b.app.amount) : '–') + '</b> · 미청구 <b>+' + won(b.pendingTotal) + '</b></span><small>카드앱 ' + (b.app ? ago(b.app.at) : '확인 전') + '</small></div></div>' +
+        '<div class="kv kv1 cbill"><div><span>청구 <b>' + (b.app ? won(b.app.amount) : '–') + '</b> · 미청구 <b>+' + won(b.pendingTotal) + '</b></span><small>' + (b.app ? ago(b.app.at) : '카드앱 확인 전') + '</small></div></div>' +
         reflList(b) +
         '<button class="btn soft" data-act="cardApp" data-id="' + c.id + '" data-m="' + b.payMonth + '">카드앱 금액 입력</button></section>';
     }
