@@ -934,7 +934,7 @@
       const c = b.card;
       h += '<section class="card"><div class="acct-head"><div class="acct-id">' + bankChip(c.name) + '<div><h2>' + esc(c.name) + '</h2><span class="s">' + md(b.payDate) + ' ' + esc((acct(c.accountId) || {}).name || '') + ' 출금</span></div></div><button class="icon-btn" data-act="editCard" data-id="' + c.id + '" aria-label="카드 정보">' + I.gear + '</button></div>' +
         '<div class="big-num">' + won(b.total - miOf(b)) + '원' + (miOf(b) ? '<em class="pendf">예상 ' + won(b.total) + '원</em>' : '') + '<span>' + mName(b.payMonth) + ' 결제' + (b.payDate < today() || miOf(b) ? '' : ' 예상') + '</span></div>' +
-        '<div class="kv kv1"><div><span>청구 <b>' + (b.app ? won(b.app.amount) : '–') + '</b> · 미청구 <b>+' + won(b.pendingTotal) + '</b></span><small>카드앱 ' + (b.app ? ago(b.app.at) : '확인 전') + '</small></div></div>' +
+        '<div class="kv kv1 cbill"><div><span>청구 <b>' + (b.app ? won(b.app.amount) : '–') + '</b> · 미청구 <b>+' + won(b.pendingTotal) + '</b></span><small>카드앱 ' + (b.app ? ago(b.app.at) : '확인 전') + '</small></div></div>' +
         reflList(b) +
         '<button class="btn soft" data-act="cardApp" data-id="' + c.id + '" data-m="' + b.payMonth + '">카드앱 금액 입력</button></section>';
     }
