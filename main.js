@@ -353,6 +353,7 @@
     const t = today(); const st = C.status(S, t); const out = [];
     for (const x of C.todos(S, t)) {
       if (x.kind === 'move') out.push({ key: x.key, due: x.due, act: 'todoMove', data: { key: x.key }, t: esc(x.from.name) + ' → ' + esc(x.to.name) + ' ' + won(x.amount) + '원 옮기기', s: moveWhy(x) + (x.enough ? '' : ' · 옮겨도 ' + won(x.need - x.amount) + '원 모자라요'), warn: !x.enough || x.excluded });
+      else if (x.kind === 'check') out.push({ key: x.key, due: x.due, act: 'sched', data: { k: x.item.key, p: x.P }, t: esc(x.item.name) + ' 실제 금액 대조하기', s: md(x.item.date) + ' ' + (x.item.dir === 'in' ? '입금' : '출금') + ' · 예상 ' + won(x.item.amount) + '원' });
       else out.push({ key: x.key, due: x.due, act: 'cardApp', data: { id: x.card.id, m: x.m }, t: esc(x.card.name) + ' ' + mName(x.m) + ' 결제 예정 금액 적기', s: md(x.payDate) + ' 출금 · 카드앱 숫자를 적으면 계산이 정확해져요' });
     }
     const cp = C.cashPlan(S, t);
@@ -2045,6 +2046,7 @@
       const o = Object.assign({}, S.over[d.k]);
       if (amt === it.planned) delete o.amount; else o.amount = amt;
       if (!date || date === it.plannedDate) delete o.date; else o.date = date;
+      if (it.done) o.checked = true; // 지난 항목은 저장하면 실제 금액 확인한 걸로
       S.over[d.k] = o; save(); closeSheet(); render(); toast(mName(d.p) + '만 바꿨어요 · 흐름과 잔액에 반영됐어요');
     },
     schedSkip(d) { const o = Object.assign({}, S.over[d.k]); o.skip = !o.skip; S.over[d.k] = o; save(); closeSheet(); render(); toast(o.skip ? '이번 달은 건너뛰어요' : '다시 넣었어요'); },

@@ -430,6 +430,14 @@
     const bills = st.cards.map((c) => { let m = monthOf(today); if (cardDateReal(c, m) < today) m = addMonths(m, 1); const b = cardBill(st, c.id, m); return { card: c, m, date: cardDateReal(c, m), total: b.total, app: b.app }; })
       .filter((b) => daysBetween(today, b.date) <= 12);
     for (const b of bills) if (!b.app) out.push({ key: 'app:' + b.card.id + ':' + b.m, kind: 'app', due: bizBefore(addDays(b.date, -2)), card: b.card, m: b.m, payDate: b.date });
+    // 예상 금액(약)으로만 들어간 통장 출금·입금: 날짜가 지났는데 실제 금액도, 그 뒤 잔액도 안 적었으면 대조하기(온)
+    const P0 = periodOf(st, today);
+    for (const P of [addMonths(P0, -1), P0]) for (const it of schedule(st, P, today)) {
+      if (!it.approx || it.src === 'card' || it.skip || it.edited || !it.done || daysBetween(it.date, today) > 14) continue;
+      if (ov(st, it.key).checked) continue;
+      const a = findBy(st.accounts, it.acct); if (a && a.balanceDate && a.balanceDate >= it.date) continue; // 그 뒤에 잔액을 다시 적었으면 이미 맞춰진 것
+      out.push({ key: 'chk:' + it.key, kind: 'check', due: today, item: it, P });
+    }
     const done = st.todoDone || {};
     return out.filter((x) => !done[x.key]).sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : 0));
   }
