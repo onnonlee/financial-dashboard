@@ -4,7 +4,7 @@
   const C = window.Core;
   const KEY = 'money.v2';
   const OLDKEY = 'money.v1';
-  const VERSION = '4.44';
+  const VERSION = '4.45';
 
   // ---------- 저장 ----------
   const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -859,11 +859,11 @@
     h += '<section class="card">' + head('납입일 순 대출 일정', '월 ' + won(L.monthlySelf + L.monthlyFamily)) + (loans.map((x) => {
       const l = x.loan;
       return row({ act: 'editLoan', data: { id: l.id }, lead: bankChip(l.bank || refName({ type: 'account', id: l.accountId })), t: esc(l.name) + (l.familyPayer ? badge(l.familyPayer + ' 대납', 'blue') : '') + (l.active === false ? badge('끝남', 'gray') : ''),
-        cls: 'wrap' + (l.active === false ? ' off' : ''), s: esc(dayText({ day: l.payDay, approx: l.approx, dayText: l.dayText })) + ' · 잔액 ' + won(x.amount) + (l.rate ? ' · ' + l.rate + '%' : '') + (x.paid ? ' · 납입 ' + x.paid + '회 반영' : ''), end: '이자 약 ' + won(x.interest), amt: amtText({ approx: l.approx }, l.monthly || 0) });
-    }).join('') + L.interestFixed.slice().sort((a, b) => a.day - b.day).map((f) => row({ act: 'editFixed', data: { id: f.id }, lead: f.pay && f.pay.type === 'account' && acct(f.pay.id) ? acctChip(acct(f.pay.id)) : bankChip(refName(f.pay)), cls: 'wrap', t: esc(f.name), s: esc(dayText(f)) + ' · 이자' + (f.note ? ' · ' + esc(f.note) : ''), amt: amtText(f) })).join('') || '<p class="hint">대출이 없어요</p>') + '</section>';
+        cls: 'wrap' + (l.active === false ? ' off' : ''), s: esc(dayText({ day: l.payDay, approx: l.approx, dayText: l.dayText })) + ' · 잔액 ' + won(x.amount) + (l.rate ? ' · ' + l.rate + '%' : '') + (x.paid ? ' · 납입 ' + x.paid + '회 반영' : ''), end: '이자 약 ' + won(x.interest), amt: amtText({ approx: l.approx && !x.edited }, x.monthly) });
+    }).join('') + L.interestFixed.slice().sort((a, b) => a.day - b.day).map((f) => row({ act: 'editFixed', data: { id: f.id }, lead: f.pay && f.pay.type === 'account' && acct(f.pay.id) ? acctChip(acct(f.pay.id)) : bankChip(refName(f.pay)), cls: 'wrap', t: esc(f.name), s: esc(dayText(f)) + ' · 이자' + (f.edited && f.amount !== f.base ? ' · 이번 달 실제 (예상 ' + won(f.base) + ')' : f.note ? ' · ' + esc(f.note) : ''), amt: amtText(f) })).join('') || '<p class="hint">대출이 없어요</p>') + '</section>';
     // 은행별 월 납입
     const by = {};
-    L.loans.filter((x) => x.loan.active !== false).forEach((x) => { const k = (x.loan.bank || '기타') + (x.loan.familyPayer ? ' · ' + x.loan.familyPayer + ' 대납' : ''); by[k] = (by[k] || 0) + (x.loan.monthly || 0); });
+    L.loans.filter((x) => x.loan.active !== false).forEach((x) => { const k = (x.loan.bank || '기타') + (x.loan.familyPayer ? ' · ' + x.loan.familyPayer + ' 대납' : ''); by[k] = (by[k] || 0) + (x.monthly || 0); });
     L.interestFixed.forEach((f) => { const k = refName(f.pay); by[k] = (by[k] || 0) + f.amount; });
     if (Object.keys(by).length) h += '<section class="card">' + head('은행별 월 납입', '') + Object.entries(by).map(([k, v]) => row({ t: esc(k), amt: '약 ' + won(v) + '원' })).join('') + row({ t: '<b>본인 부담 합계</b>', amt: '<b>약 ' + won(L.monthlySelf) + '원</b>', s: '대출 납입 + 이자' }) + '</section>';
     if (L.overdrafts.length) h += '<section class="card">' + head('마이너스통장', won(L.odTotal) + '원') + L.overdrafts.map((o) => row({ act: 'editAccount', data: { id: o.account.id }, t: esc(o.account.name), s: '한도 ' + won(o.account.limit) + ' · 남은 한도 ' + wonS(o.left) + (o.account.rate ? ' · ' + o.account.rate + '%' : ''), extra: o.account.limit ? meter(o.used / o.account.limit) : '', amt: won(o.used), end: o.account.rate ? '이자 약 ' + won(o.used * o.account.rate / 1200) : '' })).join('') + '</section>';

@@ -197,9 +197,13 @@
     const loans = st.loans.map((l) => { const b = loanBalance(st, l, today); return { loan: l, ...b, interest: Math.round((b.amount * (l.rate || 0)) / 1200) }; });
     const live = loans.filter((x) => x.loan.active !== false);
     // 내 부담 = 내가 내는 대출 납입 + 이자로 적어 둔 고정비(분류 '대출')
-    const interestFixed = st.fixed.filter((f) => f.cat === '대출' && f.active !== false);
-    const self = sum(live.filter((x) => !x.loan.familyPayer), (x) => x.loan.monthly || 0) + sum(interestFixed, (f) => f.amount);
-    const family = sum(live.filter((x) => x.loan.familyPayer), (x) => x.loan.monthly || 0);
+    // 이번 기간 금액은 흐름과 같은 곳(over)에서 읽음: 실제 금액을 적으면 흐름·대출이 같이 바뀜(온)
+    const P0 = periodOf(st, today);
+    const cur = (key, base) => { const o = ov(st, key); return o.amount != null ? { amount: o.amount, edited: true } : { amount: base, edited: false }; };
+    for (const x of loans) { const c = cur('loan:' + x.loan.id + ':' + P0, x.loan.monthly || 0); x.monthly = c.amount; x.edited = c.edited; }
+    const interestFixed = st.fixed.filter((f) => f.cat === '대출' && f.active !== false).map((f) => { const c = cur('fixed:' + f.id + ':' + P0, fixedAmount(f, P0)); return Object.assign({}, f, { base: f.amount, amount: c.amount, edited: c.edited, approx: f.approx && !c.edited }); });
+    const self = sum(live.filter((x) => !x.loan.familyPayer), (x) => x.monthly || 0) + sum(interestFixed, (f) => f.amount);
+    const family = sum(live.filter((x) => x.loan.familyPayer), (x) => x.monthly || 0);
     const odTotal = sum(od, (o) => o.used), loanTotal = sum(live, (x) => x.amount);
     const order = live.filter((x) => x.loan.rate && x.amount > 0).map((x) => ({ name: (x.loan.bank ? x.loan.bank + ' ' : '') + x.loan.name, rate: x.loan.rate, amount: x.amount }))
       .concat(od.filter((o) => o.used > 0 && o.account.rate).map((o) => ({ name: o.account.name + ' 마이너스통장', rate: o.account.rate, amount: o.used })))
