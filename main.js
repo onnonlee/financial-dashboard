@@ -443,7 +443,7 @@
       return (fx ? sub(x, '고정비', fx, '') + fxs : '') + (inst ? sub(x, '할부', inst, '') : '') + sub(x, '사용', used, ''); };
     // 합계 제외 통장 잔액으로 내는 것: 그 항목 바로 밑에 어느 통장 돈인지 적고, 칸 합계에서는 뺌(온)
     const covRow = (x) => { if (start == null || !counted([x]).length) return ''; const u = C.extCovered(S, [x], t); if (!u) return '';
-      return '<div class="mf-tr sub mf-cov"><span class="d"></span><span class="n">' + (u < x.amount ? won(u) + '원은 ' : '') + '통장에 있는 돈으로 내서 합계에서 빼요</span></div>'; };
+      return '<div class="mf-tr sub mf-cov"><span class="d"></span><span class="n">' + (u < x.amount ? won(u) + '원은 ' : '') + esc(((acct(x.acct) || {}).bank || (acct(x.acct) || {}).name || '그').replace(/^([가-힣A-Za-z]+?)(은행|뱅크)?$/, (m, a, b) => a + (b || '은행')) + ' 계좌에서 출금') + '</span></div>'; };
     const list = (xs) => xs.map((x) => r(x) + cardRows(x) + covRow(x)).join('');
     const cnt = (xs) => (counted(xs).length || xs.length) + '건';
     const grp = (k, lab) => { const xs = by(k); if (!xs.length) return '';
