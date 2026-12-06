@@ -548,7 +548,7 @@
       h += '<button class="opick' + vCls(pk) + '" data-act="outlookDetail" data-m="' + prevM + '"><span class="opick-top"><span class="opick-m">' + mName(prevM) + '</span><span class="verdict' + vCls(pk) + '">' + VLAB[pk] + '</span><span class="opick-more">흐름 보기' + I.right + '</span></span>' +
         '<span class="opick-lab">' + mName(prevM) + ' 카드값까지 내고 남는 돈</span><b class="opick-v">' + (pv < 0 ? '−' : '') + won(Math.abs(pv)) + '<em>원</em></b>' +
         '<span class="opick-s">비상금 ' + (pv < 0 ? '0' : shortWon(pB)) + '원 기준</span></button>'; }
-    h += '<p class="hint">' + (Bs.some((b) => b) ? '막대 위 숫자는 비상금 빼고 카드로 쓸 수 있는 돈이에요. 아래 회색이 그 달 비상금이라, 회색만 있으면 부족, 0 밑으로 내려가면 위험이에요. 달 이름 아래 숫자가 그 달 비상금이고, 누르면 바꿀 수 있어요. ' : '') + '막대를 누르면 그 달이 아래에 나와요.</p></section>';
+    h += '<p class="hint">' + (Bs.some((b) => b) ? '막대 위는 카드로 쓸 수 있는 돈, 달 아래는 비상금이에요(눌러서 바꿔요). ' : '') + '막대를 누르면 그 달이 아래에 나와요.</p></section>';
     if (r || isPrev) { const fM = isPrev ? prevM : r.month; const fP = payP(fM); const fb = flowBlock(fP, today()); h += '<section class="card mflow" id="olflow">' + '<div class="sec-head"><h2>통장 흐름<small class="mf-range">' + md(fb.f.start) + '~' + md(fb.f.end) + '</small></h2></div>' + '<p class="hint mf-why">' + mName(fM) + '에 쓴 카드값이 나가는 기간이에요. 지금 통장으로 다 낼 수 있는지 봐요.</p>' + fb.h + '</section>'; }
     // 한 번씩 받는 돈
     const ex = (S.extras || []).slice().sort((a, b) => (a.date < b.date ? -1 : 1));
