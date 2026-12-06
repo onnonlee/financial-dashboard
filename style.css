@@ -1142,3 +1142,5 @@ body.pad-open .sheet.pop { top: auto; bottom: calc(var(--padh) + 12px); transfor
 .big-num .pendf { font-style: normal; font-size: 14px; font-weight: 400; letter-spacing: 0; color: var(--text3); }
 .seg-lg .lim { margin-left: auto; color: var(--text3); }
 .seg-lg .lim.over { color: var(--warn); font-weight: 600; }
+
+.mflow .mf-tr.mf-cov .n { grid-column: 2 / -1; white-space: normal; color: var(--text3); }

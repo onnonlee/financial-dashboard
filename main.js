@@ -441,14 +441,17 @@
       const fx = sum(b.items.filter((i) => i.src === 'fixed'), (i) => i.amount), inst = sum(b.items.filter((i) => i.inst), (i) => i.amount), used = Math.max(0, b.total - fx - inst);
       const fxs = b.items.filter((i) => i.src === 'fixed').map((i) => '<div class="mf-tr sub it' + (isPast(x) ? ' off' : '') + '"><span class="d"></span><span class="n">' + esc(i.name) + '</span><b class="amt">' + won(i.amount) + '</b></div>').join('');
       return (fx ? sub(x, '고정비', fx, '') + fxs : '') + (inst ? sub(x, '할부', inst, '') : '') + sub(x, '사용', used, ''); };
-    const list = (xs) => xs.map((x) => r(x) + cardRows(x)).join('');
+    // 합계 제외 통장 잔액으로 내는 것: 그 항목 바로 밑에 어느 통장 돈인지 적고, 칸 합계에서는 뺌(온)
+    const covRow = (x) => { if (start == null || !counted([x]).length) return ''; const u = C.extCovered(S, [x], t); if (!u) return '';
+      return '<div class="mf-tr sub mf-cov"><span class="d"></span><span class="n">' + (u < x.amount ? won(u) + '원은 ' : '') + '통장에 있는 돈으로 내서 합계에서 빼요</span></div>'; };
+    const list = (xs) => xs.map((x) => r(x) + cardRows(x) + covRow(x)).join('');
     const cnt = (xs) => (counted(xs).length || xs.length) + '건';
     const grp = (k, lab) => { const xs = by(k); if (!xs.length) return '';
       return '<details class="mf-fold"><summary>' + row({ t: lab, s: cnt(xs, '나감'), amt: MN + won(tot(xs)) }) + '</summary>' + list(xs) + '<div class="kv tot"><div><span>' + lab + ' 합계</span><b>' + won(tot(xs)) + '원</b></div></div></details>'; };
     // 한 줄짜리 칸: 누르면 날짜별 목록이 펼쳐짐
     // 칸에는 계산에 들어가는 것만 (합계 제외 통장 수입·지역화폐는 뺌) → 칸 합계 = 계산에 쓰는 값
     const box = (cls, lab, xs0, verb, sign) => { const xs = start == null ? xs0 : xs0.filter((x) => cIn(x)); if (!xs.length) return ''; const n = counted(xs).length; const cov = start == null ? 0 : C.extCovered(S, counted(xs), t); const T = tot(xs) - cov;
-      return '<details class="mf-sec ' + cls + ' mf-infold"><summary class="mf-cap"><span>' + lab + '<small>' + xs.length + '건' + (xs.length && !n ? ' · 다 ' + verb : '') + '</small></span><span class="mf-capr"><b>' + sign + won(T) + '</b><em class="mf-chev"></em></span></summary>' + list(xs) + (cov ? '<div class="mf-tr sub"><span class="d"></span><span class="n">그 통장에 있는 돈으로 냄</span><b class="amt">+' + won(cov) + '</b></div>' : '') + '<div class="kv tot"><div><span>' + lab + ' 합계</span><b>' + won(T) + '원</b></div></div></details>'; };
+      return '<details class="mf-sec ' + cls + ' mf-infold"><summary class="mf-cap"><span>' + lab + '<small>' + xs.length + '건' + (xs.length && !n ? ' · 다 ' + verb : '') + '</small></span><span class="mf-capr"><b>' + sign + won(T) + '</b><em class="mf-chev"></em></span></summary>' + list(xs) + '<div class="kv tot"><div><span>' + lab + ' 합계</span><b>' + won(T) + '원</b></div></div></details>'; };
     const ins = by('in'), cards = by('card'), fixed = by('loan').concat(by('fix'));
     let h = '';
     if (start != null) { const od = S.accounts.some((a) => inc.has(a.id) && a.type === 'overdraft');
