@@ -1152,7 +1152,9 @@ body.pad-open .sheet.pop { top: auto; bottom: calc(var(--padh) + 12px); transfor
 .card:has(.acct-id) .kv.cbill > div { font-size: 13.5px; }
 .kv.cbill + .refl-more, .kv.cbill ~ .refl-more:first-of-type { margin-top: 14px; }
 
-/* 예상 막대 아래 비상금: 고칠 수 있는 칸으로 보이게(온) */
-.ocol .ocol-buf { display: inline-flex; align-items: center; gap: 2px; margin-top: 3px; padding: 1px 5px; border-radius: 6px; background: var(--soft); text-decoration: none; }
-.ocol .ocol-buf .buf-pen { width: 9px; height: 9px; }
+/* 고른 달 카드의 비상금: 고칠 수 있는 칸(온) */
+.ocol .ocol-buf { text-decoration: none; }
+.opick .obuf { display: inline-flex; align-items: center; gap: 3px; padding: 1px 7px; border-radius: 7px; background: var(--card); border: 1px solid var(--line); color: var(--blue); font-weight: 600; }
+.opick .obuf .buf-pen { width: 11px; height: 11px; }
 .kv.cbill span { white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.opick .obuf-g { white-space: nowrap; }
