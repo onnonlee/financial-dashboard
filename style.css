@@ -1152,9 +1152,7 @@ body.pad-open .sheet.pop { top: auto; bottom: calc(var(--padh) + 12px); transfor
 .card:has(.acct-id) .kv.cbill > div { font-size: 13.5px; }
 .kv.cbill + .refl-more, .kv.cbill ~ .refl-more:first-of-type { margin-top: 14px; }
 
-/* 고른 달 카드의 비상금: 고칠 수 있는 칸(온) */
+/* 예상 차트: 고른 달 비상금만 연필(온) */
 .ocol .ocol-buf { text-decoration: none; }
-.opick .obuf { display: inline-flex; align-items: center; gap: 3px; padding: 1px 7px; border-radius: 7px; background: var(--card); border: 1px solid var(--line); color: var(--blue); font-weight: 600; }
-.opick .obuf .buf-pen { width: 11px; height: 11px; }
-.kv.cbill span { white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.opick .obuf-g { white-space: nowrap; }
+.ocol .ocol-buf.edit { display: flex; align-items: center; justify-content: center; gap: 2px; }
+.ocol .ocol-buf .buf-pen { width: 10px; height: 10px; }
