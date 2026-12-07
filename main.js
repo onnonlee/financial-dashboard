@@ -1310,17 +1310,15 @@
   function reflList(b) {
     if (!b.items.length) return '<p class="hint">이 결제월 고정비·할부·가계부 사용이 없어요</p>';
     const one = (it) => '<button class="row" data-act="' + (it.approx ? 'reflEdit' : 'toggleRefl') + '" data-k="' + esc(it.key) + '" data-id="' + b.cardId + '" data-m="' + b.payMonth + '"><span class="grow"><span class="t">' + esc(it.name) + '</span><span class="s">' + (it.date ? md(it.date) + ' · ' : '') + (it.src === 'record' ? '가계부' : it.inst ? '할부' : '고정비') + '</span></span><span class="amt' + (it.included ? ' muted' : '') + '">' + (it.included ? '' : '+') + (it.approx && !(S.over[it.key] || {}).amount ? '약 ' : '') + won(it.amount) + '</span><span class="rtg' + (it.included ? ' on' : '') + '"><em>' + (it.src === 'record' ? (it.included ? '매입' : '미매입') : (it.included ? '청구' : '미청구')) + '</em></span></button>';
-    // 순서(온): 이번 달 사용 → 할부 → 고정비·구독 미청구/청구. 사용·할부는 접어 둠
+    // 순서(온): 이번 달 사용 → 할부 → 고정비·구독. 사용·할부는 접어 둠
     const fx = b.items.filter((x) => x.src === 'fixed'), ins = b.items.filter((x) => x.src === 'inst'), use = b.items.filter((x) => x.src !== 'fixed' && x.src !== 'inst');
-    const fxP = fx.filter((x) => !x.included), fxI = fx.filter((x) => x.included);
-    // 세 묶음 모두 같은 모양: 제목 줄(건수·금액) + 펼치면 목록. 고정비·구독만 처음부터 펼쳐 두고 미청구/청구로 나눔
+    // 세 묶음 모두 같은 모양: 제목 줄(건수·금액) + 펼치면 목록. 고정비·구독만 처음부터 펼쳐 둠. 청구/미청구로 나누지 않고 날짜순, 누르면 그 자리에서 바뀜(온)
     // 용어(온): 고정비·구독·할부는 미청구, 가계부에 쓴 것은 미매입
     const fold = (title, xs, inner, open) => { if (!xs.length) return ''; const p = xs.filter((x) => !x.included);
       return '<details class="refl-more"' + (open ? ' open' : '') + '><summary>' + title + ' ' + xs.length + '건 · ' + won(sum(xs, (x) => x.amount)) + '원' + (p.length ? (xs[0].src === 'record' ? ' · 미매입 ' : ' · 미청구 ') + p.length + '건' : '') + '</summary>' + (inner || '<div class="sub-list">' + xs.map(one).join('') + '</div>') + '</details>'; };
-    const part = (lab, xs) => xs.length ? '<p class="refl-lab">' + lab + '</p><div class="sub-list">' + xs.map(one).join('') + '</div>' : '';
     const grp = (title, sub, xs, empty) => '<div class="refl-head"><b>' + title + '</b><span>' + sub + '</span></div>' + (xs.length ? '<div class="sub-list">' + xs.map(one).join('') + '</div>' : (empty ? '<p class="hint">' + empty + '</p>' : ''));
-    return fold('이번 달 사용', use) + fold('할부', ins) + fold('고정비·구독', fx, part('미청구 · 아직 카드앱에 없어서 더해요', fxP) + part('청구 · 카드앱 금액에 들어 있어요', fxI), true) +
-      '<p class="hint">날짜를 보고 앱이 알아서 나눠요. 틀린 것만 눌러서 바꾸면 돼요.</p>';
+    return fold('이번 달 사용', use) + fold('할부', ins) + fold('고정비·구독', fx, '', true) +
+      '<p class="hint">청구·미청구는 날짜를 보고 앱이 알아서 정해요. 틀린 것만 눌러서 바꾸면 돼요.</p>';
   }
   // 도시가스·관리비처럼 매달 바뀌는 항목: 이번 달 금액을 고치면서 체크
   function reflEdit(k, id, m) {
