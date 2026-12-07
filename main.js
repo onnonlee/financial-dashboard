@@ -4,7 +4,7 @@
   const C = window.Core;
   const KEY = 'money.v2';
   const OLDKEY = 'money.v1';
-  const VERSION = '4.53';
+  const VERSION = '4.54';
 
   // ---------- 저장 ----------
   const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -185,6 +185,20 @@
   const TABS = NAV.concat(SUB.map((k) => [k]), [['more']]);
   const navOf = (t) => (SUB.includes(t) || t === 'more') ? '' : t;
   let lastTab = '';
+  let SOFT = false;
+  function morph(a, b) {
+    const an = a.childNodes, bn = b.childNodes;
+    if (an.length !== bn.length) { a.replaceChildren(...[...bn]); return; }
+    for (let i = 0; i < bn.length; i++) {
+      const x = an[i], y = bn[i];
+      if (x.nodeType !== y.nodeType || x.nodeName !== y.nodeName) { a.replaceChild(y.cloneNode(true), x); continue; }
+      if (x.nodeType !== 1) { if (x.nodeValue !== y.nodeValue) x.nodeValue = y.nodeValue; continue; }
+      if (x.outerHTML === y.outerHTML) continue;
+      for (const at of [...x.attributes]) if (!y.hasAttribute(at.name) && at.name !== 'open') x.removeAttribute(at.name);
+      for (const at of [...y.attributes]) if (at.name !== 'open' && x.getAttribute(at.name) !== at.value) x.setAttribute(at.name, at.value);
+      morph(x, y);
+    }
+  }
   function render() {
     const app = document.getElementById('app');
     for (const f of S.fixed) if (f.base) f.amount = C.fixedAmount(f, curP());
@@ -201,9 +215,13 @@
     const link = ([k, l, ic]) => '<a href="#/' + k + '"' + (nv === k ? ' class="on" aria-current="page"' : '') + '>' + I[ic] + '<span>' + l + '</span></a>';
     // 같은 화면을 다시 그릴 때(청구로/미청구로 등) 펼친 칸과 스크롤 위치를 그대로 둠
     const sameTab = lastTab === view.tab + '|' + location.hash; const keep = sameTab ? [...app.querySelectorAll('details')].map((d) => d.open) : null; const sy = window.scrollY; lastTab = view.tab + '|' + location.hash;
-    app.innerHTML = mast + '<main class="screen' + (mast ? '' : ' top') + '">' + pageHead(st) + fn() + '</main>' +
+    const html = mast + '<main class="screen' + (mast ? '' : ' top') + '">' + pageHead(st) + fn() + '</main>' +
       '<nav class="bnav" aria-label="메뉴"><div class="bnav-in">' + NAV.slice(0, 2).map(link).join('') +
       '<button class="bnav-add" data-act="addRecord" aria-label="가계부 기록">' + I.plus + '</button>' + NAV.slice(2).map(link).join('') + '</div></nav>';
+    // 같은 화면에서 표시만 바뀔 때(매입/미매입 등)는 바뀐 글자·칸만 고쳐서 깜빡이지 않게
+    if (SOFT && sameTab) { SOFT = false; const tmp = document.createElement('div'); tmp.innerHTML = html; morph(app, tmp); return; }
+    SOFT = false;
+    app.innerHTML = html;
     if (keep) { const ds = app.querySelectorAll('details'); if (ds.length === keep.length) ds.forEach((d, n) => { d.open = keep[n]; }); window.scrollTo(0, sy); }
     if (view.tab === 'input') inputPreview();
   }
@@ -216,6 +234,7 @@
     (o.lead != null ? '<span class="lead">' + o.lead + '</span>' : '') +
     '<span class="grow"><span class="t">' + o.t + '</span>' + (o.s ? '<span class="s">' + o.s + '</span>' : '') + (o.extra || '') + '</span>' +
     '<span class="end"><span class="amt' + (o.amtCls ? ' ' + o.amtCls : '') + '">' + o.amt + '</span>' + (o.end ? '<span class="s">' + o.end + '</span>' : '') + '</span>' + (o.act ? '<span class="chev">' + I.right + '</span>' : '') + '</' + (o.act ? 'button' : 'div') + '>';
+  const cleanMemo = (t) => String(t || '').replace(/\s*\([^()]*매입\)/g, '').trim();
   const badge = (t, c) => ' <span class="badge' + (c ? ' ' + c : '') + '">' + esc(t) + '</span>';
   const meter = (r) => '<span class="meter"><i style="width:' + Math.min(100, Math.max(0, r * 100)) + '%"' + (r > 0.9 ? ' class="hot"' : '') + '></i></span>';
 
@@ -669,7 +688,14 @@
   function recRow(r) {
     const plus = r.type === 'income' || (r.type === 'settle' && r.to);
     const isT = r.type === 'transfer';
-    return row({ act: 'editRecord', data: { id: r.id }, t: esc(isT ? refName(r.from) + ' → ' + refName(r.to) : r.memo || r.cat || '기록'), s: md(r.date) + (r.cat && r.memo ? ' · ' + esc(r.cat) : '') + ' · ' + esc(isT ? '이체' : refName(r.from || r.to) || (r.type === 'expense' ? '현금' : '')), amt: isT ? won(r.amount) : (plus ? '+' : '') + won(r.amount), amtCls: plus ? 'in' : isT ? 'muted' : '' });
+    // 카드로 쓴 것: 이름 옆 뱃지로 매입/미매입(지금 카드값 기준). 메모에 적힌 '(…미매입)' 글자는 보여줄 때 뺌(온)
+    let mb = '';
+    if (r.type === 'expense' && r.from && r.from.type === 'card' && r.payMonth) {
+      const it = C.cardBill(S, r.from.id, r.payMonth).items.find((x) => x.src === 'record' && x.id === r.id);
+      if (it) mb = it.included ? badge('매입', 'gray') : badge('미매입', 'warn');
+    }
+    const memo = cleanMemo(r.memo);
+    return row({ act: 'editRecord', data: { id: r.id }, t: esc(isT ? refName(r.from) + ' → ' + refName(r.to) : memo || r.cat || '기록') + mb, s: md(r.date) + (r.cat && r.memo ? ' · ' + esc(r.cat) : '') + ' · ' + esc(isT ? '이체' : refName(r.from || r.to) || (r.type === 'expense' ? '현금' : '')), amt: isT ? won(r.amount) : (plus ? '+' : '') + won(r.amount), amtCls: plus ? 'in' : isT ? 'muted' : '' });
   }
   function schedRow(x, P) {
     const st = x.skip ? badge('건너뜀', 'gray') : x.edited ? badge('이번 달만', 'blue') : '';
@@ -1311,7 +1337,7 @@
   document.addEventListener('toggle', (ev) => { const d = ev.target; if (d.dataset && d.dataset.fk) REFL_OPEN[d.dataset.fk] = d.open; }, true);
   function reflList(b) {
     if (!b.items.length) return '<p class="hint">이 결제월 고정비·할부·가계부 사용이 없어요</p>';
-    const one = (it) => '<button class="row" data-act="' + (it.approx ? 'reflEdit' : 'toggleRefl') + '" data-k="' + esc(it.key) + '" data-id="' + b.cardId + '" data-m="' + b.payMonth + '"><span class="grow"><span class="t">' + esc(it.name) + '</span><span class="s">' + (it.date ? md(it.date) + ' · ' : '') + (it.src === 'record' ? '가계부' : it.inst ? '할부' : '고정비') + '</span></span><span class="amt' + (it.included ? ' muted' : '') + '">' + (it.approx && !(S.over[it.key] || {}).amount ? '약 ' : '') + won(it.amount) + '</span><span class="rtg' + (it.included ? ' on' : '') + '" data-act="toggleRefl" data-k="' + esc(it.key) + '" data-id="' + b.cardId + '" data-m="' + b.payMonth + '"><em>' + (it.src === 'record' ? (it.included ? '매입' : '미매입') : (it.included ? '청구' : '미청구')) + '</em></span></button>';
+    const one = (it) => '<button class="row" ' + (it.src === 'record' ? 'data-act="editRecord" data-id="' + esc(it.id) + '"' : 'data-act="reflEdit" data-k="' + esc(it.key) + '" data-id="' + b.cardId + '" data-m="' + b.payMonth + '"') + '><span class="grow"><span class="t">' + esc(cleanMemo(it.name)) + '</span><span class="s">' + (it.date ? md(it.date) + ' · ' : '') + (it.src === 'record' ? '가계부' : it.inst ? '할부' : '고정비') + '</span></span><span class="amt' + (it.included ? ' muted' : '') + '">' + (it.approx && !(S.over[it.key] || {}).amount ? '약 ' : '') + won(it.amount) + '</span><span class="rtg' + (it.included ? ' on' : '') + '" data-act="toggleRefl" data-k="' + esc(it.key) + '" data-id="' + b.cardId + '" data-m="' + b.payMonth + '"><em>' + (it.src === 'record' ? (it.included ? '매입' : '미매입') : (it.included ? '청구' : '미청구')) + '</em></span></button>';
     // 순서(온): 이번 달 사용 → 할부 → 고정비·구독. 사용·할부는 접어 둠
     const fx = b.items.filter((x) => x.src === 'fixed'), ins = b.items.filter((x) => x.src === 'inst'), use = b.items.filter((x) => x.src !== 'fixed' && x.src !== 'inst');
     // 세 묶음 모두 같은 모양: 제목 줄(건수·금액) + 펼치면 목록. 고정비·구독만 처음부터 펼쳐 둠. 청구/미청구로 나누지 않고 날짜순, 누르면 그 자리에서 바뀜(온)
@@ -1328,8 +1354,7 @@
     const it = C.cardBill(S, id, m).items.find((x) => x.key === k); if (!it) return;
     openSheet({
       title: it.name + ' ' + mName(m) + ' 결제', focus: '[name=amt]',
-      body: () => field({ name: 'amt', label: '이번 달 금액', type: 'money', value: it.amount, sub: '고지서나 카드앱에 찍힌 금액을 적어 주세요' }) +
-        field({ name: 'on', label: '카드앱에 보여요', type: 'switch', value: true, hint: '켜 두면 카드앱 금액에 들어 있다고 보고 따로 더하지 않아요' }),
+      body: () => field({ name: 'amt', label: '이번 달 금액', type: 'money', value: it.amount, sub: '고지서나 카드앱에 찍힌 금액을 적어 주세요' }),
       foot: () => '<button class="btn" data-act="reflEditSave" data-k="' + esc(k) + '" data-id="' + id + '" data-m="' + m + '">저장</button>',
     });
   }
@@ -1339,7 +1364,7 @@
     const ap = (card(id) || {}).app && card(id).app[m]; if (!ap) return toast('카드앱 금액을 먼저 적어 주세요');
     ap.amount = Math.max(0, (ap.amount || 0) + (it.included ? -it.amount : it.amount));
     if (it.src === 'record') { const r = S.records.find((y) => y.id === it.id); r.reflected = !it.included; } else S.over[k] = Object.assign({}, S.over[k], { reflected: !it.included });
-    save(); render(); if (sheet) paintSheet();
+    save(); SOFT = true; render(); if (sheet) paintSheet();
   }
 
   // ===== 시트: 기본 정보 =====
@@ -2112,7 +2137,7 @@
     reflEdit: (d) => reflEdit(d.k, d.id, d.m),
     reflEditSave: (d) => {
       const el = document.getElementById('sheet'); const v = Math.abs(parseAmt(el.querySelector('[name=amt]').value));
-      S.over[d.k] = Object.assign({}, S.over[d.k], { amount: v, reflected: el.querySelector('[name=on]').checked });
+      S.over[d.k] = Object.assign({}, S.over[d.k], { amount: v });
       save(); closeSheet(); render(); toast('이번 달 금액을 ' + won(v) + '원으로 바꿨어요');
     },
     balance: (d) => balanceSheet(d.id),
