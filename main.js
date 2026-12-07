@@ -971,11 +971,13 @@
     const trend = C.installmentTrend(S, C.addMonths(P, -1), 30);
     if (trend.length) {
       const mx = trend.reduce((a, r) => (r.total > a.total ? r : a), trend[0]);
+      // 표에서 칠하는 줄 = 위에서 고른 카드 결제월(온). 최대 청구월은 위 요약에만
+      const selM = st.nextCards.length ? st.nextCards[0].payMonth : P;
       const cardsIn = S.cards.filter((c) => trend.some((r) => r.byCard[c.id]));
       h += '<section class="hero plain"><span class="hero-label">할부 남은 청구</span><span class="hero-num">' + won(trend.reduce((a, r) => a + r.total, 0)) + '원</span><div class="mini"><div><span>최대 청구월</span><b>' + ymName(mx.month) + '</b></div><div><span>최대 월 할부액</span><b>' + won(mx.total) + '</b></div><div><span>할부 종료 예상</span><b>' + ymName(trend[trend.length - 1].month) + '</b></div></div></section>';
       const cols = ' style="grid-template-columns:1.25fr repeat(' + (cardsIn.length + 1) + ',minmax(0,1fr))"';
       h += '<section class="card"><div class="sec-head"><h2>월별 할부 청구 추이</h2></div><div class="table"><div class="tr th"' + cols + '><span>청구월</span>' + cardsIn.map((c) => '<span>' + esc(c.name) + '</span>').join('') + '<span>합계</span></div>' +
-        trend.map((r) => '<div class="tr' + (r === mx ? ' hot' : '') + '"' + cols + '><span>' + ymName(r.month) + '</span>' + cardsIn.map((c) => '<span>' + won(r.byCard[c.id] || 0) + '</span>').join('') + '<b>' + won(r.total) + '</b></div>').join('') + '</div></section>';
+        trend.map((r) => '<div class="tr' + (r.month === selM ? ' sel' : '') + '"' + cols + '><span>' + ymName(r.month) + '</span>' + cardsIn.map((c) => '<span>' + won(r.byCard[c.id] || 0) + '</span>').join('') + '<b>' + won(r.total) + '</b></div>').join('') + '</div></section>';
     }
     h += '<section class="card">' + head('할부 목록', S.installments.length + '건') + (S.installments.map((i) => {
       const end = C.addMonths(i.startMonth, i.months - 1);

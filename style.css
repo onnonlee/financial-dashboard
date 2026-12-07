@@ -135,6 +135,9 @@ button.row:active { opacity: .55; }
 .tr > *:not(:first-child) { text-align: right; }
 .tr.th { color: var(--text3); font-size: 13px; }
 .tr.hot b { color: var(--warn); }
+/* 할부 추이: 위에서 고른 달 줄을 연하게 칠함(온) */
+.table .tr.sel { background: var(--blue-bg); border-radius: 8px; border-color: transparent; margin-inline: -8px; padding-inline: 8px; }
+.table .tr.sel > span:first-child, .table .tr.sel b { color: var(--blue); font-weight: 600; }
 .tr:last-child { border-bottom: 0; }
 
 /* 입력 탭 */
