@@ -935,7 +935,7 @@
       const c = b.card;
       h += '<section class="card"><div class="acct-head"><div class="acct-id">' + bankChip(c.name) + '<div><h2>' + esc(c.name) + '</h2><span class="s">' + md(b.payDate) + ' ' + esc((acct(c.accountId) || {}).name || '') + ' 출금</span></div></div><button class="icon-btn" data-act="editCard" data-id="' + c.id + '" aria-label="카드 정보">' + I.gear + '</button></div>' +
         '<div class="big-num">' + won(b.total - miOf(b)) + '원' + (miOf(b) ? '<em class="pendf">예상 ' + won(b.total) + '원</em>' : '') + '<span>' + mName(b.payMonth) + ' 결제' + (b.payDate < today() || miOf(b) ? '' : ' 예상') + '</span></div>' +
-        '<div class="kv kv1 cbill"><div><span>청구 <b>' + (b.app ? won(b.app.amount) : '–') + '</b> · 미청구 <b>+' + won(b.pendingTotal) + '</b></span><small>' + (b.app ? ago(b.app.at) : '카드앱 확인 전') + '</small></div></div>' +
+        '<div class="kv kv1 cbill"><div><span>청구 <b>' + (b.app ? won(b.app.amount) : '–') + '</b> · 미청구 <b>+' + won(b.pendingTotal - miOf(b)) + '</b>' + (miOf(b) ? ' · 미매입 <b>+' + won(miOf(b)) + '</b>' : '') + '</span><small>' + (b.app ? ago(b.app.at) : '카드앱 확인 전') + '</small></div></div>' +
         reflList(b) +
         '<button class="btn soft" data-act="cardApp" data-id="' + c.id + '" data-m="' + b.payMonth + '">카드앱 금액 입력</button></section>';
     }
@@ -1309,13 +1309,14 @@
   // 이번 결제에 들어갈 것: 카드앱에 보이면 켜고, 안 보이면 꺼서 예상 카드값에 더해요. 다시 누르면 되돌아가요
   function reflList(b) {
     if (!b.items.length) return '<p class="hint">이 결제월 고정비·할부·가계부 사용이 없어요</p>';
-    const one = (it) => '<button class="row" data-act="' + (it.approx ? 'reflEdit' : 'toggleRefl') + '" data-k="' + esc(it.key) + '" data-id="' + b.cardId + '" data-m="' + b.payMonth + '"><span class="grow"><span class="t">' + esc(it.name) + '</span><span class="s">' + (it.date ? md(it.date) + ' · ' : '') + (it.src === 'record' ? '가계부' : it.inst ? '할부' : '고정비') + '</span></span><span class="amt' + (it.included ? ' muted' : '') + '">' + (it.included ? '' : '+') + (it.approx && !(S.over[it.key] || {}).amount ? '약 ' : '') + won(it.amount) + '</span><span class="mv-chip">' + (it.included ? '미청구로' : '청구로') + '</span></button>';
+    const one = (it) => '<button class="row" data-act="' + (it.approx ? 'reflEdit' : 'toggleRefl') + '" data-k="' + esc(it.key) + '" data-id="' + b.cardId + '" data-m="' + b.payMonth + '"><span class="grow"><span class="t">' + esc(it.name) + '</span><span class="s">' + (it.date ? md(it.date) + ' · ' : '') + (it.src === 'record' ? '가계부' : it.inst ? '할부' : '고정비') + '</span></span><span class="amt' + (it.included ? ' muted' : '') + '">' + (it.included ? '' : '+') + (it.approx && !(S.over[it.key] || {}).amount ? '약 ' : '') + won(it.amount) + '</span><span class="mv-chip">' + (it.src === 'record' ? (it.included ? '미매입으로' : '매입으로') : (it.included ? '미청구로' : '청구로')) + '</span></button>';
     // 순서(온): 이번 달 사용 → 할부 → 고정비·구독 미청구/청구. 사용·할부는 접어 둠
     const fx = b.items.filter((x) => x.src === 'fixed'), ins = b.items.filter((x) => x.src === 'inst'), use = b.items.filter((x) => x.src !== 'fixed' && x.src !== 'inst');
     const fxP = fx.filter((x) => !x.included), fxI = fx.filter((x) => x.included);
     // 세 묶음 모두 같은 모양: 제목 줄(건수·금액) + 펼치면 목록. 고정비·구독만 처음부터 펼쳐 두고 미청구/청구로 나눔
+    // 용어(온): 고정비·구독·할부는 미청구, 가계부에 쓴 것은 미매입
     const fold = (title, xs, inner, open) => { if (!xs.length) return ''; const p = xs.filter((x) => !x.included);
-      return '<details class="refl-more"' + (open ? ' open' : '') + '><summary>' + title + ' ' + xs.length + '건 · ' + won(sum(xs, (x) => x.amount)) + '원' + (p.length ? ' · 미청구 ' + p.length + '건' : '') + '</summary>' + (inner || '<div class="sub-list">' + xs.map(one).join('') + '</div>') + '</details>'; };
+      return '<details class="refl-more"' + (open ? ' open' : '') + '><summary>' + title + ' ' + xs.length + '건 · ' + won(sum(xs, (x) => x.amount)) + '원' + (p.length ? (xs[0].src === 'record' ? ' · 미매입 ' : ' · 미청구 ') + p.length + '건' : '') + '</summary>' + (inner || '<div class="sub-list">' + xs.map(one).join('') + '</div>') + '</details>'; };
     const part = (lab, xs) => xs.length ? '<p class="refl-lab">' + lab + '</p><div class="sub-list">' + xs.map(one).join('') + '</div>' : '';
     const grp = (title, sub, xs, empty) => '<div class="refl-head"><b>' + title + '</b><span>' + sub + '</span></div>' + (xs.length ? '<div class="sub-list">' + xs.map(one).join('') + '</div>' : (empty ? '<p class="hint">' + empty + '</p>' : ''));
     return fold('이번 달 사용', use) + fold('할부', ins) + fold('고정비·구독', fx, part('미청구 · 아직 카드앱에 없어서 더해요', fxP) + part('청구 · 카드앱 금액에 들어 있어요', fxI), true) +

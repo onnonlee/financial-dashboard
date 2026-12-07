@@ -1157,3 +1157,6 @@ body.pad-open .sheet.pop { top: auto; bottom: calc(var(--padh) + 12px); transfor
 .ocol .ocol-buf.edit { display: flex; align-items: center; justify-content: center; gap: 2px; }
 .ocol .ocol-buf .buf-pen { width: 10px; height: 10px; }
 .opick .opick-note { display: block; align-self: stretch; width: 100%; box-sizing: border-box; }
+.kv.cbill > div { flex-wrap: wrap; row-gap: 2px; }
+.kv.cbill span { white-space: nowrap; }
+.kv.cbill small { margin-left: auto; }
