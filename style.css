@@ -312,9 +312,9 @@ a.tint:active { transform: scale(.99); }
 .acct-head h2 .bank { margin-right: 4px; }
 
 /* v2.2 아래 메뉴 4개 + 가운데 기록 버튼, 나머지는 '전체' */
-.screen { padding-bottom: calc(108px + env(safe-area-inset-bottom)); }
+.screen { padding-bottom: calc(124px + env(safe-area-inset-bottom)); }
 .screen.top { padding-top: calc(12px + env(safe-area-inset-top)); }
-.bnav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 15; background: color-mix(in srgb, var(--card) 88%, transparent); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); border-top: 1px solid var(--line); padding: 6px max(8px, env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)); }
+.bnav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 15; background: color-mix(in srgb, var(--card) 88%, transparent); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); border-top: 1px solid var(--line); padding: 6px max(8px, env(safe-area-inset-right)) max(22px, calc(6px + env(safe-area-inset-bottom))) max(8px, env(safe-area-inset-left)); }
 .bnav-in { max-width: 520px; margin: 0 auto; display: grid; grid-template-columns: repeat(5, 1fr); align-items: center; }
 .bnav a { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 0; color: var(--text3); font-size: 11px; font-weight: 600; }
 .bnav a.on { color: var(--text); }
