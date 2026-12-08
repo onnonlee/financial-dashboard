@@ -4,7 +4,7 @@
   const C = window.Core;
   const KEY = 'money.v2';
   const OLDKEY = 'money.v1';
-  const VERSION = '4.55';
+  const VERSION = '4.56';
 
   // ---------- 저장 ----------
   const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -1696,17 +1696,25 @@
         lastDate = dt;
       }
       if (!am || skip.test(l)) continue;
+      // '할인 -980원' 줄: 따로 항목을 만들지 않고 바로 위 항목 금액에서 뺌 (삼성카드 이용내역)
+      if (/^할인/.test(l)) { const pv = out[out.length - 1]; if (pv) pv.amount = Math.max(0, pv.amount - Math.abs(parseAmt(am[1]))); continue; }
       let name = l.replace(amtRe, '').replace(dateRe, '').replace(/\d{1,2}:\d{2}/, '').replace(/[|·•]/g, ' ').trim();
       // 이름이 없으면 위 두 줄에서 찾기 (총 결제금액 같은 합계 줄이면 건너뜀)
       if (!/[가-힣A-Za-z]{2}/.test(name)) { const up = lines.slice(Math.max(0, i - 2), i).reverse(); if (up.some((u) => skip.test(u))) continue; name = (up.find((u) => /[가-힣A-Za-z]{2}/.test(u)) || '').replace(dateRe, '').replace(/\d{1,2}:\d{2}/, '').trim(); }
       // 아이콘이 글자로 읽힌 앞부분(".내   ", "에   ", ">. ")과 금액 앞 '_' 빼기
-      name = name.replace(/^\S{1,2}\s{2,}/, '').replace(/^[^가-힣A-Za-z0-9(]+/, '').replace(/[\s_\-]+$/, '').replace(/\s{2,}/g, ' ');
-      const r = { date: lastDate || today(), amount: Math.abs(parseAmt(am[1])), memo: name.slice(0, 30), cancel: /취소|환불/.test(l) };
+      name = name.replace(/^\S{1,2}\s{2,}/, '').replace(/^[^가-힣A-Za-z0-9(]+/, '').replace(/[\s_\-=]+$/, '').replace(/\s{2,}/g, ' ').replace(/카카오[7ㅣ1lI|]/g, '카카오T');
+      const r = { date: lastDate || today(), amount: Math.abs(parseAmt(am[1])), memo: name.slice(0, 30), cancel: /취소|환불/.test(l), neg: /^-/.test(am[1]) };
       // 첫 항목 전에 날짜가 없었으면 '날짜가 아래 줄' 화면으로 봄
       if (after === null) after = !lastDate;
       out.push(r); pending = after && !dt ? r : null;
     }
-    return out;
+    // 승인 뒤 바로 취소된 것(가승인 9,800 / -9,800)은 둘 다 뺌. 짝이 없는 마이너스는 취소로 표시
+    const key = (x) => x.memo.replace(/\s/g, '');
+    for (const n of out.filter((x) => x.neg)) {
+      const k = out.findIndex((x) => !x.neg && !x.gone && x.amount === n.amount && key(x) === key(n));
+      if (k >= 0) { out[k].gone = true; n.gone = true; } else n.cancel = true;
+    }
+    return out.filter((x) => !x.gone && !/가승인/.test(x.memo)).map(({ neg, gone, ...x }) => x);
   }
   function captureSheet(text) {
     let rows = null; let busy = ''; let method = last.method || (S.cards[0] ? 'card:' + S.cards[0].id : 'account:' + S.accounts[0].id);
