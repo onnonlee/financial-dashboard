@@ -1160,11 +1160,14 @@ body.pad-open .sheet.pop { top: auto; bottom: calc(var(--padh) + 12px); transfor
 .ocol .ocol-buf.edit { display: flex; align-items: center; justify-content: center; gap: 2px; }
 .ocol .ocol-buf .buf-pen { width: 10px; height: 10px; }
 .opick .opick-note { display: block; align-self: stretch; width: 100%; box-sizing: border-box; }
-.kv.cbill > div { flex-wrap: wrap; row-gap: 2px; }
-.kv.cbill > div > span { white-space: normal; min-width: 0; }
-.kv.cbill .cbp { white-space: nowrap; }
-.kv.cbill small { margin-left: auto; }
+.kv.cbill { display: flex; flex-direction: column; gap: 6px; }
+/* 청구·미청구·미매입 세 칸: 위 이름, 아래 금액, 칸마다 같은 너비 */
+.kv.cbill > .cbg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.kv.cbill .cbp { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; text-align: left; }
+.kv.cbill .cbp i { font-style: normal; font-size: 12px; color: var(--text3); }
+.kv.cbill .cbp b { margin: 0; text-align: left; max-width: 100%; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kv.cbill .cbt { align-self: flex-end; font-size: 11.5px; color: var(--text3); }
 /* 카드 항목: 지금 상태 글자 + 작은 토글(온) */
 .rtg { flex: none; margin-left: 10px; }
-.rtg em { display: block; font-style: normal; font-size: 11.5px; font-weight: 600; line-height: 1; padding: 6px 9px; border-radius: 999px; color: var(--warn); background: color-mix(in srgb, var(--warn) 12%, transparent); min-width: 3.2em; text-align: center; }
+.rtg em { display: block; font-style: normal; font-size: 11.5px; font-weight: 600; line-height: 1; padding: 6px 9px; border-radius: 999px; color: var(--warn); background: color-mix(in srgb, var(--warn) 12%, transparent); width: 4.6em; box-sizing: border-box; text-align: center; }
 .rtg.on em { font-weight: 500; color: var(--text3); background: var(--soft); }

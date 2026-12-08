@@ -961,7 +961,7 @@
       const c = b.card;
       h += '<section class="card"><div class="acct-head"><div class="acct-id">' + bankChip(c.name) + '<div><h2>' + esc(c.name) + '</h2><span class="s">' + md(b.payDate) + ' ' + esc((acct(c.accountId) || {}).name || '') + ' 출금</span></div></div><button class="icon-btn" data-act="editCard" data-id="' + c.id + '" aria-label="카드 정보">' + I.gear + '</button></div>' +
         '<div class="big-num">' + won(b.total - miOf(b)) + '원' + (miOf(b) ? '<em class="pendf">예상 ' + won(b.total) + '원</em>' : '') + '<span>' + mName(b.payMonth) + ' 결제' + (b.payDate < today() || miOf(b) ? '' : ' 예상') + '</span></div>' +
-        '<div class="kv kv1 cbill"><div><span><span class="cbp">청구 <b>' + (b.app ? won(b.app.amount) : '–') + '</b></span> · <span class="cbp">미청구 <b>+' + won(b.pendingTotal - miOf(b)) + '</b></span>' + (miOf(b) ? ' · <span class="cbp">미매입 <b>+' + won(miOf(b)) + '</b></span>' : '') + '</span><small>' + (b.app ? ago(b.app.at) : '카드앱 확인 전') + '</small></div></div>' +
+        '<div class="kv kv1 cbill"><div class="cbg"><span class="cbp"><i>청구</i><b>' + (b.app ? won(b.app.amount) : '–') + '</b></span><span class="cbp"><i>미청구</i><b>+' + won(b.pendingTotal - miOf(b)) + '</b></span><span class="cbp"><i>미매입</i><b>+' + won(miOf(b)) + '</b></span></div><small class="cbt">' + (b.app ? ago(b.app.at) : '카드앱 확인 전') + '</small></div>' +
         reflList(b) +
         '<button class="btn soft" data-act="cardApp" data-id="' + c.id + '" data-m="' + b.payMonth + '">카드앱 금액 입력</button></section>';
     }
@@ -1341,7 +1341,7 @@
     if (!b.items.length) return '<p class="hint">이 결제월 고정비·할부·가계부 사용이 없어요</p>';
     const one = (it) => '<button class="row" ' + (it.src === 'record' ? 'data-act="editRecord" data-id="' + esc(it.id) + '"' : 'data-act="reflEdit" data-k="' + esc(it.key) + '" data-id="' + b.cardId + '" data-m="' + b.payMonth + '"') + '><span class="grow"><span class="t">' + esc(cleanMemo(it.name)) + '</span><span class="s">' + (it.date ? md(it.date) + ' · ' : '') + (it.src === 'record' ? '가계부' : it.inst ? '할부' : '고정비') + '</span></span><span class="amt' + (it.included ? ' muted' : '') + '">' + (it.approx && !(S.over[it.key] || {}).amount ? '약 ' : '') + won(it.amount) + '</span><span class="rtg' + (it.included ? ' on' : '') + '" data-act="toggleRefl" data-k="' + esc(it.key) + '" data-id="' + b.cardId + '" data-m="' + b.payMonth + '"><em>' + (it.src === 'record' ? (it.included ? '매입' : '미매입') : (it.included ? '청구' : '미청구')) + '</em></span></button>';
     // 순서(온): 이번 달 사용 → 할부 → 고정비·구독. 사용·할부는 접어 둠
-    const fx = b.items.filter((x) => x.src === 'fixed'), ins = b.items.filter((x) => x.src === 'inst'), use = b.items.filter((x) => x.src !== 'fixed' && x.src !== 'inst');
+    const fx = b.items.filter((x) => x.src === 'fixed'), ins = b.items.filter((x) => x.src === 'inst'), use = b.items.filter((x) => x.src !== 'fixed' && x.src !== 'inst').sort((x, y) => (x.date === y.date ? (y.at || 0) - (x.at || 0) : x.date < y.date ? 1 : -1)); // 이번 달 사용은 최신순(온). 미매입은 대개 최근 것이라 자연히 위로
     // 세 묶음 모두 같은 모양: 제목 줄(건수·금액) + 펼치면 목록. 고정비·구독만 처음부터 펼쳐 둠. 청구/미청구로 나누지 않고 날짜순, 누르면 그 자리에서 바뀜(온)
     // 용어(온): 고정비·구독·할부는 미청구, 가계부에 쓴 것은 미매입. 묶음 제목엔 건수만(상태는 각 항목 표시로)
     const fold = (title, xs, inner, open) => { if (!xs.length) return ''; const fk = b.cardId + ':' + title;
