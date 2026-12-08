@@ -1167,6 +1167,7 @@ body.pad-open .sheet.pop { top: auto; bottom: calc(var(--padh) + 12px); transfor
 /* 칸 사이 얇은 세로선, 미청구·미매입 금액은 목록 표시와 같은 주황 */
 .kv.cbill .cbp + .cbp { border-left: 1px solid var(--line); padding-left: 10px; }
 .kv.cbill .cbp.add b { color: var(--warn); }
+.kv.cbill .cbp.zero b { color: var(--text3); opacity: .6; } /* 0원이면 회색·흐리게(온) */
 .kv.cbill .cbp i { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; font-style: normal; font-size: 12px; color: var(--text3); }
 .kv.cbill .cbp b { margin: 0; text-align: left; max-width: 100%; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* 카드 항목: 지금 상태 글자 + 작은 토글(온) */
