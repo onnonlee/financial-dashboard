@@ -4,7 +4,7 @@
   const C = window.Core;
   const KEY = 'money.v2';
   const OLDKEY = 'money.v1';
-  const VERSION = '4.56';
+  const VERSION = '4.57';
 
   // ---------- 저장 ----------
   const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -1756,7 +1756,20 @@
   async function readPhotos(files, onStep) {
     const base = new URL('vendor/ocr/', location.href).href;
     if (!window.Tesseract) { onStep('글자 읽기 준비 중 · 처음 한 번만 받아요'); await loadScript(base + 'tesseract.min.js'); }
-    if (!ocrWorker) { onStep('글자 읽기 준비 중 · 처음 한 번만 받아요'); ocrWorker = await Tesseract.createWorker('kor', 1, { workerPath: base + 'worker.min.js', corePath: base, langPath: base.replace(/\/$/, ''), gzip: true }); }
+    // 한국어 데이터: Claude 아티팩트는 .gz 파일을 못 올려서 js 파일에 담아 두고,
+    // 글자 읽기 도구가 먼저 찾아보는 기기 안 저장소(keyval-store)에 넣어 둠. 다음부터는 거기서 바로 읽음
+    if (!ocrWorker) {
+      onStep('글자 읽기 준비 중 · 처음 한 번만 받아요');
+      const db = await new Promise((ok, no) => { const q = indexedDB.open('keyval-store'); q.onupgradeneeded = () => q.result.createObjectStore('keyval'); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); });
+      const tx = (mode, fn) => new Promise((ok, no) => { const t = db.transaction('keyval', mode); const r = fn(t.objectStore('keyval')); t.oncomplete = () => ok(r && r.result); t.onerror = () => no(t.error); });
+      if (!(await tx('readonly', (st) => st.get('./kor.traineddata')))) {
+        if (!self.KOR_TRAINEDDATA_B64) await loadScript(base + 'kor-data.js');
+        const bin = atob(self.KOR_TRAINEDDATA_B64); const data = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) data[i] = bin.charCodeAt(i);
+        await tx('readwrite', (st) => st.put(data, './kor.traineddata'));
+      }
+      db.close();
+      ocrWorker = await Tesseract.createWorker('kor', 1, { workerPath: base + 'worker.min.js', corePath: base, langPath: base.replace(/\/$/, ''), gzip: true });
+    }
     const lines = []; const meta = []; const pics = [];
     // 한 글자씩 떨어진 한글("국 민")만 붙이고, 숫자 뒤 '월'로 잘못 읽힌 '원'을 고침
     const fix = (t) => t.replace(/(^|\s)([가-힣]) (?=[가-힣](\s|$))/g, '$1$2').replace(/[—–]/g, '-').replace(/ㆍ/g, '·').replace(/(\d)\s*월\s*$/, '$1원').trim();
