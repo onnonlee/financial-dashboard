@@ -792,7 +792,7 @@
     '수입': '<rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/>',
   };
   const catColor = (c) => CATC[c] || CATC['기타'];
-  const catIcon = (c) => '<span class="bk-ic" style="--c:' + catColor(c) + '"><svg viewBox="0 0 24 24">' + (CATI[c] || '<circle cx="12" cy="12" r="1"/><circle cx="7" cy="12" r="1"/><circle cx="17" cy="12" r="1"/>') + '</svg></span>';
+  const catIcon = (c) => '<span class="bk-ic' + (c === '수입' ? ' in' : '') + '" style="--c:' + catColor(c) + '"><svg viewBox="0 0 24 24">' + (CATI[c] || '<circle cx="12" cy="12" r="1"/><circle cx="7" cy="12" r="1"/><circle cx="17" cy="12" r="1"/>') + '</svg></span>';
   const catPill = (c) => '<span class="bk-pill" style="--c:' + catColor(c) + '">' + esc(c) + '</span>';
   function bookScreen() {
     const P = view.P; const f = C.flow(S, P, today()); const t = today();
