@@ -932,14 +932,15 @@
       item('accounts', '계좌', S.accounts.length + '개 · 쓸 수 있는 돈', wonS(st.spendable), 'navy', 'mWallet'),
       item('debts', '갚을·받을 돈', '받을 돈 ' + won(get) + '원', won(pay), 'amber', 'mSwap'),
     ]);
+    const bf = C.flow(S, P, t);
     h += grp('지출', [
+      item('book', '가계부', '이번 달 쓴 돈 · 날짜별·분류별', won(bf.spent), 'teal', 'book'),
       item('fixed', '구독·고정비', fx.length + '개 · 통신비·보험·구독', '월 ' + won(fx.reduce((a, x) => a + x.amount, 0)), 'blue', 'mRepeat'),
       item('cards', '카드·할부', S.cards.length + '개 카드 · 할부 ' + S.installments.length + '건', won(st.nextCardTotal || 0), 'indigo', 'mCard'),
       item('loans', '대출', '매달 내 부담 ' + won(L.monthlySelf) + '원', won(L.total), 'red', 'mLoan'),
     ]);
     h += grp('관리', [
       '<a class="row" href="#" data-act="patchPasteOpen"><span class="lead"><span class="m-ic purple">' + I.mChat + '</span></span><span class="grow"><span class="t">Claude가 보낸 변경</span><span class="s">대화에서 받은 링크를 붙여넣어요</span></span><span class="end"><span class="amt"></span></span><span class="chev">' + I.right + '</span></a>',
-      item('book', '가계부', '쓴 돈 기록 · 분류별 합계', '', 'gray', 'book'),
       item('flow', '급여주기 흐름', '급여일 기준 들어오고 나가는 돈 날짜순', '', 'gray', 'flow'),
       item('input', '한 번에 입력', '잔액·카드앱 금액·이번 달 금액을 한 화면에서', '', 'gray', 'mEdit'),
       item('settings', '설정·백업', '급여일, 분류, 백업 내보내기', '', 'gray', 'gear'),
