@@ -1226,8 +1226,9 @@ body.pad-open .sheet.pop { top: auto; bottom: calc(var(--padh) + 12px); transfor
 @media (max-width: 380px) { .bk-cat { flex-direction: column; align-items: stretch; } .bk-donut { margin: 0 auto; } }
 .bk-lg b { text-align: right; }
 .bk-ic.in { background: var(--c); color: #fff; }
-.rc-im { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.rc-im { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
 .rc-im::-webkit-scrollbar { display: none; }
 .rc-note { font-style: normal; font-size: 12px; color: var(--text3); margin-left: 4px; }
-.rc-i { flex: 1 0 auto; padding: 7px 10px; white-space: nowrap; border: 0; border-radius: 999px; background: var(--soft); font: inherit; font-size: 14px; font-weight: 500; color: var(--text2); cursor: pointer; }
+/* 분류 칩(.cat)과 같은 크기·간격 */
+.rc-i { padding: 8px 0; text-align: center; letter-spacing: -0.3px; white-space: nowrap; border: 0; border-radius: 999px; background: var(--soft); font: inherit; font-size: 14px; font-weight: 500; color: var(--text2); cursor: pointer; }
 .rc-i.on { background: var(--blue); color: #fff; }
