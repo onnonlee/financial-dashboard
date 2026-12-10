@@ -4,7 +4,7 @@
   const C = window.Core;
   const KEY = 'money.v2';
   const OLDKEY = 'money.v1';
-  const VERSION = '4.69';
+  const VERSION = '4.70';
 
   // ---------- 저장 ----------
   const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -1302,13 +1302,22 @@
   const refOf = (v) => { if (!v) return null; const [type, id] = v.split(':'); return { type, id }; };
   const refVal = (r) => (r ? r.type + ':' + r.id : '');
   let last = readJSON('money.v2.last') || {};
-  function recordSheet(existing, preset) {
-    const x = existing ? JSON.parse(JSON.stringify(existing)) : Object.assign({ type: 'expense', amount: 0, date: today(), memo: '', cat: (last.cat === '카페' ? '카페·간식' : last.cat) || '식비', from: refOf(last.method) || (S.accounts[0] ? { type: 'account', id: S.accounts[0].id } : null) }, preset || {});
+  // 기록에서 만든 할부: 원래 기록(rec)을 같이 갖고 있어서 같은 기록 창에서 고치고 일시불로 되돌릴 수 있음.
+  // 예전에 만든 것은 메모('12/10 · 총 115,040원 · 기타')에서 다시 만듦
+  function instRec(i) {
+    if (!i) return null;
+    if (i.rec) return Object.assign({ type: 'expense' }, i.rec);
+    const m = /^(\d{1,2})\/(\d{1,2}) · 총 ([\d,]+)원 · (.+)$/.exec(i.note || ''); if (!m) return null;
+    const sy = +i.startMonth.slice(0, 4), sm = +i.startMonth.slice(5, 7); const y = +m[1] > sm ? sy - 1 : sy;
+    return { type: 'expense', amount: parseAmt(m[3]), date: y + '-' + m[1].padStart(2, '0') + '-' + m[2].padStart(2, '0'), memo: i.name, cat: m[4], from: { type: 'card', id: i.cardId } };
+  }
+  function recordSheet(existing, preset, inst) {
+    const x = inst ? instRec(inst) : existing ? JSON.parse(JSON.stringify(existing)) : Object.assign({ type: 'expense', amount: 0, date: today(), memo: '', cat: (last.cat === '카페' ? '카페·간식' : last.cat) || '식비', from: refOf(last.method) || (S.accounts[0] ? { type: 'account', id: S.accounts[0].id } : null) }, preset || {});
     if (existing && existing.type === 'settle') return settleEdit(existing);
-    const f = { type: x.type, cat: x.cat };
+    const f = { type: x.type, cat: x.cat, inst: inst ? inst.months : 1 };
     openSheet({
-      title: existing ? '기록 고치기' : '가계부 기록', focus: existing ? null : '[name=amt]',
-      headRight: () => existing ? '' : '<button class="pill" data-act="capture">' + I.scan + '<span>캡처</span></button>',
+      title: inst ? '할부 고치기' : existing ? '기록 고치기' : '가계부 기록', focus: existing || inst ? null : '[name=amt]',
+      headRight: () => existing || inst ? '' : '<button class="pill" data-act="capture">' + I.scan + '<span>캡처</span></button>',
       body() {
         let h = '<div class="seg">' + [['expense', '지출'], ['income', '수입'], ['transfer', '이체']].map(([k, l]) => '<button data-act="recType" data-k="' + k + '"' + (f.type === k ? ' class="on"' : '') + '>' + l + '</button>').join('') + '</div>';
         h += '<div class="money big"><input class="input" name="amt" inputmode="numeric" pattern="[0-9]*" data-live="money" value="' + (x.amount ? won(x.amount) : '') + '" placeholder="0"><span>원</span></div>';
@@ -1334,10 +1343,10 @@
         h += '<label class="field"><span class="lab">날짜</span><input class="input" type="date" name="date" value="' + x.date + '" data-live="hint"></label>';
         return h;
       },
-      foot: () => '<p class="hint center" id="recHint"></p><button class="btn" data-act="saveRecord">저장</button>' + (existing ? '<button class="btn ghost danger" data-act="deleteRecord" data-id="' + existing.id + '">기록 삭제</button>' : ''),
+      foot: () => '<p class="hint center" id="recHint"></p><button class="btn" data-act="saveRecord">저장</button>' + (existing ? '<button class="btn ghost danger" data-act="deleteRecord" data-id="' + existing.id + '">기록 삭제</button>' : inst ? '<button class="btn ghost danger" data-act="deleteInst" data-id="' + inst.id + '">할부 삭제</button>' : ''),
       mount: recHint,
     });
-    sheet.rec = { x, f, existing };
+    sheet.rec = { x, f, existing, inst };
   }
   function recHint() {
     const el = document.getElementById('recHint'); if (!el || !sheet || !sheet.rec) return;
@@ -1354,19 +1363,20 @@
     el.textContent = t;
   }
   function saveRecord() {
-    const { f, existing } = sheet.rec;
+    const { f, existing, inst } = sheet.rec;
     const amount = Math.abs(parseAmt(val('amt'))); if (!amount) return toast('금액을 적어 주세요');
     const fr = refOf(val('from'));
     if (f.type === 'expense' && (f.inst || 1) > 1 && fr && fr.type === 'card') {
       // 할부: 기록 대신 카드 할부로 넣음. 나누고 남는 원은 첫 달에 (카드사 방식)
       const n = f.inst; const base = Math.floor(amount / n); const first = amount - base * (n - 1); const d = val('date') || today();
       const name = (val('memo') || '').trim() || f.cat || '할부';
-      const y = { id: uid(), name, cardId: fr.id, startMonth: C.payMonthOf(card(fr.id), d), months: n, amount: first, note: md(d) + ' · 총 ' + won(amount) + '원 · ' + f.cat };
+      const y = { id: uid(), name, cardId: fr.id, startMonth: C.payMonthOf(card(fr.id), d), months: n, amount: first, note: md(d) + ' · 총 ' + won(amount) + '원 · ' + f.cat, rec: { amount, date: d, memo: name, cat: f.cat, from: fr } };
       if (first !== base) y.amounts = [first].concat(Array(n - 1).fill(base));
       S.installments.push(y);
       if (existing) S.records = S.records.filter((x) => x.id !== existing.id);
+      if (inst) S.installments = S.installments.filter((x) => x.id !== inst.id);
       last = { cat: f.cat, method: refVal(fr) }; try { localStorage.setItem('money.v2.last', JSON.stringify(last)); } catch (e) { /* 편의 기능 */ }
-      save(); closeSheet(); render(); return toast(n + '개월 할부로 넣었어요 · 카드 화면 할부에서 볼 수 있어요');
+      save(); closeSheet(); render(); return toast(inst ? '할부를 고쳤어요' : n + '개월 할부로 넣었어요 · 카드 화면 할부에서 볼 수 있어요');
     }
     const r = existing ? S.records.find((y) => y.id === existing.id) : { id: uid(), at: now() };
     r.type = f.type; r.amount = amount; r.date = val('date') || today(); r.memo = ((val('memo') || '').trim() + ((existing && existing.memo || '').match(/\s*\([^()]*매입\)/g) || []).join('')).trim();
@@ -1375,6 +1385,7 @@
     if (f.type === 'transfer' && refVal(r.from) === refVal(r.to)) return toast('보낸 계좌와 받은 계좌가 같아요');
     if (r.from && r.from.type === 'card') r.payMonth = C.payMonthOf(card(r.from.id), r.date); else { delete r.payMonth; delete r.reflected; }
     if (!existing) S.records.push(r);
+    if (inst) S.installments = S.installments.filter((x) => x.id !== inst.id); // 할부 → 일시불로 되돌림
     if (f.type === 'expense') { last = { cat: f.cat, method: refVal(r.from) }; try { localStorage.setItem('money.v2.last', JSON.stringify(last)); } catch (e) { /* 편의 기능 */ } }
     save(); closeSheet(); render();
     toast(existing ? '고쳤어요 · 현황과 잔액에 반영됐어요' : '기록했어요 · ' + (r.from && r.from.type === 'card' ? '카드값' : '잔액') + '에 반영됐어요');
@@ -1436,6 +1447,7 @@
   // 도시가스·관리비처럼 매달 바뀌는 항목: 이번 달 금액을 고치면서 체크
   function reflEdit(k, id, m) {
     const it = C.cardBill(S, id, m).items.find((x) => x.key === k); if (!it) return;
+    if (it.src === 'inst') { const ins = S.installments.find((y) => y.id === it.id); if (instRec(ins)) return recordSheet(null, null, ins); }
     openSheet({
       title: it.name + ' ' + mName(m) + ' 결제', focus: '[name=amt]',
       body: () => field({ name: 'amt', label: '이번 달 금액', type: 'money', value: it.amount, sub: '고지서나 카드앱에 찍힌 금액을 적어 주세요' }),
@@ -1656,6 +1668,7 @@
   // 새 할부는 '남은 개월 수'만 받고 첫 결제월은 그 카드의 다음 결제월로 둠
   function editInst(id, cardId) {
     const x = id ? S.installments.find((y) => y.id === id) : null;
+    if (x && instRec(x)) return recordSheet(null, null, x);
     if (!S.cards.length) return toast('카드를 먼저 추가해 주세요');
     formSheet(x ? '할부 고치기' : '할부 넣기', [
       { name: 'name', label: '무엇을 샀나요', value: x ? x.name : '', ph: '예: 노트북' },
@@ -2185,6 +2198,7 @@
     padClose: () => closePad(),
 
     saveRecord,
+    async deleteInst(d) { if (!(await ask('이 할부를 지울까요?', '카드값 예상에서도 같이 빠져요.', '지우기', true))) return; S.installments = S.installments.filter((x) => x.id !== d.id); save(); closeSheet(); render(); toast('할부를 지웠어요'); },
     async deleteRecord(d) { if (!(await ask('이 기록을 지울까요?', '잔액과 흐름에서도 같이 빠져요.', '지우기', true))) return; S.records = S.records.filter((x) => x.id !== d.id); save(); closeSheet(); render(); toast('지웠어요 · 잔액과 흐름에서도 빠졌어요'); },
     bookCat(d) { view.cat = view.cat === d.k ? 'all' : d.k; render(); },
     bookDay(d) { view.bookDay = view.bookDay === d.k ? '' : d.k; render(); },
