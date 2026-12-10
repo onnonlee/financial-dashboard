@@ -4,7 +4,7 @@
   const C = window.Core;
   const KEY = 'money.v2';
   const OLDKEY = 'money.v1';
-  const VERSION = '4.61';
+  const VERSION = '4.62';
 
   // ---------- 저장 ----------
   const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -1311,6 +1311,8 @@
       body() {
         let h = '<div class="seg">' + [['expense', '지출'], ['income', '수입'], ['transfer', '이체']].map(([k, l]) => '<button data-act="recType" data-k="' + k + '"' + (f.type === k ? ' class="on"' : '') + '>' + l + '</button>').join('') + '</div>';
         h += '<div class="money big"><input class="input" name="amt" inputmode="numeric" pattern="[0-9]*" data-live="money" value="' + (x.amount ? won(x.amount) : '') + '" placeholder="0"><span>원</span></div>';
+        // 이름(메모)은 금액 바로 밑: 아래쪽에 있으면 스크롤해야 보여서 못 고친다고 느낌(온)
+        h += '<label class="field"><span class="lab">이름</span><input class="input" name="memo" value="' + esc(cleanMemo(x.memo)) + '" placeholder="가게 이름 등"></label>';
         if (f.type !== 'transfer') {
           const cats = f.type === 'income' ? ['급여', '용돈', '정산', '환급', '수당', '기타'] : S.categories;
           h += '<div class="cats">' + cats.map((c) => '<button class="cat' + (f.cat === c ? ' on' : '') + '" data-act="recCat" data-c="' + esc(c) + '">' + esc(c) + '</button>').join('') + '</div>';
@@ -1326,7 +1328,7 @@
         }
         if (f.type === 'income') h += '<label class="field"><span class="lab">들어온 계좌</span><select class="input" name="to" data-live="hint">' + methodOptions(refVal(x.to), false) + '</select></label>';
         if (f.type === 'transfer') h += '<div class="grid2"><label class="field"><span class="lab">보낸 계좌</span><select class="input" name="from">' + methodOptions(refVal(x.from), false) + '</select></label><label class="field"><span class="lab">받은 계좌</span><select class="input" name="to">' + methodOptions(refVal(x.to) || (S.accounts[1] ? 'account:' + S.accounts[1].id : ''), false) + '</select></label></div>';
-        h += '<div class="grid2"><label class="field"><span class="lab">날짜</span><input class="input" type="date" name="date" value="' + x.date + '" data-live="hint"></label><label class="field"><span class="lab">메모</span><input class="input" name="memo" value="' + esc(x.memo || '') + '" placeholder="가게 이름 등"></label></div>';
+        h += '<label class="field"><span class="lab">날짜</span><input class="input" type="date" name="date" value="' + x.date + '" data-live="hint"></label>';
         return h;
       },
       foot: () => '<p class="hint center" id="recHint"></p><button class="btn" data-act="saveRecord">저장</button>' + (existing ? '<button class="btn ghost danger" data-act="deleteRecord" data-id="' + existing.id + '">기록 삭제</button>' : ''),
@@ -1350,7 +1352,7 @@
     const { f, existing } = sheet.rec;
     const amount = Math.abs(parseAmt(val('amt'))); if (!amount) return toast('금액을 적어 주세요');
     const r = existing ? S.records.find((y) => y.id === existing.id) : { id: uid(), at: now() };
-    r.type = f.type; r.amount = amount; r.date = val('date') || today(); r.memo = (val('memo') || '').trim();
+    r.type = f.type; r.amount = amount; r.date = val('date') || today(); r.memo = ((val('memo') || '').trim() + ((existing && existing.memo || '').match(/\s*\([^()]*매입\)/g) || []).join('')).trim();
     r.cat = f.type === 'transfer' ? null : f.cat;
     r.from = f.type === 'income' ? null : refOf(val('from')); r.to = f.type === 'expense' ? null : refOf(val('to'));
     if (f.type === 'transfer' && refVal(r.from) === refVal(r.to)) return toast('보낸 계좌와 받은 계좌가 같아요');
@@ -1763,9 +1765,13 @@
       if (/^할인/.test(l)) { const pv = out[out.length - 1]; if (pv) pv.amount = Math.max(0, pv.amount - Math.abs(parseAmt(am[1]))); continue; }
       let name = l.replace(amtRe, '').replace(dateRe, '').replace(/\d{1,2}:\d{2}/, '').replace(/[|·•]/g, ' ').trim();
       // 이름이 없으면 위 두 줄에서 찾기 (총 결제금액 같은 합계 줄이면 건너뜀)
-      if (!/[가-힣A-Za-z]{2}/.test(name)) { const up = lines.slice(Math.max(0, i - 2), i).reverse(); if (up.some((u) => skip.test(u))) continue; name = (up.find((u) => /[가-힣A-Za-z]{2}/.test(u)) || '').replace(dateRe, '').replace(/\d{1,2}:\d{2}/, '').trim(); }
+      // '이용금액'·'결제금액' 같은 이름표 줄은 이름으로 안 씀 (삼성카드 이용내역 상세: 가맹점 → 이용금액 → 금액)
+      const label = /^(이용|결제|승인|거래)?\s*금액$|^이용내역|상세$|매출전표/;
+      if (label.test(name)) name = '';
+      if (!/[가-힣A-Za-z]{2}/.test(name)) { const up = lines.slice(Math.max(0, i - 3), i).reverse(); if (up.some((u) => skip.test(u))) continue; name = (up.find((u) => /[가-힣A-Za-z]{2}/.test(u) && !label.test(u.trim())) || '').replace(dateRe, '').replace(/\d{1,2}:\d{2}/, '').trim(); }
       // 아이콘이 글자로 읽힌 앞부분(".내   ", "에   ", ">. ")과 금액 앞 '_' 빼기
-      name = name.replace(/^\S{1,2}\s{2,}/, '').replace(/^[^가-힣A-Za-z0-9(]+/, '').replace(/[\s_\-=]+$/, '').replace(/\s{2,}/g, ' ').replace(/카카오[7ㅣ1lI|]/g, '카카오T');
+      name = name.replace(/^\S{1,2}\s{2,}/, '').replace(/^[^가-힣A-Za-z0-9(]+/, '').replace(/[\s_\-=]+$/, '').replace(/\s{2,}/g, ' ').replace(/카카오[7ㅣ1lI|]/g, '카카오T')
+        .replace(/^\(주\)\s*|^주식회사\s*|\s*\(주\)$/g, '').replace(/^우아한형제들$/, '배달의민족').replace(/^(땡|때|맹|댕)[큐규]?케터링/, '땡큐케터링');
       const r = { date: lastDate || today(), amount: Math.abs(parseAmt(am[1])), memo: name.slice(0, 30), cancel: /취소|환불/.test(l), neg: /^-/.test(am[1]) };
       // 첫 항목 전에 날짜가 없었으면 '날짜가 아래 줄' 화면으로 봄
       if (after === null) after = !lastDate;
@@ -1779,6 +1785,24 @@
     }
     return out.filter((x) => !x.gone && !/가승인/.test(x.memo)).map(({ neg, gone, ...x }) => x);
   }
+  // 캡처로 가져온 항목 분류: 같은 이름으로 전에 적은 분류 → 이름 속 낱말 → 기타
+  const CAT_WORDS = [
+    ['카페·간식', /커피|카페|스타벅스|투썸|이디야|메가|컴포즈|빽다방|폴바셋|베이커리|파리바게|뚜레쥬르|붕어빵|디저트|아이스크림|배스킨/],
+    ['식비', /치킨|케터링|배달의민족|배민|요기요|쿠팡이츠|식당|김밥|분식|버거|맥도날드|롯데리아|피자|국밥|편의점|GS25|CU|세븐일레븐|이마트24|마트|반찬|도시락/],
+    ['교통', /택시|카카오T|버스|지하철|티머니|코레일|SRT|주유|주차|고속도로/],
+    ['생활', /다이소|생활|세탁|철물|이케아/],
+    ['의료', /약국|병원|의원|치과|한의원/],
+    ['쇼핑', /쿠팡|올리브영|무신사|지마켓|11번가|옥션|네이버페이|에이블리|지그재그/],
+    ['통신', /SKT|KT|LG ?U|통신/],
+    ['구독', /넷플릭스|유튜브|스포티파이|애플|Apple|Claude|디즈니|티빙|웨이브/],
+  ];
+  function guessCat(memo) {
+    const k = cleanMemo(memo).replace(/\s/g, '');
+    const prev = k && S.records.filter((x) => x.type === 'expense' && x.cat && x.cat !== '기타' && cleanMemo(x.memo).replace(/\s/g, '') === k).sort((a, b) => (b.at || 0) - (a.at || 0))[0];
+    if (prev && S.categories.includes(prev.cat)) return prev.cat;
+    const w = CAT_WORDS.find(([c, re]) => S.categories.includes(c) && re.test(memo || ''));
+    return w ? w[0] : '기타';
+  }
   function captureSheet(text) {
     let rows = null; let busy = ''; let method = last.method || (S.cards[0] ? 'card:' + S.cards[0].id : 'account:' + S.accounts[0].id);
     openSheet({
@@ -1789,7 +1813,7 @@
           '<details class="paste"' + (text ? ' open' : '') + '><summary>글자를 직접 붙여넣기</summary><textarea class="input" name="raw" placeholder="여기에 붙여넣기">' + esc(text || '') + '</textarea><button class="btn ghost" data-act="capRead">붙여넣은 글자 읽기</button></details>';
         if (!rows.length) return '<p class="hint center">읽을 수 있는 금액을 못 찾았어요.</p>';
         return '<label class="field"><span class="lab">결제수단 (모두 같게)</span><select class="input" name="imethod">' + methodOptions(method, true) + '</select></label><p class="hint">중복 의심은 빼 두었어요.</p><div class="sub-list">' +
-          rows.map((r, i) => '<label class="row check"><input type="checkbox" data-live="pick" data-i="' + i + '"' + (r.pick ? ' checked' : '') + '><span class="grow"><span class="t">' + esc(r.memo || '이름 없음') + '</span><span class="s">' + md(r.date) + (r.dup ? ' · 중복 의심' : '') + (r.cancel ? ' · 취소' : '') + '</span></span><span class="amt">' + won(r.amount) + '</span></label>').join('') + '</div>';
+          rows.map((r, i) => '<label class="row check"><input type="checkbox" data-live="pick" data-i="' + i + '"' + (r.pick ? ' checked' : '') + '><span class="grow"><span class="t">' + esc(r.memo || '이름 없음') + '</span><span class="s">' + md(r.date) + ' · ' + esc(r.cat) + (r.dup ? ' · 중복 의심' : '') + (r.cancel ? ' · 취소' : '') + '</span></span><span class="amt">' + won(r.amount) + '</span></label>').join('') + '</div>';
       },
       foot: () => !rows ? '' : '<button class="btn" data-act="capSave">선택한 것 저장</button><button class="btn ghost" data-act="capBack">다시 고르기</button>',
     });
@@ -1798,13 +1822,13 @@
       catch (e) { busy = ''; paintSheet(); toast('사진을 못 읽었어요. 글자 붙여넣기로 해 주세요'); }
     };
     sheet.cap = {
-      read(t) { rows = parseCapture(typeof t === 'string' ? t : val('raw') || '').map((r) => { r.dup = !!C.findDuplicate(S, r); r.pick = !r.dup && !r.cancel; return r; }); paintSheet(); },
+      read(t) { rows = parseCapture(typeof t === 'string' ? t : val('raw') || '').map((r) => { r.dup = !!C.findDuplicate(S, r); r.pick = !r.dup && !r.cancel; r.cat = guessCat(r.memo); return r; }); paintSheet(); },
       back() { rows = null; paintSheet(); },
       pick(i, on) { rows[i].pick = on; },
       save() {
         method = val('imethod'); const from = refOf(method); let n = 0;
         for (const r of rows.filter((x) => x.pick)) {
-          const rec = { id: uid(), type: 'expense', amount: r.amount, date: r.date, memo: r.memo, cat: last.cat || '기타', from, at: now() };
+          const rec = { id: uid(), type: 'expense', amount: r.amount, date: r.date, memo: r.memo, cat: r.cat, from, at: now() };
           if (from.type === 'card') rec.payMonth = C.payMonthOf(card(from.id), r.date);
           S.records.push(rec); n++;
         }
