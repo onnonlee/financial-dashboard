@@ -1226,3 +1226,6 @@ body.pad-open .sheet.pop { top: auto; bottom: calc(var(--padh) + 12px); transfor
 @media (max-width: 380px) { .bk-cat { flex-direction: column; align-items: stretch; } .bk-donut { margin: 0 auto; } }
 .bk-lg b { text-align: right; }
 .bk-ic.in { background: var(--c); color: #fff; }
+.rc-im { display: flex; flex-wrap: wrap; gap: 6px; }
+.rc-i { padding: 7px 12px; border: 0; border-radius: 999px; background: var(--soft); font: inherit; font-size: 14px; font-weight: 500; color: var(--text2); cursor: pointer; }
+.rc-i.on { background: var(--blue); color: #fff; }

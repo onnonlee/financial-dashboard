@@ -1326,6 +1326,8 @@
           h += '<div class="field"><div class="pk-top"><span class="lab">결제수단</span><div class="pk-seg">' + groups.map(([k, l]) => '<button data-act="payKind" data-k="' + k + '"' + (k === kind ? ' class="on"' : '') + '>' + l + '</button>').join('') + '</div></div>' +
             groups.map(([k, , items]) => '<div class="dacc pk-list" data-k="' + k + '"' + (k === kind ? '' : ' hidden') + '>' + items.map(([v, ic, nm]) => '<button class="dacc-b' + (v === cur ? ' on' : '') + (ic ? '' : ' noic') + '" data-act="payPick" data-v="' + v + '">' + ic + '<span>' + esc(nm) + '</span></button>').join('') + '</div>').join('') +
             '<input type="hidden" name="from" value="' + cur + '"></div>';
+          // 새로 적을 때만: 카드면 할부로 넣을 수 있음 (저장하면 카드 할부 목록에 들어감)
+          if (!existing) h += '<div class="field rc-inst"' + (kind === 'card' ? '' : ' hidden') + '><span class="lab">할부</span><div class="rc-im">' + [1, 2, 3, 6, 10, 12].map((n) => '<button class="rc-i' + ((f.inst || 1) === n ? ' on' : '') + '" data-act="recInst" data-n="' + n + '">' + (n === 1 ? '일시불' : n + '개월') + '</button>').join('') + '</div></div>';
         }
         if (f.type === 'income') h += '<label class="field"><span class="lab">들어온 계좌</span><select class="input" name="to" data-live="hint">' + methodOptions(refVal(x.to), false) + '</select></label>';
         if (f.type === 'transfer') h += '<div class="grid2"><label class="field"><span class="lab">보낸 계좌</span><select class="input" name="from">' + methodOptions(refVal(x.from), false) + '</select></label><label class="field"><span class="lab">받은 계좌</span><select class="input" name="to">' + methodOptions(refVal(x.to) || (S.accounts[1] ? 'account:' + S.accounts[1].id : ''), false) + '</select></label></div>';
@@ -1347,11 +1349,24 @@
       else t = '현금이라 통장 잔액은 그대로예요';
     } else if (f.type === 'income') { const r = refOf(val('to')); if (r) t = (acct(r.id) || {}).name + ' 잔액과 ' + mName(C.periodOf(S, d)) + ' 수입에 더해져요' + (f.cat === '급여' ? ' · 정기 급여는 수입 탭에 이미 있어요' : ''); }
     else t = '내 계좌끼리 옮긴 거라 합계는 그대로예요';
+    const f2 = sheet.rec && sheet.rec.f; const fr = refOf(val('from'));
+    if (f2 && f2.type === 'expense' && (f2.inst || 1) > 1 && fr && fr.type === 'card') { const a = Math.abs(parseAmt(val('amt'))); t = f2.inst + '개월 할부 · 매달 약 ' + won(Math.floor(a / f2.inst)) + '원씩 ' + mName(C.payMonthOf(card(fr.id), val('date') || today())) + ' 카드값부터 나가요'; }
     el.textContent = t;
   }
   function saveRecord() {
     const { f, existing } = sheet.rec;
     const amount = Math.abs(parseAmt(val('amt'))); if (!amount) return toast('금액을 적어 주세요');
+    const fr = refOf(val('from'));
+    if (!existing && f.type === 'expense' && (f.inst || 1) > 1 && fr && fr.type === 'card') {
+      // 할부: 기록 대신 카드 할부로 넣음. 나누고 남는 원은 첫 달에 (카드사 방식)
+      const n = f.inst; const base = Math.floor(amount / n); const first = amount - base * (n - 1); const d = val('date') || today();
+      const name = (val('memo') || '').trim() || f.cat || '할부';
+      const y = { id: uid(), name, cardId: fr.id, startMonth: C.payMonthOf(card(fr.id), d), months: n, amount: first, note: md(d) + ' · 총 ' + won(amount) + '원 · ' + f.cat };
+      if (first !== base) y.amounts = [first].concat(Array(n - 1).fill(base));
+      S.installments.push(y);
+      last = { cat: f.cat, method: refVal(fr) }; try { localStorage.setItem('money.v2.last', JSON.stringify(last)); } catch (e) { /* 편의 기능 */ }
+      save(); closeSheet(); render(); return toast(n + '개월 할부로 넣었어요 · 카드 화면 할부에서 볼 수 있어요');
+    }
     const r = existing ? S.records.find((y) => y.id === existing.id) : { id: uid(), at: now() };
     r.type = f.type; r.amount = amount; r.date = val('date') || today(); r.memo = ((val('memo') || '').trim() + ((existing && existing.memo || '').match(/\s*\([^()]*매입\)/g) || []).join('')).trim();
     r.cat = f.type === 'transfer' ? null : f.cat;
@@ -2152,8 +2167,9 @@
     cardMonthSet(d) { cardShift = (Number(d.m.slice(0, 4)) - Number(cardBase.slice(0, 4))) * 12 + Number(d.m.slice(5, 7)) - Number(cardBase.slice(5, 7)); closeSheet(); render(); },
     addRecord(d) { if (!S.accounts.length) return toast('계좌를 먼저 추가해 주세요'); recordSheet(null, d.card && S.cards[0] ? { from: { type: 'card', id: S.cards[0].id } } : null); },
     editRecord(d) { const r = S.records.find((x) => x.id === d.id); if (r) recordSheet(r); },
-    payKind(d, el) { const w = el.closest('.field'); w.querySelectorAll('.pk-seg button').forEach((b) => b.classList.toggle('on', b === el)); w.querySelectorAll('.pk-list').forEach((l) => { l.hidden = l.dataset.k !== d.k; });
+    payKind(d, el) { const w = el.closest('.field'); w.querySelectorAll('.pk-seg button').forEach((b) => b.classList.toggle('on', b === el)); w.querySelectorAll('.pk-list').forEach((l) => { l.hidden = l.dataset.k !== d.k; }); const ri = document.querySelector('#sheet .rc-inst'); if (ri) ri.hidden = d.k !== 'card';
       const list = w.querySelector('.pk-list[data-k="' + d.k + '"]'); const on = list.querySelector('.dacc-b.on') || list.querySelector('.dacc-b'); if (on) A.payPick(on.dataset, on); },
+    recInst(d, el) { sheet.rec.f.inst = Number(d.n); el.parentNode.querySelectorAll('.rc-i').forEach((b) => b.classList.toggle('on', b === el)); recHint(); },
     payPick(d, el) { const w = el.closest('.field'); w.querySelector('[name=from]').value = d.v; w.querySelectorAll('.dacc-b').forEach((b) => b.classList.toggle('on', b === el)); recHint(); },
     recType(d) { const rec = sheet.rec; rec.x.amount = Math.abs(parseAmt(val('amt'))); rec.x.memo = val('memo'); rec.x.date = val('date'); rec.f.type = d.k; rec.f.cat = d.k === 'income' ? '급여' : rec.f.cat === '급여' ? last.cat || '식비' : rec.f.cat; paintSheet(); },
     recCat(d) { sheet.rec.f.cat = d.c; document.querySelectorAll('#sheet .cat').forEach((b) => b.classList.toggle('on', b.dataset.c === d.c)); recHint(); },
