@@ -775,23 +775,23 @@
 
   // ===== 가계부 =====
   // 분류 색·아이콘 (주간 보고서와 같은 색)
-  const CATC = { '식비': '#f0782f', '카페·간식': '#eab308', '쇼핑': '#e0618f', '교통': '#3182f6', '생활': '#2fb07a', '의료': '#22a8b0', '경조사': '#9b7be0', '주거': '#8a9a5b', '통신': '#5e7fe0', '구독': '#9b7fc4', '보험': '#7c8b99', '기타': '#a3a3a3', '수입': '#1b64da' };
+  const CATC = { '식비': '#f0782f', '카페·간식': '#eab308', '쇼핑': '#e0618f', '교통': '#3182f6', '생활': '#2fb07a', '의료': '#22a8b0', '경조사': '#9b7be0', '주거': '#84a83a', '통신': '#1e3a8a', '구독': '#d94b4b', '보험': '#8b5e34', '기타': '#a3a3a3', '수입': '#1b64da' };
   const CATI = {
-    '식비': '<path d="M7 3v8a2 2 0 0 0 2 2v8M5 3v5M9 3v5M17 3c-2 2-2 7 0 9v9"/>',
-    '카페·간식': '<path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 10h1.5a2.5 2.5 0 0 1 0 5H17M8 3v3M12 3v3"/>',
-    '쇼핑': '<path d="M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2"/>',
-    '교통': '<path d="M6 4h12a2 2 0 0 1 2 2v10H4V6a2 2 0 0 1 2-2zM4 11h16M7 19v1M17 19v1M8 16h.01M16 16h.01"/>',
-    '생활': '<path d="M4 11l8-7 8 7v9H4zM10 20v-5h4v5"/>',
-    '주거': '<path d="M4 11l8-7 8 7v9H4zM10 20v-5h4v5"/>',
-    '의료': '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
-    '경조사': '<path d="M4 10h16v10H4zM3 7h18v3H3zM12 7v13M12 7c-1-3-5-3-5-1s5 1 5 1 5 1 5-1-4-2-5 1"/>',
-    '통신': '<path d="M8 3h8a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM11 18h2"/>',
-    '구독': '<path d="M20 11a8 8 0 0 0-14-5L4 8M4 4v4h4M4 13a8 8 0 0 0 14 5l2-2M20 20v-4h-4"/>',
-    '보험': '<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/>',
-    '수입': '<path d="M12 19V5M6 11l6-6 6 6"/>',
+    '식비': '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3zm0 0v7"/>',
+    '카페·간식': '<path d="M10 2v2M14 2v2M6 2v2"/><path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"/>',
+    '쇼핑': '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>',
+    '교통': '<rect x="4" y="3" width="16" height="15" rx="3"/><path d="M4 11h16M8 21l1-3M16 21l-1-3"/><path d="M8 14.5h.01M16 14.5h.01"/>',
+    '생활': '<path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><path d="m3.3 7 8.7 5 8.7-5"/>',
+    '주거': '<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .7-1.5l7-6a2 2 0 0 1 2.6 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+    '의료': '<path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7z"/><path d="m8.5 8.5 7 7"/>',
+    '경조사': '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"/>',
+    '통신': '<rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/>',
+    '구독': '<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',
+    '보험': '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>',
+    '수입': '<rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/>',
   };
   const catColor = (c) => CATC[c] || CATC['기타'];
-  const catIcon = (c) => '<span class="bk-ic" style="background:' + catColor(c) + '"><svg viewBox="0 0 24 24">' + (CATI[c] || '<circle cx="12" cy="12" r="2.5"/>') + '</svg></span>';
+  const catIcon = (c) => '<span class="bk-ic" style="--c:' + catColor(c) + '"><svg viewBox="0 0 24 24">' + (CATI[c] || '<circle cx="12" cy="12" r="1"/><circle cx="7" cy="12" r="1"/><circle cx="17" cy="12" r="1"/>') + '</svg></span>';
   const catPill = (c) => '<span class="bk-pill" style="--c:' + catColor(c) + '">' + esc(c) + '</span>';
   function bookScreen() {
     const P = view.P; const f = C.flow(S, P, today()); const t = today();
@@ -807,11 +807,10 @@
       const big = spend.slice().sort((a, b) => b.amount - a.amount)[0];
       const bc = catColor(big.cat || '기타');
       const jo = ((tc.charCodeAt(tc.length - 1) - 0xac00) % 28) ? '이' : '가';
-      sum = '<p class="bk-sum">' + catPill(tc) + jo + ' <b style="color:' + catColor(tc) + '">' + n + '건(' + won(tv) + '원)</b>으로 가장 많았고, 제일 큰 지출은 <b style="color:' + bc + '">' + esc(cleanMemo(big.memo) || big.cat || '기록') + ' ' + won(big.amount) + '원</b>이었어요.</p>';
+      sum = '<p class="bk-sum">' + catPill(tc) + jo + ' <b style="color:' + catColor(tc) + '">' + n + '건(' + won(tv) + '원)</b>으로 가장 많았고,<br>제일 큰 지출은 <b style="color:' + bc + '">' + esc(cleanMemo(big.memo) || big.cat || '기록') + ' ' + won(big.amount) + '원</b>이었어요.</p>';
     }
-    h += '<section class="card"><div class="tri"><div><span>쓴 돈</span><b>' + won(f.spent) + '</b></div><div><span>카드</span><b>' + won(f.spentCard) + '</b></div><div><span>통장·현금</span><b>' + won(cash) + '</b></div></div>' +
-      (f.spent ? '<div class="bk-split"><i style="flex:' + f.spentCard + '"></i><i style="flex:' + cash + '"></i></div>' : '') + sum +
-      (inc ? '<p class="hint">가계부 수입 +' + won(inc) + '원 (급여·대납금은 수입 탭에서 자동으로 들어가요)</p>' : '') + '</section>';
+    h += '<section class="card"><span class="bk-lbl">쓴 돈</span><b class="bk-big">' + won(f.spent) + '원</b>' +
+      (f.spent ? '<div class="bk-split"><i style="flex:' + f.spentCard + '"></i><i style="flex:' + cash + '"></i></div><div class="bk-leg"><span><i></i>카드 <b>' + won(f.spentCard) + '원</b></span><span><i></i>통장·현금 <b>' + won(cash) + '원</b></span></div>' : '') + sum + '</section>';
     h += '<div class="grid2"><button class="btn ghost" data-act="capture">' + I.scan + ' 캡처로 가져오기</button><button class="btn ghost" data-act="addRecord">기록하기</button></div>';
     // 날짜별 달력 (그 달 기간, 일~토)
     const byDay = {}; spend.forEach((r) => { byDay[r.date] = (byDay[r.date] || 0) + r.amount; });
@@ -828,11 +827,11 @@
     // 분류별 도넛 + 범례
     if (cats.length) {
       const R = 15.9155; let off = 25;
-      const segs = cats.map(([c, v]) => { const p = (v / f.spent) * 100; const s = '<circle class="bk-seg' + (view.cat === c ? ' on' : view.cat !== 'all' ? ' dim' : '') + '" cx="21" cy="21" r="' + R + '" stroke="' + catColor(c) + '" stroke-dasharray="' + Math.max(0, p - 0.6).toFixed(2) + ' ' + (100 - Math.max(0, p - 0.6)).toFixed(2) + '" stroke-dashoffset="' + off.toFixed(2) + '" data-act="bookCat" data-k="' + esc(c) + '"/>'; off -= p; return s; }).join('');
+      const segs = cats.map(([c, v]) => { const p = (v / f.spent) * 100; const s = '<circle class="bk-seg' + (view.cat === c ? ' on' : view.cat !== 'all' ? ' dim' : '') + '" cx="21" cy="21" r="' + R + '" stroke="' + catColor(c) + '" stroke-dasharray="' + Math.max(0, p - 0.6).toFixed(2) + ' ' + (100 - Math.max(0, p - 0.6)).toFixed(2) + '" stroke-dashoffset="' + off.toFixed(2) + '" data-act="bookCat" data-k="' + esc(c) + '" data-v="' + won(v) + '"/>'; off -= p; return s; }).join('');
       const sel = view.cat !== 'all' && f.byCat[view.cat] != null;
       const center = sel ? '<span>' + esc(view.cat) + '</span><b>' + won(f.byCat[view.cat]) + '원</b>' : '<span>쓴 돈</span><b>' + won(f.spent) + '원</b>';
-      h += '<section class="card">' + head('어디에 썼나', sel ? '' : cats.length + '개 분류') + '<div class="bk-cat"><div class="bk-donut"><svg viewBox="0 0 42 42">' + segs + '</svg><div>' + center + '</div></div><div class="bk-lg">' +
-        cats.map(([c, v]) => '<button class="' + (view.cat === c ? 'on' : view.cat !== 'all' ? 'dim' : '') + '" data-act="bookCat" data-k="' + esc(c) + '"><i style="background:' + catColor(c) + '"></i><span>' + esc(c) + '</span><em>' + Math.round((v / f.spent) * 100) + '%</em><b>' + won(v) + '원</b></button>').join('') + '</div></div></section>';
+      h += '<section class="card"><div class="bk-cat" data-tot="' + won(f.spent) + '"><div class="bk-donut"><svg viewBox="0 0 42 42">' + segs + '</svg><div class="bk-ctr" data-def="' + esc(center) + '">' + center + '</div></div><div class="bk-lg">' +
+        cats.map(([c, v]) => '<button class="' + (view.cat === c ? 'on' : view.cat !== 'all' ? 'dim' : '') + '" data-act="bookCat" data-k="' + esc(c) + '" data-v="' + won(v) + '"><i style="background:' + catColor(c) + '"></i><span>' + esc(c) + '</span><b>' + won(v) + '원</b><em>' + Math.round((v / f.spent) * 100) + '%</em></button>').join('') + '</div></div></section>';
     }
     // 목록: 고른 날짜·분류만
     const recs = f.records.filter((r) => (view.cat === 'all' || (r.cat || '기타') === view.cat || (view.cat === '수입' && r.type === 'income')) && (!view.bookDay || r.date === view.bookDay));
@@ -934,7 +933,7 @@
     ]);
     const bf = C.flow(S, P, t);
     h += grp('지출', [
-      item('book', '가계부', '이번 달 쓴 돈 · 날짜별·분류별', won(bf.spent), 'teal', 'book'),
+      item('book', '가계부', '이번 달 쓴 돈 · 날짜별·분류별', won(bf.spent), 'orange', 'book'),
       item('fixed', '구독·고정비', fx.length + '개 · 통신비·보험·구독', '월 ' + won(fx.reduce((a, x) => a + x.amount, 0)), 'blue', 'mRepeat'),
       item('cards', '카드·할부', S.cards.length + '개 카드 · 할부 ' + S.installments.length + '건', won(st.nextCardTotal || 0), 'indigo', 'mCard'),
       item('loans', '대출', '매달 내 부담 ' + won(L.monthlySelf) + '원', won(L.total), 'red', 'mLoan'),
@@ -2291,6 +2290,19 @@
     exportJSON,
     async remigrate() { if (!(await ask('예전 버전 데이터로 바꿀까요?', '지금 앱에 있는 내용이 예전 버전 데이터로 바뀌어요.', '바꾸기'))) return; S = fromV1(readJSON(OLDKEY)); save(); location.hash = '#/home'; render(); toast('예전 데이터를 가져왔어요'); },
   };
+  // 가계부 도넛·범례: 마우스를 올리면 같은 분류 조각·줄을 같이 강조하고 가운데에 금액
+  document.addEventListener('mouseover', (ev) => {
+    const box = ev.target.closest && ev.target.closest('.bk-cat'); if (!box) return;
+    const k = (ev.target.closest('[data-k]') || {}).dataset; const ctr = box.querySelector('.bk-ctr');
+    box.querySelectorAll('[data-k]').forEach((x) => x.classList.toggle('hov', !!(k && x.dataset.k === k.k)));
+    box.classList.toggle('hovering', !!k);
+    ctr.innerHTML = k ? '<span>' + esc(k.k) + '</span><b>' + k.v + '원</b>' : ctr.dataset.def;
+  });
+  document.addEventListener('mouseout', (ev) => {
+    const box = ev.target.closest && ev.target.closest('.bk-cat'); if (!box || (ev.relatedTarget && box.contains(ev.relatedTarget))) return;
+    box.querySelectorAll('.hov').forEach((x) => x.classList.remove('hov')); box.classList.remove('hovering');
+    const ctr = box.querySelector('.bk-ctr'); ctr.innerHTML = ctr.dataset.def;
+  });
   document.addEventListener('click', (ev) => {
     const el = ev.target.closest('[data-act]');
     if (!el) { if (ev.target.id === 'scrim') closeSheet(); return; }
