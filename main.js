@@ -199,8 +199,17 @@
       morph(x, y);
     }
   }
+  // 분류 이름 바꾸기: '카페' → '카페·간식' (주간 보고서와 같게, 온 2026-12-10). 예전 기록도 같이 옮김
+  function renameCats() {
+    const map = { '카페': '카페·간식' }; let ch = false;
+    S.categories = (S.categories || []).map((c) => { if (map[c]) { ch = true; return map[c]; } return c; }).filter((c, i, a) => a.indexOf(c) === i);
+    for (const r of S.records || []) if (map[r.cat]) { r.cat = map[r.cat]; ch = true; }
+    for (const f of S.fixed || []) if (map[f.cat]) { f.cat = map[f.cat]; ch = true; }
+    if (ch) save();
+  }
   function render() {
     const app = document.getElementById('app');
+    renameCats();
     for (const f of S.fixed) if (f.base) f.amount = C.fixedAmount(f, curP());
     // 통장 없이 적어 둔 수입은 통장이 생기면 같은 은행 통장(없으면 첫 입출금 통장)으로
     if (S.onboard == null && S.accounts.length && S.incomes.some((x) => !acct(x.accountId))) { for (const x of S.incomes) if (!acct(x.accountId)) x.accountId = (accOfBank(x.bank) || acct((salaryOf() || {}).accountId) || S.accounts.find((a) => a.type === 'bank') || S.accounts[0]).id; save(); }
@@ -1239,7 +1248,7 @@
   const refVal = (r) => (r ? r.type + ':' + r.id : '');
   let last = readJSON('money.v2.last') || {};
   function recordSheet(existing, preset) {
-    const x = existing ? JSON.parse(JSON.stringify(existing)) : Object.assign({ type: 'expense', amount: 0, date: today(), memo: '', cat: last.cat || '식비', from: refOf(last.method) || (S.accounts[0] ? { type: 'account', id: S.accounts[0].id } : null) }, preset || {});
+    const x = existing ? JSON.parse(JSON.stringify(existing)) : Object.assign({ type: 'expense', amount: 0, date: today(), memo: '', cat: (last.cat === '카페' ? '카페·간식' : last.cat) || '식비', from: refOf(last.method) || (S.accounts[0] ? { type: 'account', id: S.accounts[0].id } : null) }, preset || {});
     if (existing && existing.type === 'settle') return settleEdit(existing);
     const f = { type: x.type, cat: x.cat };
     openSheet({

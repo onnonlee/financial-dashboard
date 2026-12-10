@@ -454,7 +454,7 @@
     return {
       v: 2, settings: { payDay: 25 },
       accounts: [], cards: [], fixed: [], loans: [], installments: [], incomes: [], extras: [], debts: [], records: [], over: {},
-      categories: ['식비', '카페', '교통', '쇼핑', '생활', '의료', '경조사', '주거', '통신', '구독', '보험', '기타'],
+      categories: ['식비', '카페·간식', '교통', '쇼핑', '생활', '의료', '경조사', '주거', '통신', '구독', '보험', '기타'],
     };
   }
 
