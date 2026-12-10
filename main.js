@@ -783,7 +783,7 @@
     '교통': '<rect x="4" y="3" width="16" height="15" rx="3"/><path d="M4 11h16M8 21l1-3M16 21l-1-3"/><path d="M8 14.5h.01M16 14.5h.01"/>',
     '생활': '<path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><path d="m3.3 7 8.7 5 8.7-5"/>',
     '주거': '<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .7-1.5l7-6a2 2 0 0 1 2.6 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
-    '의료': '<path d="M11 2a2 2 0 0 0-2 2v5H4a2 2 0 0 0-2 2v2c0 1.1.9 2 2 2h5v5c0 1.1.9 2 2 2h2a2 2 0 0 0 2-2v-5h5a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2h-5V4a2 2 0 0 0-2-2h-2z"/>',
+    '의료': '<path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7z"/><path d="m8.5 8.5 7 7"/>',
     '경조사': '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"/>',
     '통신': '<rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/>',
     '구독': '<path d="M8 2v4M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="m9 16 2 2 4-4"/>',
@@ -1327,7 +1327,7 @@
             groups.map(([k, , items]) => '<div class="dacc pk-list" data-k="' + k + '"' + (k === kind ? '' : ' hidden') + '>' + items.map(([v, ic, nm]) => '<button class="dacc-b' + (v === cur ? ' on' : '') + (ic ? '' : ' noic') + '" data-act="payPick" data-v="' + v + '">' + ic + '<span>' + esc(nm) + '</span></button>').join('') + '</div>').join('') +
             '<input type="hidden" name="from" value="' + cur + '"></div>';
           // 새로 적을 때만: 카드면 할부로 넣을 수 있음 (저장하면 카드 할부 목록에 들어감)
-          if (!existing) h += '<div class="field rc-inst"' + (kind === 'card' ? '' : ' hidden') + '><span class="lab">할부</span><div class="rc-im">' + [1, 2, 3, 6, 10, 12].map((n) => '<button class="rc-i' + ((f.inst || 1) === n ? ' on' : '') + '" data-act="recInst" data-n="' + n + '">' + (n === 1 ? '일시불' : n + '개월') + '</button>').join('') + '</div></div>';
+          if (!existing) h += '<div class="field rc-inst"' + (kind === 'card' ? '' : ' hidden') + '><span class="lab">할부 <em class="rc-note">안 고르면 일시불</em></span><div class="rc-im">' + [2, 3, 6, 10, 12].map((n) => '<button class="rc-i' + ((f.inst || 1) === n ? ' on' : '') + '" data-act="recInst" data-n="' + n + '">' + n + '개월</button>').join('') + '</div></div>';
         }
         if (f.type === 'income') h += '<label class="field"><span class="lab">들어온 계좌</span><select class="input" name="to" data-live="hint">' + methodOptions(refVal(x.to), false) + '</select></label>';
         if (f.type === 'transfer') h += '<div class="grid2"><label class="field"><span class="lab">보낸 계좌</span><select class="input" name="from">' + methodOptions(refVal(x.from), false) + '</select></label><label class="field"><span class="lab">받은 계좌</span><select class="input" name="to">' + methodOptions(refVal(x.to) || (S.accounts[1] ? 'account:' + S.accounts[1].id : ''), false) + '</select></label></div>';
@@ -2169,7 +2169,7 @@
     editRecord(d) { const r = S.records.find((x) => x.id === d.id); if (r) recordSheet(r); },
     payKind(d, el) { const w = el.closest('.field'); w.querySelectorAll('.pk-seg button').forEach((b) => b.classList.toggle('on', b === el)); w.querySelectorAll('.pk-list').forEach((l) => { l.hidden = l.dataset.k !== d.k; }); const ri = document.querySelector('#sheet .rc-inst'); if (ri) ri.hidden = d.k !== 'card';
       const list = w.querySelector('.pk-list[data-k="' + d.k + '"]'); const on = list.querySelector('.dacc-b.on') || list.querySelector('.dacc-b'); if (on) A.payPick(on.dataset, on); },
-    recInst(d, el) { sheet.rec.f.inst = Number(d.n); el.parentNode.querySelectorAll('.rc-i').forEach((b) => b.classList.toggle('on', b === el)); recHint(); },
+    recInst(d, el) { const n = Number(d.n); sheet.rec.f.inst = sheet.rec.f.inst === n ? 1 : n; el.parentNode.querySelectorAll('.rc-i').forEach((b) => b.classList.toggle('on', Number(b.dataset.n) === sheet.rec.f.inst)); recHint(); },
     payPick(d, el) { const w = el.closest('.field'); w.querySelector('[name=from]').value = d.v; w.querySelectorAll('.dacc-b').forEach((b) => b.classList.toggle('on', b === el)); recHint(); },
     recType(d) { const rec = sheet.rec; rec.x.amount = Math.abs(parseAmt(val('amt'))); rec.x.memo = val('memo'); rec.x.date = val('date'); rec.f.type = d.k; rec.f.cat = d.k === 'income' ? '급여' : rec.f.cat === '급여' ? last.cat || '식비' : rec.f.cat; paintSheet(); },
     recCat(d) { sheet.rec.f.cat = d.c; document.querySelectorAll('#sheet .cat').forEach((b) => b.classList.toggle('on', b.dataset.c === d.c)); recHint(); },
