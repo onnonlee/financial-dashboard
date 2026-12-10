@@ -4,7 +4,7 @@
   const C = window.Core;
   const KEY = 'money.v2';
   const OLDKEY = 'money.v1';
-  const VERSION = '4.66';
+  const VERSION = '4.67';
 
   // ---------- 저장 ----------
   const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -1326,8 +1326,8 @@
           h += '<div class="field"><div class="pk-top"><span class="lab">결제수단</span><div class="pk-seg">' + groups.map(([k, l]) => '<button data-act="payKind" data-k="' + k + '"' + (k === kind ? ' class="on"' : '') + '>' + l + '</button>').join('') + '</div></div>' +
             groups.map(([k, , items]) => '<div class="dacc pk-list" data-k="' + k + '"' + (k === kind ? '' : ' hidden') + '>' + items.map(([v, ic, nm]) => '<button class="dacc-b' + (v === cur ? ' on' : '') + (ic ? '' : ' noic') + '" data-act="payPick" data-v="' + v + '">' + ic + '<span>' + esc(nm) + '</span></button>').join('') + '</div>').join('') +
             '<input type="hidden" name="from" value="' + cur + '"></div>';
-          // 새로 적을 때만: 카드면 할부로 넣을 수 있음 (저장하면 카드 할부 목록에 들어감)
-          if (!existing) h += '<div class="field rc-inst"' + (kind === 'card' ? '' : ' hidden') + '><span class="lab">할부 <em class="rc-note">안 고르면 일시불</em></span><div class="rc-im">' + [2, 3, 6, 10, 12].map((n) => '<button class="rc-i' + ((f.inst || 1) === n ? ' on' : '') + '" data-act="recInst" data-n="' + n + '">' + n + '개월</button>').join('') + '</div></div>';
+          // 카드면 할부로 넣을 수 있음 (저장하면 카드 할부 목록에 들어감, 고치기에선 그 기록을 할부로 옮김)
+          h += '<div class="field rc-inst"' + (kind === 'card' ? '' : ' hidden') + '><span class="lab">할부 <em class="rc-note">안 고르면 일시불</em></span><div class="rc-im">' + [2, 3, 6, 10, 12].map((n) => '<button class="rc-i' + ((f.inst || 1) === n ? ' on' : '') + '" data-act="recInst" data-n="' + n + '">' + n + '개월</button>').join('') + '</div></div>';
         }
         if (f.type === 'income') h += '<label class="field"><span class="lab">들어온 계좌</span><select class="input" name="to" data-live="hint">' + methodOptions(refVal(x.to), false) + '</select></label>';
         if (f.type === 'transfer') h += '<div class="grid2"><label class="field"><span class="lab">보낸 계좌</span><select class="input" name="from">' + methodOptions(refVal(x.from), false) + '</select></label><label class="field"><span class="lab">받은 계좌</span><select class="input" name="to">' + methodOptions(refVal(x.to) || (S.accounts[1] ? 'account:' + S.accounts[1].id : ''), false) + '</select></label></div>';
@@ -1357,13 +1357,14 @@
     const { f, existing } = sheet.rec;
     const amount = Math.abs(parseAmt(val('amt'))); if (!amount) return toast('금액을 적어 주세요');
     const fr = refOf(val('from'));
-    if (!existing && f.type === 'expense' && (f.inst || 1) > 1 && fr && fr.type === 'card') {
+    if (f.type === 'expense' && (f.inst || 1) > 1 && fr && fr.type === 'card') {
       // 할부: 기록 대신 카드 할부로 넣음. 나누고 남는 원은 첫 달에 (카드사 방식)
       const n = f.inst; const base = Math.floor(amount / n); const first = amount - base * (n - 1); const d = val('date') || today();
       const name = (val('memo') || '').trim() || f.cat || '할부';
       const y = { id: uid(), name, cardId: fr.id, startMonth: C.payMonthOf(card(fr.id), d), months: n, amount: first, note: md(d) + ' · 총 ' + won(amount) + '원 · ' + f.cat };
       if (first !== base) y.amounts = [first].concat(Array(n - 1).fill(base));
       S.installments.push(y);
+      if (existing) S.records = S.records.filter((x) => x.id !== existing.id);
       last = { cat: f.cat, method: refVal(fr) }; try { localStorage.setItem('money.v2.last', JSON.stringify(last)); } catch (e) { /* 편의 기능 */ }
       save(); closeSheet(); render(); return toast(n + '개월 할부로 넣었어요 · 카드 화면 할부에서 볼 수 있어요');
     }
