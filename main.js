@@ -694,7 +694,7 @@
     const used = od ? Math.max(0, -x.balance) : 0;
     return row({ act: 'balance', data: { id: a.id }, lead: acctChip(a), t: esc(a.name) + (a.include === false ? badge('합계 제외', 'gray') : ''), s: od ? won(used) + ' / ' + won(a.limit) + ' 사용' : ago(a.balanceAt), extra: od && a.limit ? meter(used / a.limit) : '', amt: wonS(x.available), end: od ? '남은 한도' : '' });
   }
-  function recRow(r) {
+  function recRow(r, ic) {
     const plus = r.type === 'income' || (r.type === 'settle' && r.to);
     const isT = r.type === 'transfer';
     // 카드로 쓴 것: 이름 옆 뱃지로 매입/미매입(지금 카드값 기준). 메모에 적힌 '(…미매입)' 글자는 보여줄 때 뺌(온)
@@ -704,7 +704,7 @@
       if (it) mb = it.included ? badge('매입', 'gray') : badge('미매입', 'warn');
     }
     const memo = cleanMemo(r.memo);
-    return row({ act: 'editRecord', data: { id: r.id }, t: esc(isT ? refName(r.from) + ' → ' + refName(r.to) : memo || r.cat || '기록') + mb, s: md(r.date) + (r.cat && r.memo ? ' · ' + esc(r.cat) : '') + ' · ' + esc(isT ? '이체' : refName(r.from || r.to) || (r.type === 'expense' ? '현금' : '')), amt: isT ? won(r.amount) : (plus ? '+' : '') + won(r.amount), amtCls: plus ? 'in' : isT ? 'muted' : '' });
+    return row({ act: 'editRecord', data: { id: r.id }, lead: ic && !isT ? catIcon(r.type === 'income' ? '수입' : r.cat || '기타') : null, t: esc(isT ? refName(r.from) + ' → ' + refName(r.to) : memo || r.cat || '기록') + mb, s: md(r.date) + (r.cat && r.memo ? ' · ' + esc(r.cat) : '') + ' · ' + esc(isT ? '이체' : refName(r.from || r.to) || (r.type === 'expense' ? '현금' : '')), amt: isT ? won(r.amount) : (plus ? '+' : '') + won(r.amount), amtCls: plus ? 'in' : isT ? 'muted' : '' });
   }
   function schedRow(x, P) {
     const st = x.skip ? badge('건너뜀', 'gray') : x.edited ? badge('이번 달만', 'blue') : '';
@@ -774,24 +774,78 @@
   }
 
   // ===== 가계부 =====
+  // 분류 색·아이콘 (주간 보고서와 같은 색)
+  const CATC = { '식비': '#f0782f', '카페·간식': '#eab308', '쇼핑': '#e0618f', '교통': '#3182f6', '생활': '#2fb07a', '의료': '#22a8b0', '경조사': '#9b7be0', '주거': '#8a9a5b', '통신': '#5e7fe0', '구독': '#9b7fc4', '보험': '#7c8b99', '기타': '#a3a3a3', '수입': '#1b64da' };
+  const CATI = {
+    '식비': '<path d="M7 3v8a2 2 0 0 0 2 2v8M5 3v5M9 3v5M17 3c-2 2-2 7 0 9v9"/>',
+    '카페·간식': '<path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 10h1.5a2.5 2.5 0 0 1 0 5H17M8 3v3M12 3v3"/>',
+    '쇼핑': '<path d="M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2"/>',
+    '교통': '<path d="M6 4h12a2 2 0 0 1 2 2v10H4V6a2 2 0 0 1 2-2zM4 11h16M7 19v1M17 19v1M8 16h.01M16 16h.01"/>',
+    '생활': '<path d="M4 11l8-7 8 7v9H4zM10 20v-5h4v5"/>',
+    '주거': '<path d="M4 11l8-7 8 7v9H4zM10 20v-5h4v5"/>',
+    '의료': '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
+    '경조사': '<path d="M4 10h16v10H4zM3 7h18v3H3zM12 7v13M12 7c-1-3-5-3-5-1s5 1 5 1 5 1 5-1-4-2-5 1"/>',
+    '통신': '<path d="M8 3h8a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM11 18h2"/>',
+    '구독': '<path d="M20 11a8 8 0 0 0-14-5L4 8M4 4v4h4M4 13a8 8 0 0 0 14 5l2-2M20 20v-4h-4"/>',
+    '보험': '<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/>',
+    '수입': '<path d="M12 19V5M6 11l6-6 6 6"/>',
+  };
+  const catColor = (c) => CATC[c] || CATC['기타'];
+  const catIcon = (c) => '<span class="bk-ic" style="background:' + catColor(c) + '"><svg viewBox="0 0 24 24">' + (CATI[c] || '<circle cx="12" cy="12" r="2.5"/>') + '</svg></span>';
+  const catPill = (c) => '<span class="bk-pill" style="--c:' + catColor(c) + '">' + esc(c) + '</span>';
   function bookScreen() {
-    const P = view.P; const f = C.flow(S, P, today());
-    const recs = f.records.filter((r) => view.cat === 'all' || r.cat === view.cat || (view.cat === '수입' && r.type === 'income'));
-    let h = periodBar();
+    const P = view.P; const f = C.flow(S, P, today()); const t = today();
+    const spend = f.records.filter((r) => r.type === 'expense');
     const inc = f.records.filter((r) => r.type === 'income').reduce((a, r) => a + r.amount, 0);
-    h += '<section class="card"><div class="tri"><div><span>쓴 돈</span><b>' + won(f.spent) + '</b></div><div><span>카드</span><b>' + won(f.spentCard) + '</b></div><div><span>통장·현금</span><b>' + won(f.spent - f.spentCard) + '</b></div></div>' +
+    let h = periodBar();
+    // 요약: 숫자 세 칸 + 카드/현금 한 줄 막대 + 한 줄 요약
+    const cash = f.spent - f.spentCard;
+    const cats = Object.entries(f.byCat).sort((a, b) => b[1] - a[1]);
+    let sum = '';
+    if (cats.length) {
+      const [tc, tv] = cats[0]; const n = spend.filter((r) => (r.cat || '기타') === tc).length;
+      const big = spend.slice().sort((a, b) => b.amount - a.amount)[0];
+      const bc = catColor(big.cat || '기타');
+      const jo = ((tc.charCodeAt(tc.length - 1) - 0xac00) % 28) ? '이' : '가';
+      sum = '<p class="bk-sum">' + catPill(tc) + jo + ' <b style="color:' + catColor(tc) + '">' + n + '건(' + won(tv) + '원)</b>으로 가장 많았고, 제일 큰 지출은 <b style="color:' + bc + '">' + esc(cleanMemo(big.memo) || big.cat || '기록') + ' ' + won(big.amount) + '원</b>이었어요.</p>';
+    }
+    h += '<section class="card"><div class="tri"><div><span>쓴 돈</span><b>' + won(f.spent) + '</b></div><div><span>카드</span><b>' + won(f.spentCard) + '</b></div><div><span>통장·현금</span><b>' + won(cash) + '</b></div></div>' +
+      (f.spent ? '<div class="bk-split"><i style="flex:' + f.spentCard + '"></i><i style="flex:' + cash + '"></i></div>' : '') + sum +
       (inc ? '<p class="hint">가계부 수입 +' + won(inc) + '원 (급여·대납금은 수입 탭에서 자동으로 들어가요)</p>' : '') + '</section>';
     h += '<div class="grid2"><button class="btn ghost" data-act="capture">' + I.scan + ' 캡처로 가져오기</button><button class="btn ghost" data-act="addRecord">기록하기</button></div>';
-    const cats = Object.entries(f.byCat).sort((a, b) => b[1] - a[1]);
-    if (cats.length) h += '<div class="chips">' + [['all', '전체']].concat(cats.map(([c]) => [c, c])).map(([k, l]) => '<button class="chip' + (view.cat === k ? ' on' : '') + '" data-act="bookCat" data-k="' + esc(k) + '">' + esc(l) + (k !== 'all' ? ' ' + won(f.byCat[k]) : '') + '</button>').join('') + '</div>';
+    // 날짜별 달력 (그 달 기간, 일~토)
+    const byDay = {}; spend.forEach((r) => { byDay[r.date] = (byDay[r.date] || 0) + r.amount; });
+    const maxD = Object.keys(byDay).sort((a, b) => byDay[b] - byDay[a])[0];
+    const start = new Date(f.start + 'T00:00:00'); const endD = new Date(f.end + 'T00:00:00');
+    const cells = []; for (let i = 0; i < start.getDay(); i++) cells.push('<span></span>');
+    for (const d = new Date(start); d <= endD; d.setDate(d.getDate() + 1)) {
+      const k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      const v = byDay[k] || 0;
+      const cls = (k === view.bookDay ? ' on' : '') + (k === t ? ' today' : '') + (k > t ? ' later' : '') + (k === maxD ? ' top' : '');
+      cells.push('<button class="bk-d' + cls + '" data-act="bookDay" data-k="' + k + '"><span>' + (d.getDate() === 1 || k === f.start ? (d.getMonth() + 1) + '/' : '') + d.getDate() + '</span><b>' + (v ? won(v) : '') + '</b></button>');
+    }
+    h += '<section class="card">' + head('날짜별', maxD ? '가장 많이 쓴 날 ' + md(maxD) : '') + '<div class="bk-cal">' + '일월화수목금토'.split('').map((w) => '<em>' + w + '</em>').join('') + cells.join('') + '</div></section>';
+    // 분류별 도넛 + 범례
+    if (cats.length) {
+      const R = 15.9155; let off = 25;
+      const segs = cats.map(([c, v]) => { const p = (v / f.spent) * 100; const s = '<circle class="bk-seg' + (view.cat === c ? ' on' : view.cat !== 'all' ? ' dim' : '') + '" cx="21" cy="21" r="' + R + '" stroke="' + catColor(c) + '" stroke-dasharray="' + Math.max(0, p - 0.6).toFixed(2) + ' ' + (100 - Math.max(0, p - 0.6)).toFixed(2) + '" stroke-dashoffset="' + off.toFixed(2) + '" data-act="bookCat" data-k="' + esc(c) + '"/>'; off -= p; return s; }).join('');
+      const sel = view.cat !== 'all' && f.byCat[view.cat] != null;
+      const center = sel ? '<span>' + esc(view.cat) + '</span><b>' + won(f.byCat[view.cat]) + '원</b>' : '<span>쓴 돈</span><b>' + won(f.spent) + '원</b>';
+      h += '<section class="card">' + head('어디에 썼나', sel ? '' : cats.length + '개 분류') + '<div class="bk-cat"><div class="bk-donut"><svg viewBox="0 0 42 42">' + segs + '</svg><div>' + center + '</div></div><div class="bk-lg">' +
+        cats.map(([c, v]) => '<button class="' + (view.cat === c ? 'on' : view.cat !== 'all' ? 'dim' : '') + '" data-act="bookCat" data-k="' + esc(c) + '"><i style="background:' + catColor(c) + '"></i><span>' + esc(c) + '</span><em>' + Math.round((v / f.spent) * 100) + '%</em><b>' + won(v) + '원</b></button>').join('') + '</div></div></section>';
+    }
+    // 목록: 고른 날짜·분류만
+    const recs = f.records.filter((r) => (view.cat === 'all' || (r.cat || '기타') === view.cat || (view.cat === '수입' && r.type === 'income')) && (!view.bookDay || r.date === view.bookDay));
+    const fl = [view.bookDay ? md(view.bookDay) : '', view.cat !== 'all' ? view.cat : ''].filter(Boolean).join(' · ');
+    if (fl) h += '<div class="bk-flt"><span>' + esc(fl) + ' 모아 보기</span><button data-act="bookAll">전체 보기</button></div>';
     const days = {};
     recs.slice().sort((a, b) => (a.date === b.date ? b.at - a.at : a.date < b.date ? 1 : -1)).forEach((r) => { (days[r.date] = days[r.date] || []).push(r); });
     const keys = Object.keys(days);
     h += keys.length ? keys.map((d) => {
       const out = days[d].filter((r) => r.type === 'expense').reduce((a, r) => a + r.amount, 0);
       const wd = '일월화수목금토'[new Date(d + 'T00:00:00').getDay()];
-      return '<section class="card tight"><div class="day-head"><span>' + md(d) + ' (' + wd + ')</span><span>' + (out ? '−' + won(out) : '') + '</span></div>' + days[d].map(recRow).join('') + '</section>';
-    }).join('') : '<section class="card"><button class="empty-cta" data-act="addRecord">이 달 기록이 없어요. + 버튼으로 기록해 보세요 ' + I.right + '</button></section>';
+      return '<section class="card tight"><div class="day-head"><span>' + md(d) + ' (' + wd + ')</span><span>' + (out ? '−' + won(out) : '') + '</span></div>' + days[d].map((r) => recRow(r, true)).join('') + '</section>';
+    }).join('') : fl ? '<section class="card"><p class="hint center">이 날은 기록이 없어요</p></section>' : '<section class="card"><button class="empty-cta" data-act="addRecord">이 달 기록이 없어요. + 버튼으로 기록해 보세요 ' + I.right + '</button></section>';
     return h;
   }
 
@@ -2062,7 +2116,7 @@
   // ---------- 동작 ----------
   const A = {
     closeSheet,
-    period(d) { view.P = C.addMonths(view.P, Number(d.d)); render(); },
+    period(d) { view.P = C.addMonths(view.P, Number(d.d)); view.bookDay = ''; render(); },
     cardMonthPick() { if (!cardBase) return; const cur = C.addMonths(cardBase, cardShift); pickYear = Number(cur.slice(0, 4));
       // 위에서 연도 고르고 아래 1~12월
       openSheet({ title: '몇 월 카드값을 볼까요?', body: () => '<div class="ypick"><button class="icon-btn" data-act="cardYear" data-d="-1" aria-label="이전 해">' + I.left + '</button><b>' + pickYear + '년</b><button class="icon-btn" data-act="cardYear" data-d="1" aria-label="다음 해">' + I.rightL + '</button></div>' +
@@ -2088,7 +2142,9 @@
 
     saveRecord,
     async deleteRecord(d) { if (!(await ask('이 기록을 지울까요?', '잔액과 흐름에서도 같이 빠져요.', '지우기', true))) return; S.records = S.records.filter((x) => x.id !== d.id); save(); closeSheet(); render(); toast('지웠어요 · 잔액과 흐름에서도 빠졌어요'); },
-    bookCat(d) { view.cat = d.k; render(); },
+    bookCat(d) { view.cat = view.cat === d.k ? 'all' : d.k; render(); },
+    bookDay(d) { view.bookDay = view.bookDay === d.k ? '' : d.k; render(); },
+    bookAll() { view.cat = 'all'; view.bookDay = ''; render(); },
     goBook() { location.hash = '#/book'; },
     bankOpen(d) { bankPop(d.f); },
     bankClose() { bankClose(); },
