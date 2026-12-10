@@ -4,7 +4,7 @@
   const C = window.Core;
   const KEY = 'money.v2';
   const OLDKEY = 'money.v1';
-  const VERSION = '4.68';
+  const VERSION = '4.69';
 
   // ---------- 저장 ----------
   const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -1439,7 +1439,9 @@
     openSheet({
       title: it.name + ' ' + mName(m) + ' 결제', focus: '[name=amt]',
       body: () => field({ name: 'amt', label: '이번 달 금액', type: 'money', value: it.amount, sub: '고지서나 카드앱에 찍힌 금액을 적어 주세요' }),
-      foot: () => '<button class="btn" data-act="reflEditSave" data-k="' + esc(k) + '" data-id="' + id + '" data-m="' + m + '">저장</button>',
+      // 할부면 이번 달 금액 말고 할부 자체(개월·금액)를 고치거나 지울 수 있게
+      foot: () => '<button class="btn" data-act="reflEditSave" data-k="' + esc(k) + '" data-id="' + id + '" data-m="' + m + '">저장</button>' +
+        (it.src === 'inst' ? '<button class="btn ghost" data-act="editInst" data-id="' + esc(it.id) + '">할부 고치기 · 삭제</button>' : ''),
     });
   }
   function toggleRefl(k, id, m) {
