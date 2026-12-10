@@ -4,7 +4,7 @@
   const C = window.Core;
   const KEY = 'money.v2';
   const OLDKEY = 'money.v1';
-  const VERSION = '4.70';
+  const VERSION = '4.71';
 
   // ---------- 저장 ----------
   const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -526,7 +526,7 @@
     h += monthFlowCard(t);
     // 3. 최근 가계부
     const recent = S.records.slice().sort((a, b) => (a.date === b.date ? b.at - a.at : a.date < b.date ? 1 : -1)).slice(0, 3);
-    h += '<section class="card">' + head('최근 기록', '', 'book') + (recent.length ? recent.map(recRow).join('') : '<button class="empty-cta" data-act="addRecord">오늘 쓴 돈을 기록해 보세요 ' + I.right + '</button>') + '</section>';
+    h += '<section class="card">' + head('최근 기록', '', 'book') + (recent.length ? recent.map((r) => recRow(r)).join('') : '<button class="empty-cta" data-act="addRecord">오늘 쓴 돈을 기록해 보세요 ' + I.right + '</button>') + '</section>';
     return h;
   }
 
@@ -681,7 +681,7 @@
     const recent = S.records.slice().sort((a, b) => (a.date === b.date ? b.at - a.at : a.date < b.date ? 1 : -1)).slice(0, 3);
     h += '<section class="card">' + head('이번 달 가계부', won(f.spent) + '원', 'book');
     if (cats.length) { const mx = cats[0][1]; h += '<div class="catbars">' + cats.slice(0, 3).map(([c, v]) => '<div><span>' + esc(c) + '</span><span class="bar"><i style="width:' + (v / mx) * 100 + '%"></i></span><b>' + won(v) + '</b></div>').join('') + '</div>'; }
-    h += recent.length ? recent.map(recRow).join('') : '<button class="empty-cta" data-act="addRecord">오늘 쓴 돈을 기록해 보세요 ' + I.right + '</button>';
+    h += recent.length ? recent.map((r) => recRow(r)).join('') : '<button class="empty-cta" data-act="addRecord">오늘 쓴 돈을 기록해 보세요 ' + I.right + '</button>';
     h += '</section>';
 
     // 6. 갚을·받을 돈
@@ -694,7 +694,7 @@
     const used = od ? Math.max(0, -x.balance) : 0;
     return row({ act: 'balance', data: { id: a.id }, lead: acctChip(a), t: esc(a.name) + (a.include === false ? badge('합계 제외', 'gray') : ''), s: od ? won(used) + ' / ' + won(a.limit) + ' 사용' : ago(a.balanceAt), extra: od && a.limit ? meter(used / a.limit) : '', amt: wonS(x.available), end: od ? '남은 한도' : '' });
   }
-  function recRow(r, ic) {
+  function recRow(r) {
     const plus = r.type === 'income' || (r.type === 'settle' && r.to);
     const isT = r.type === 'transfer';
     // 카드로 쓴 것: 이름 옆 뱃지로 매입/미매입(지금 카드값 기준). 메모에 적힌 '(…미매입)' 글자는 보여줄 때 뺌(온)
@@ -704,7 +704,7 @@
       if (it) mb = it.included ? badge('매입', 'gray') : badge('미매입', 'warn');
     }
     const memo = cleanMemo(r.memo);
-    return row({ act: 'editRecord', data: { id: r.id }, lead: ic && !isT ? catIcon(r.type === 'income' ? '수입' : r.cat || '기타') : null, t: esc(isT ? refName(r.from) + ' → ' + refName(r.to) : memo || r.cat || '기록') + mb, s: md(r.date) + (r.cat && r.memo ? ' · ' + esc(r.cat) : '') + ' · ' + esc(isT ? '이체' : refName(r.from || r.to) || (r.type === 'expense' ? '현금' : '')), amt: isT ? won(r.amount) : (plus ? '+' : '') + won(r.amount), amtCls: plus ? 'in' : isT ? 'muted' : '' });
+    return row({ act: 'editRecord', data: { id: r.id }, lead: !isT ? catIcon(r.type === 'income' ? '수입' : r.cat || '기타') : null, t: esc(isT ? refName(r.from) + ' → ' + refName(r.to) : memo || r.cat || '기록') + mb, s: md(r.date) + (r.cat && r.memo ? ' · ' + esc(r.cat) : '') + ' · ' + esc(isT ? '이체' : refName(r.from || r.to) || (r.type === 'expense' ? '현금' : '')), amt: isT ? won(r.amount) : (plus ? '+' : '') + won(r.amount), amtCls: plus ? 'in' : isT ? 'muted' : '' });
   }
   function schedRow(x, P) {
     const st = x.skip ? badge('건너뜀', 'gray') : x.edited ? badge('이번 달만', 'blue') : '';
@@ -844,7 +844,7 @@
     h += keys.length ? keys.map((d) => {
       const out = days[d].filter((r) => r.type === 'expense').reduce((a, r) => a + r.amount, 0);
       const wd = '일월화수목금토'[new Date(d + 'T00:00:00').getDay()];
-      return '<section class="card tight"><div class="day-head"><span>' + md(d) + ' (' + wd + ')</span><span>' + (out ? '−' + won(out) : '') + '</span></div>' + days[d].map((r) => recRow(r, true)).join('') + '</section>';
+      return '<section class="card tight"><div class="day-head"><span>' + md(d) + ' (' + wd + ')</span><span>' + (out ? '−' + won(out) : '') + '</span></div>' + days[d].map((r) => recRow(r)).join('') + '</section>';
     }).join('') : fl ? '<section class="card"><p class="hint center">이 날은 기록이 없어요</p></section>' : '<section class="card"><button class="empty-cta" data-act="addRecord">이 달 기록이 없어요. + 버튼으로 기록해 보세요 ' + I.right + '</button></section>';
     return h;
   }
@@ -858,7 +858,7 @@
       '<div class="hero-lines">' + [['월 유입', L.income, 'in'], ['해당 월 카드값', -L.card], ['통장 고정비', -L.fixed], ['대출·이자·상환', -L.loan], ['가계부 통장 지출', -L.living], ['정산·기타', -L.other]].filter((x, i) => i < 4 || x[1]).map(([l, n, c]) => '<div><span>' + l + '</span><b' + (c ? ' class="' + c + '"' : '') + '>' + (n > 0 ? '+' : n < 0 ? '−' : '') + won(n) + '</b></div>').join('') + '</div></section>';
     const ins = f.schedule.filter((x) => x.dir === 'in'); const outs = f.schedule.filter((x) => x.dir === 'out');
     const all = C.schedule(S, P, t).filter((x) => x.skip);
-    h += '<section class="card">' + head('들어오는 돈', '+' + won(L.income)) + (ins.map((x) => schedRow(x, P)).join('') || '<p class="hint">이 달 정기 수입이 없어요</p>') + f.records.filter((r) => r.type === 'income').map(recRow).join('') + '</section>';
+    h += '<section class="card">' + head('들어오는 돈', '+' + won(L.income)) + (ins.map((x) => schedRow(x, P)).join('') || '<p class="hint">이 달 정기 수입이 없어요</p>') + f.records.filter((r) => r.type === 'income').map((r) => recRow(r)).join('') + '</section>';
     h += '<section class="card">' + head('나가는 돈', '날짜순') + (outs.map((x) => schedRow(x, P)).join('') || '<p class="hint">이 달 정기 출금이 없어요</p>') +
       (L.living ? row({ act: 'goBook', t: '가계부 통장·체크 지출', s: f.records.filter((r) => r.type === 'expense' && r.from && r.from.type === 'account').length + '건', amt: won(L.living) }) : '') +
       all.map((x) => schedRow(x, P)).join('') + '</section>';
@@ -1057,7 +1057,7 @@
     let h = periodBar();
     const sch = f.schedule.filter((x) => x.dir === 'in'); const recs = f.records.filter((r) => r.type === 'income');
     h += '<section class="hero plain"><span class="hero-label">' + mName(P) + ' 흐름 반영 총 수입</span><span class="hero-num in">' + won(f.lines.income) + '원</span><div class="mini">' + sch.map((x) => '<div><span>' + esc(x.name) + '</span><b>' + won(x.amount) + '</b></div>').join('') + (recs.length ? '<div><span>가계부 수입</span><b>' + won(recs.reduce((a, r) => a + r.amount, 0)) + '</b></div>' : '') + '</div></section>';
-    h += '<section class="card">' + head('이 달 들어오는 돈', '누르면 실제 금액') + (sch.map((x) => schedRow(x, P)).join('') + recs.map(recRow).join('') || '<p class="hint">없어요</p>') + '</section>';
+    h += '<section class="card">' + head('이 달 들어오는 돈', '누르면 실제 금액') + (sch.map((x) => schedRow(x, P)).join('') + recs.map((r) => recRow(r)).join('') || '<p class="hint">없어요</p>') + '</section>';
     const fam = S.loans.filter((l) => l.familyPayer && l.active !== false);
     h += '<section class="card">' + head('매달 들어오는 돈', '') + S.incomes.map((x) => row({ act: 'editIncome', data: { id: x.id }, cls: x.active === false || (x.until && P > x.until) ? 'off' : '', lead: '<span class="date">' + esc(dayText(x)) + '</span>', t: esc(x.name) + (x.until ? badge(ymName(x.until) + '까지', 'gray') : '') + (x.active === false ? badge('끝남', 'gray') : ''), s: esc((acct(x.accountId) || {}).name || '') + (x.note ? ' · ' + esc(x.note) : ''), amt: amtText(x), amtCls: 'in' })).join('') +
       fam.map((l) => row({ act: 'editLoan', data: { id: l.id }, lead: '<span class="date">' + l.payDay + '일</span>', t: esc(l.familyPayer) + ' 대납금', s: esc(l.name) + ' 납입용 · 대출에서 고쳐요', amt: won(l.familyAmount || l.monthly) + '원', amtCls: 'in' })).join('') +
@@ -1743,7 +1743,7 @@
           const lr = (lab, ctl, cls) => '<label class="erow' + (cls || '') + '"><span>' + lab + '</span>' + ctl + '</label>';
           return '<div class="dsum editing"><div class="dsum-h"><span class="ehd"><em>사유</em><label class="epill">' + ti('reason', d.reason, '사유') + pen + '</label></span><button class="dsum-edit" data-act="debtEditOff">취소</button></div>' +
             '<div class="dsum-kv"><div><span>처음 금액</span><label class="epill">' + pen + mi('amount', d.amount) + '</label></div><div class="ro dleft"><span>남은 금액</span><b>' + won(st.left) + '</b></div></div>' +
-            (hist.length ? '<details class="refl-more dhist"><summary><span>' + (d.dir === 'pay' ? '갚은' : '받은') + ' 금액</span><b>' + won(st.settled) + '</b></summary><div class="sub-list">' + hist.map(recRow).join('') + '</div></details>' : '') + '</div>' +
+            (hist.length ? '<details class="refl-more dhist"><summary><span>' + (d.dir === 'pay' ? '갚은' : '받은') + ' 금액</span><b>' + won(st.settled) + '</b></summary><div class="sub-list">' + hist.map((r) => recRow(r)).join('') + '</div></details>' : '') + '</div>' +
             '<div class="elist"><p class="dpay-h">' + (d.dir === 'pay' ? '상환 계획' : '받을 계획') + '</p>' +
             lr('매달 ' + (d.dir === 'pay' ? '갚기' : '받기'), mi('planMonthly', d.plan && d.plan.monthly, '설정 안 함') + '<i class="echev"></i>') +
             '<label class="erow efrom' + (has ? ' has' : '') + '"><span>언제부터</span><select class="einp" name="planFrom">' + mo + '</select><i class="echev"></i></label>' +
@@ -1756,7 +1756,7 @@
         ((d.plan && d.plan.monthly) || d.due ? '<i class="dsum-gap"></i>' : '') +
         (d.plan && d.plan.monthly ? '<div><span>매달 ' + (d.dir === 'pay' ? '갚기' : '받기') + '</span><b>' + shortWon(d.plan.monthly) + '원 · ' + ymName(d.plan.from) + '부터</b></div>' : '') +
         (d.due ? '<div><span>예정일</span><b>' + md(d.due) + (d.inForecast ? ' · 흐름에 넣음' : '') + '</b></div>' : '') + '</div>' +
-        (hist.length ? '<details class="refl-more dhist"><summary><span>' + (d.dir === 'pay' ? '갚은' : '받은') + ' 금액</span><b>' + won(st.settled) + '</b></summary><div class="sub-list">' + hist.map(recRow).join('') + '</div></details>' : '') + '</div>' +
+        (hist.length ? '<details class="refl-more dhist"><summary><span>' + (d.dir === 'pay' ? '갚은' : '받은') + ' 금액</span><b>' + won(st.settled) + '</b></summary><div class="sub-list">' + hist.map((r) => recRow(r)).join('') + '</div></details>' : '') + '</div>' +
         '<div class="dpay"><p class="dpay-h">' + (d.dir === 'pay' ? '이번에 갚기' : '이번에 받기') + '</p>' +
         field({ name: 'amt', label: '', type: 'money', value: '' }) +
         '<input type="hidden" name="acc" value="account:' + accDef + '"><div class="dacc">' + accs.map((a) => '<button class="dacc-b' + (a.id === accDef ? ' on' : '') + '" data-act="pickAcc" data-v="account:' + a.id + '">' + acctChip(a) + '<span>' + esc(a.name) + '</span></button>').join('') + '</div></div>';
