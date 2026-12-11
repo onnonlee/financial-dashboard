@@ -378,7 +378,26 @@
     const accts = st.accounts.filter((a) => a.type !== 'local' && a.balanceDate);
     const ids = new Set(accts.map((a) => a.id));
     const start = {}; for (const a of accts) start[a.id] = available(a, accountBalance(st, a.id, today));
-    const items = itemsBetween(st, today, end, today).filter((it) => ids.has(it.acct) && it.amount)
+    // 갚을·받을 돈도 통장 계획에 넣음(온): 날짜 정한 것은 그날, 매달 계획은 그 달 흐름 기간의 월급날(월급 통장, 없으면 모아 두는 통장)
+    const sal = st.incomes.find((x) => x.salary && x.active !== false) || st.incomes[0];
+    const debtAcct = (sal && sal.accountId) || st.settings.cashAccountId;
+    const debtIts = [];
+    for (const d of st.debts) {
+      const left = debtStatus(st, d).left;
+      if (d.inForecast && d.due && d.due > today && d.due <= end && left > 0) debtIts.push({ key: 'debt:' + d.id, src: 'debt', id: d.id, name: (d.dir === 'pay' ? '갚을 돈 · ' : '받을 돈 · ') + d.who, dir: d.dir === 'pay' ? 'out' : 'in', amount: left, date: d.due, acct: debtAcct });
+      const p = d.plan; if (!p || !p.monthly || !debtAcct) continue;
+      let pl = left;
+      for (let M = monthOf(today); pl > 0; M = addMonths(M, 1)) {
+        const ws = lastCardDate(st, M), we = lastCardDate(st, addMonths(M, 1));
+        if (ws > end) break;
+        if (p.from && M < p.from) continue;
+        const a = Math.min(pl, p.monthly); pl -= a;
+        const pay = itemsBetween(st, ws, we, today).find((x) => x.src === 'income' && sal && x.id === sal.id);
+        const date = pay ? pay.date : addDays(ws, 1);
+        if (date > today && date <= end) debtIts.push({ key: 'debtplan:' + d.id + ':' + M, src: 'debt', id: d.id, name: (d.dir === 'pay' ? '갚을 돈 · ' : '받을 돈 · ') + d.who, dir: d.dir === 'pay' ? 'out' : 'in', amount: a, date, acct: debtAcct });
+      }
+    }
+    const items = itemsBetween(st, today, end, today).concat(debtIts).filter((it) => ids.has(it.acct) && it.amount)
       .map((it) => (it.src === 'card' ? Object.assign({}, it, { date: bizAfter(it.date) }) : it))
       .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : (a.dir === 'in' ? 0 : 1) - (b.dir === 'in' ? 0 : 1)));
     const moves = []; const stuck = new Set(); // stuck: 옮겨도 다 못 채우는 통장 (다시 채우려다 서로 주고받는 것 막기)
