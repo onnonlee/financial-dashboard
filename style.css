@@ -1232,3 +1232,8 @@ body.pad-open .sheet.pop { top: auto; bottom: calc(var(--padh) + 12px); transfor
 /* 분류 칩(.cat)과 같은 크기·간격 */
 .rc-i { padding: 8px 0; text-align: center; letter-spacing: -0.3px; white-space: nowrap; border: 0; border-radius: 999px; background: var(--soft); font: inherit; font-size: 14px; font-weight: 500; color: var(--text2); cursor: pointer; }
 .rc-i.on { background: var(--blue); color: #fff; }
+/* 할부 매달 금액 (칩 아래 한 줄) */
+.rc-mo { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+.rc-mo > span { font-size: 14px; color: var(--text2); flex: none; }
+.rc-mo .input { flex: 1; min-width: 0; text-align: right; }
+.rc-mo > em { font-style: normal; color: var(--text2); flex: none; }

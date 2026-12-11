@@ -4,7 +4,7 @@
   const C = window.Core;
   const KEY = 'money.v2';
   const OLDKEY = 'money.v1';
-  const VERSION = '4.74';
+  const VERSION = '4.75';
 
   // ---------- 저장 ----------
   const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -1336,7 +1336,9 @@
             groups.map(([k, , items]) => '<div class="dacc pk-list" data-k="' + k + '"' + (k === kind ? '' : ' hidden') + '>' + items.map(([v, ic, nm]) => '<button class="dacc-b' + (v === cur ? ' on' : '') + (ic ? '' : ' noic') + '" data-act="payPick" data-v="' + v + '">' + ic + '<span>' + esc(nm) + '</span></button>').join('') + '</div>').join('') +
             '<input type="hidden" name="from" value="' + cur + '"></div>';
           // 카드면 할부로 넣을 수 있음 (저장하면 카드 할부 목록에 들어감, 고치기에선 그 기록을 할부로 옮김)
-          h += '<div class="field rc-inst"' + (kind === 'card' ? '' : ' hidden') + '><span class="lab">할부 <em class="rc-note">안 고르면 일시불</em></span><div class="rc-im">' + [2, 3, 6, 10, 12].map((n) => '<button class="rc-i' + ((f.inst || 1) === n ? ' on' : '') + '" data-act="recInst" data-n="' + n + '">' + n + '개월</button>').join('') + '</div></div>';
+          h += '<div class="field rc-inst"' + (kind === 'card' ? '' : ' hidden') + '><span class="lab">할부 <em class="rc-note">안 고르면 일시불</em></span><div class="rc-im">' + [2, 3, 6, 10, 12].map((n) => '<button class="rc-i' + ((f.inst || 1) === n ? ' on' : '') + '" data-act="recInst" data-n="' + n + '">' + n + '개월</button>').join('') + '</div>' +
+            // 매달 금액: 카드앱과 다르면 고침(온). 비우면 똑같이 나누고 남는 원은 첫 달
+            '<label class="rc-mo"' + ((f.inst || 1) > 1 ? '' : ' hidden') + '><span>매달</span><input class="input" name="instMo" inputmode="numeric" pattern="[0-9]*" data-live="money" value="' + (inst && inst.months > 1 ? won(Array.isArray(inst.amounts) && inst.amounts[1] != null ? inst.amounts[1] : inst.amount) : '') + '" placeholder="똑같이 나누기"><em>원</em></label></div>';
         }
         if (f.type === 'income') h += '<label class="field"><span class="lab">들어온 계좌</span><select class="input" name="to" data-live="hint">' + methodOptions(refVal(x.to), false) + '</select></label>';
         if (f.type === 'transfer') h += '<div class="grid2"><label class="field"><span class="lab">보낸 계좌</span><select class="input" name="from">' + methodOptions(refVal(x.from), false) + '</select></label><label class="field"><span class="lab">받은 계좌</span><select class="input" name="to">' + methodOptions(refVal(x.to) || (S.accounts[1] ? 'account:' + S.accounts[1].id : ''), false) + '</select></label></div>';
@@ -1359,8 +1361,17 @@
     } else if (f.type === 'income') { const r = refOf(val('to')); if (r) t = (acct(r.id) || {}).name + ' 잔액과 ' + mName(C.periodOf(S, d)) + ' 수입에 더해져요' + (f.cat === '급여' ? ' · 정기 급여는 수입 탭에 이미 있어요' : ''); }
     else t = '내 계좌끼리 옮긴 거라 합계는 그대로예요';
     const f2 = sheet.rec && sheet.rec.f; const fr = refOf(val('from'));
-    if (f2 && f2.type === 'expense' && (f2.inst || 1) > 1 && fr && fr.type === 'card') { const a = Math.abs(parseAmt(val('amt'))); t = f2.inst + '개월 할부 · 매달 약 ' + won(Math.floor(a / f2.inst)) + '원씩 ' + mName(C.payMonthOf(card(fr.id), val('date') || today())) + ' 카드값부터 나가요'; }
+    if (f2 && f2.type === 'expense' && (f2.inst || 1) > 1 && fr && fr.type === 'card') { const a = Math.abs(parseAmt(val('amt'))); const sp = instSplit(a, f2.inst); const pm0 = C.payMonthOf(card(fr.id), val('date') || today());
+      // 달마다 얼마씩 나가는지 바로 보이게(온): 3개월 이하는 달마다, 그보다 길면 첫 달·그 뒤
+      t = f2.inst <= 3 ? Array.from({ length: f2.inst }, (_, k) => mName(C.addMonths(pm0, k)) + ' ' + won(k ? sp[1] : sp[0]) + '원').join(' · ') + ' 카드값'
+        : mName(pm0) + ' 카드값부터 ' + (sp[0] !== sp[1] ? '첫 달 ' + won(sp[0]) + '원, 그 뒤 매달 ' + won(sp[1]) + '원' : '매달 ' + won(sp[1]) + '원') + ' · ' + mName(C.addMonths(pm0, f2.inst - 1)) + '까지'; }
     el.textContent = t;
+  }
+  // 할부 나누기: 매달 칸을 적으면 그 금액, 남는 돈은 첫 달 (첫 달이 0 이하면 전부 그 금액)
+  function instSplit(total, n) {
+    const m = Math.abs(parseAmt(val('instMo') || ''));
+    const base = m || Math.floor(total / n); const first = total - base * (n - 1);
+    return first > 0 ? [first, base] : [base, base];
   }
   function saveRecord() {
     const { f, existing, inst } = sheet.rec;
@@ -1368,7 +1379,7 @@
     const fr = refOf(val('from'));
     if (f.type === 'expense' && (f.inst || 1) > 1 && fr && fr.type === 'card') {
       // 할부: 기록 대신 카드 할부로 넣음. 나누고 남는 원은 첫 달에 (카드사 방식)
-      const n = f.inst; const base = Math.floor(amount / n); const first = amount - base * (n - 1); const d = val('date') || today();
+      const n = f.inst; const [first, base] = instSplit(amount, n); const d = val('date') || today();
       const name = (val('memo') || '').trim() || f.cat || '할부';
       const y = { id: uid(), name, cardId: fr.id, startMonth: C.payMonthOf(card(fr.id), d), months: n, amount: first, note: md(d) + ' · 총 ' + won(amount) + '원 · ' + f.cat, rec: { amount, date: d, memo: name, cat: f.cat, from: fr } };
       if (first !== base) y.amounts = [first].concat(Array(n - 1).fill(base));
@@ -2185,7 +2196,7 @@
     editRecord(d) { const r = S.records.find((x) => x.id === d.id); if (r) recordSheet(r); },
     payKind(d, el) { const w = el.closest('.field'); w.querySelectorAll('.pk-seg button').forEach((b) => b.classList.toggle('on', b === el)); w.querySelectorAll('.pk-list').forEach((l) => { l.hidden = l.dataset.k !== d.k; }); const ri = document.querySelector('#sheet .rc-inst'); if (ri) ri.hidden = d.k !== 'card';
       const list = w.querySelector('.pk-list[data-k="' + d.k + '"]'); const on = list.querySelector('.dacc-b.on') || list.querySelector('.dacc-b'); if (on) A.payPick(on.dataset, on); },
-    recInst(d, el) { const n = Number(d.n); sheet.rec.f.inst = sheet.rec.f.inst === n ? 1 : n; el.parentNode.querySelectorAll('.rc-i').forEach((b) => b.classList.toggle('on', Number(b.dataset.n) === sheet.rec.f.inst)); recHint(); },
+    recInst(d, el) { const n = Number(d.n); sheet.rec.f.inst = sheet.rec.f.inst === n ? 1 : n; el.parentNode.querySelectorAll('.rc-i').forEach((b) => b.classList.toggle('on', Number(b.dataset.n) === sheet.rec.f.inst)); const mo = document.querySelector('.rc-mo'); if (mo) mo.hidden = sheet.rec.f.inst <= 1; recHint(); },
     payPick(d, el) { const w = el.closest('.field'); w.querySelector('[name=from]').value = d.v; w.querySelectorAll('.dacc-b').forEach((b) => b.classList.toggle('on', b === el)); recHint(); },
     recType(d) { const rec = sheet.rec; rec.x.amount = Math.abs(parseAmt(val('amt'))); rec.x.memo = val('memo'); rec.x.date = val('date'); rec.f.type = d.k; rec.f.cat = d.k === 'income' ? '급여' : rec.f.cat === '급여' ? last.cat || '식비' : rec.f.cat; paintSheet(); },
     recCat(d) { sheet.rec.f.cat = d.c; document.querySelectorAll('#sheet .cat').forEach((b) => b.classList.toggle('on', b.dataset.c === d.c)); recHint(); },
