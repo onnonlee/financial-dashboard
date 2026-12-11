@@ -4,7 +4,7 @@
   const C = window.Core;
   const KEY = 'money.v2';
   const OLDKEY = 'money.v1';
-  const VERSION = '4.71';
+  const VERSION = '4.72';
 
   // ---------- 저장 ----------
   const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -397,7 +397,7 @@
   // 옮기는 이유: "신한 이자 12/5 출금 · 한도 4천 원 남음"
   function moveWhy(x) {
     const names = x.why.map((w) => w.name.replace(/ ?\d+월 결제$/, ''));
-    return esc(names.slice(0, 2).join(', ') + (names.length > 2 ? ' 외 ' + (names.length - 2) + '건' : '')) + ' ' + md(x.payDate) + ' 출금' + (x.excluded ? ' · 합계 제외 통장' : '');
+    return esc(names.slice(0, 2).join(', ') + (names.length > 2 ? ' 외 ' + (names.length - 2) + '건' : '')) + ' ' + md(x.payDate) + ' 출금' + (x.after ? ' · ' + esc(x.after) + ' 들어온 뒤 옮기기' : '') + (x.excluded ? ' · 합계 제외 통장' : '');
   }
   // ===== 현황: 통장별 돈 계획 (월급 들어오면 어디에 얼마 두고 어디로 옮길지) =====
   const fin = (r) => r.now + r.inSum - r.outSum + r.mvIn - r.mvOut;

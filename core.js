@@ -389,7 +389,8 @@
       return e.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : b.d - a.d));
     };
     // from 날짜부터 끝까지 가장 낮을 때의 여유
-    const minFrom = (id, from) => { let cur = start[id], mn = Infinity; for (const e of evs(id)) { if (e.date >= from && cur < mn) mn = cur; cur += e.d; if (e.date >= from && cur < mn) mn = cur; } return Math.min(mn, cur); };
+    // 그날 들어오는 돈(월급 등)은 그날 옮기기 전에 들어온 것으로 봄 (온: 24일 월급날 옮기면 되는데 월급 전 잔액으로 계산했음)
+    const minFrom = (id, from) => { let cur = start[id], mn = Infinity; for (const e of evs(id)) { if (e.date >= from && cur < mn && !(e.d > 0 && e.date === from)) mn = cur; cur += e.d; if (e.date >= from && cur < mn) mn = cur; } return Math.min(mn, cur); };
     const round = (n, cap) => { const r = Math.ceil(n / 10000) * 10000; if (r <= cap) return r; const r2 = Math.ceil(n / 1000) * 1000; return r2 <= cap ? r2 : n; };
     for (let guard = 0; guard < 30; guard++) {
       // 처음 모자라는 곳 찾기
@@ -397,7 +398,15 @@
       for (const a of accts) {
         if (stuck.has(a.id)) continue;
         let cur = start[a.id];
-        for (const e of evs(a.id)) { cur += e.d; if (cur < 0 && e.d < 0) { if (!hit || e.date < hit.date) hit = { acct: a, date: e.date, need: -cur, it: e.it }; break; } }
+        const es = evs(a.id);
+        for (let i = 0; i < es.length; i++) {
+          const e = es[i]; cur += e.d;
+          if (cur < 0 && e.d < 0) {
+            // 한 번에 옮기도록: 다음에 돈이 들어오기 전까지 가장 모자랄 때만큼 (같은 날 여러 건, 그 뒤 작은 출금까지)
+            let c2 = cur, low = cur; for (let j = i + 1; j < es.length && es[j].d <= 0; j++) { c2 += es[j].d; if (c2 < low) low = c2; }
+            if (!hit || e.date < hit.date) hit = { acct: a, date: e.date, need: -low, it: e.it }; break;
+          }
+        }
       }
       if (!hit) break;
       const due = (() => { const d = bizBefore(addDays(hit.date, -1)); return d < today ? today : d; })();
@@ -413,7 +422,10 @@
       const why = items.filter((it) => it.acct === hit.acct.id && it.dir === 'out' && it.date >= due && it.date <= hit.date);
       if (!enough) stuck.add(hit.acct.id);
       if (!amount) continue;
-      moves.push({ key: 'move:' + hit.acct.id + ':' + hit.date, kind: 'move', due, amount, need: hit.need, from: src ? src.a : null, to: hit.acct, payDate: hit.date, why, enough, excluded: !inc.has(hit.acct.id) });
+      // 보낼 통장이 그날 들어오는 돈(월급 등)을 받아야 옮길 수 있으면 표시
+      let after = null;
+      if (src && amount) { let pre = start[src.a.id]; for (const e of evs(src.a.id)) if (e.date < due) pre += e.d; else if (e.date > due) break; else if (pre < amount && e.d > 0 && e.it) { after = e.it.name; break; } else pre += e.d; }
+      moves.push({ key: 'move:' + hit.acct.id + ':' + hit.date, kind: 'move', due, amount, after, need: hit.need, from: src ? src.a : null, to: hit.acct, payDate: hit.date, why, enough, excluded: !inc.has(hit.acct.id) });
       if (!src) break;
     }
     // 통장별 요약 (지금 여유 → 들어올 돈 · 나갈 돈 · 옮길 돈 → 가장 낮을 때)
