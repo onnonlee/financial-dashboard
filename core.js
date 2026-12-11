@@ -341,6 +341,13 @@
       const inflow = sum(ins, (x) => x.amount), outflow = sum(outs, (x) => x.amount) - extCovered(st, outs, today);
       // 갚을 돈 계획 (받을 돈 계획은 들어오는 돈으로)
       let debtPay = 0, debtIn = 0; const debtLines = [];
+      // 날짜를 정한 갚을·받을 돈(전망에 넣기)은 그 날짜가 든 달에 (온: 동생 5만 원이 흐름에 없었음)
+      for (const d of st.debts) {
+        if (!d.inForecast || !d.due || d.due <= from || d.due > winEnd || planLeft[d.id] <= 0) continue;
+        const a = planLeft[d.id]; planLeft[d.id] = 0;
+        if (d.dir === 'pay') debtPay += a; else debtIn += a;
+        debtLines.push({ debt: d, amount: a, left: 0, done: true, date: d.due });
+      }
       for (const d of st.debts) {
         const p = d.plan; if (!p || !p.monthly || (p.from && M < p.from) || planLeft[d.id] <= 0) continue;
         const a = Math.min(planLeft[d.id], p.monthly); planLeft[d.id] -= a;
