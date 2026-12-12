@@ -4,7 +4,7 @@
   const C = window.Core;
   const KEY = 'money.v2';
   const OLDKEY = 'money.v1';
-  const VERSION = '4.77';
+  const VERSION = '4.78';
 
   // ---------- 저장 ----------
   const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -1804,7 +1804,7 @@
   }
   function parseCapture(text) {
     const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-    const y = today().slice(0, 4); const out = []; let lastDate = null; let after = null; let pending = null;
+    const y = today().slice(0, 4); const out = []; let lastDate = null; let after = null; let pending = null; let lastTime = '';
     // 2026.12.03 · 26.12.03 · 12.03 · 12월 3일
     const dateRe = /(?:(20\d{2}|\d{2})[.\-/년]\s*)?(\d{1,2})[.\-/월]\s*(\d{1,2})일?/;
     const amtRe = /(-?\d{1,3}(?:,\d{3})+|-?\d{3,})\s*원/;
@@ -1815,8 +1815,9 @@
       const am = l.match(amtRe);
       if (dt) {
         // 날짜가 금액 아래 줄에 있는 화면(삼성카드 명세서 등): 그 날짜는 바로 위 항목 것
-        if (after && !am) { if (pending) { pending.date = dt; pending = null; } continue; }
-        lastDate = dt;
+        const tm = l.match(/(\d{1,2}):(\d{2})/); const tt = tm ? tm[1].padStart(2, '0') + ':' + tm[2] : '';
+        if (after && !am) { if (pending) { pending.date = dt; pending.time = tt; pending = null; } continue; }
+        lastDate = dt; lastTime = tt;
       }
       if (!am || skip.test(l)) continue;
       // '할인 -980원' 줄: 따로 항목을 만들지 않고 바로 위 항목 금액에서 뺌 (삼성카드 이용내역)
@@ -1831,7 +1832,7 @@
       name = name.replace(/^\S{1,2}\s{2,}/, '').replace(/^[^가-힣A-Za-z0-9(]+/, '').replace(/[\s_\-=]+$/, '').replace(/\s{2,}/g, ' ').replace(/카카오[7ㅣ1lI|]/g, '카카오T')
         .replace(/^\(\s*주?\s*\)\s*|^주식회사\s*|\s*\(주\)$/g, '').replace(/^우아한형제들$/, '배달의민족').replace(/^(땡|때|맹|댕)[큐규]?케터링/, '땡큐케터링');
       const raw = name.replace(/[\s_]/g, ''); const pre = /[가선]\s*승인/.test(name); name = tidyName(name);
-      const r = { date: lastDate || today(), amount: Math.abs(parseAmt(am[1])), memo: name.slice(0, 30), cancel: /취소|환불/.test(l), neg: /^-/.test(am[1]), raw, pre };
+      const r = { date: lastDate || today(), amount: Math.abs(parseAmt(am[1])), memo: name.slice(0, 30), time: after === false ? lastTime : '', cancel: /취소|환불/.test(l), neg: /^-/.test(am[1]), raw, pre };
       // 첫 항목 전에 날짜가 없었으면 '날짜가 아래 줄' 화면으로 봄
       if (after === null) after = !lastDate;
       out.push(r); pending = after && !dt ? r : null;
@@ -1843,7 +1844,10 @@
       if (k >= 0) { out[k].gone = true; n.gone = true; } else n.cancel = true;
     }
     // 가승인·선승인은 곧 취소되고 실제 금액이 따로 찍힘 → 짝(마이너스)을 못 읽어도 뺌
-    return out.filter((x) => !x.gone && !x.pre).map(({ neg, gone, raw, pre, ...x }) => x);
+    // 여러 장을 고른 순서와 상관없이 카드앱처럼 최신 것부터 (같은 시각이면 읽은 순서대로)
+    const res = out.filter((x) => !x.gone && !x.pre).map((x, i) => Object.assign(x, { i }));
+    res.sort((a, b) => (a.date !== b.date ? (a.date < b.date ? 1 : -1) : a.time !== b.time ? (a.time < b.time ? 1 : -1) : a.i - b.i));
+    return res.map(({ neg, gone, raw, pre, time, i, ...x }) => x);
   }
   // 캡처로 가져온 항목 분류: 같은 이름으로 전에 적은 분류 → 이름 속 낱말 → 기타
   const CAT_WORDS = [
