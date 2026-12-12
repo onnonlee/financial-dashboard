@@ -4,7 +4,7 @@
   const C = window.Core;
   const KEY = 'money.v2';
   const OLDKEY = 'money.v1';
-  const VERSION = '4.76';
+  const VERSION = '4.77';
 
   // ---------- 저장 ----------
   const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -1789,6 +1789,19 @@
   }
 
   // ===== 캡처로 가져오기 (iPhone 글자 인식 → 붙여넣기 → 확인 후 저장) =====
+  // 캡처 이름 다듬기 (12/12 온이 보낸 삼성카드 이용내역에서 나온 글자 오류들)
+  function tidyName(n) {
+    let x = n.replace(/_/g, ' ').replace(/\s{2,}/g, ' ').trim();
+    // 끝에 붙은 페이 뱃지·기호 조각('*ㅠ', '-ㅠ', '|', '.')과 '(806)' 같은 숫자 괄호 빼기
+    for (let k = 0; k < 4; k++) x = x.replace(/\s*\(\d+\)$/, '').replace(/\s+[^\s가-힣A-Za-z0-9]*[ㄱ-ㅣ]*[^\s가-힣A-Za-z0-9]*$/, (m) => (/[가-힣A-Za-z0-9]/.test(m) ? m : '')).trim();
+    // 앞에 붙은 아이콘 조각('6 <', '놀,.', '주 ')
+    x = x.replace(/^(?:[^\s가-힣A-Za-z]{1,2}\s+)+/, '').replace(/^\S{1,3}[,.]+\s+/, '').replace(/^주\s+/, '').replace(/^[^가-힣A-Za-z0-9(]+/, '');
+    if (/\(씨유\)/.test(x)) x = 'CU' + x.replace(/^.*?\(씨유\)/, ' ');
+    x = x.replace(/^[디티]머니/, '티머니');
+    // 카카오 택시는 뒤 번호·법인 표시가 제각각이라 한 이름으로
+    if (/^카카오.{0,3}택시|^카카오\s*[Tㅜ]/.test(x) && /택시/.test(x)) x = '카카오 택시';
+    return x.trim();
+  }
   function parseCapture(text) {
     const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
     const y = today().slice(0, 4); const out = []; let lastDate = null; let after = null; let pending = null;
@@ -1816,19 +1829,21 @@
       if (!/[가-힣A-Za-z]{2}/.test(name)) { const up = lines.slice(Math.max(0, i - 3), i).reverse(); if (up.some((u) => skip.test(u))) continue; name = (up.find((u) => /[가-힣A-Za-z]{2}/.test(u) && !label.test(u.trim())) || '').replace(dateRe, '').replace(/\d{1,2}:\d{2}/, '').trim(); }
       // 아이콘이 글자로 읽힌 앞부분(".내   ", "에   ", ">. ")과 금액 앞 '_' 빼기
       name = name.replace(/^\S{1,2}\s{2,}/, '').replace(/^[^가-힣A-Za-z0-9(]+/, '').replace(/[\s_\-=]+$/, '').replace(/\s{2,}/g, ' ').replace(/카카오[7ㅣ1lI|]/g, '카카오T')
-        .replace(/^\(주\)\s*|^주식회사\s*|\s*\(주\)$/g, '').replace(/^우아한형제들$/, '배달의민족').replace(/^(땡|때|맹|댕)[큐규]?케터링/, '땡큐케터링');
-      const r = { date: lastDate || today(), amount: Math.abs(parseAmt(am[1])), memo: name.slice(0, 30), cancel: /취소|환불/.test(l), neg: /^-/.test(am[1]) };
+        .replace(/^\(\s*주?\s*\)\s*|^주식회사\s*|\s*\(주\)$/g, '').replace(/^우아한형제들$/, '배달의민족').replace(/^(땡|때|맹|댕)[큐규]?케터링/, '땡큐케터링');
+      const raw = name.replace(/[\s_]/g, ''); const pre = /[가선]\s*승인/.test(name); name = tidyName(name);
+      const r = { date: lastDate || today(), amount: Math.abs(parseAmt(am[1])), memo: name.slice(0, 30), cancel: /취소|환불/.test(l), neg: /^-/.test(am[1]), raw, pre };
       // 첫 항목 전에 날짜가 없었으면 '날짜가 아래 줄' 화면으로 봄
       if (after === null) after = !lastDate;
       out.push(r); pending = after && !dt ? r : null;
     }
     // 승인 뒤 바로 취소된 것(가승인 9,800 / -9,800)은 둘 다 뺌. 짝이 없는 마이너스는 취소로 표시
-    const key = (x) => x.memo.replace(/\s/g, '');
-    for (const n of out.filter((x) => x.neg)) {
+    const key = (x) => x.raw;
+    for (const n of out.filter((x) => x.neg && !x.pre)) {
       const k = out.findIndex((x) => !x.neg && !x.gone && x.amount === n.amount && key(x) === key(n));
       if (k >= 0) { out[k].gone = true; n.gone = true; } else n.cancel = true;
     }
-    return out.filter((x) => !x.gone && !/가승인/.test(x.memo)).map(({ neg, gone, ...x }) => x);
+    // 가승인·선승인은 곧 취소되고 실제 금액이 따로 찍힘 → 짝(마이너스)을 못 읽어도 뺌
+    return out.filter((x) => !x.gone && !x.pre).map(({ neg, gone, raw, pre, ...x }) => x);
   }
   // 캡처로 가져온 항목 분류: 같은 이름으로 전에 적은 분류 → 이름 속 낱말 → 기타
   const CAT_WORDS = [
