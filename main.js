@@ -4,7 +4,7 @@
   const C = window.Core;
   const KEY = 'money.v2';
   const OLDKEY = 'money.v1';
-  const VERSION = '4.78';
+  const VERSION = '4.79';
 
   // ---------- 저장 ----------
   const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -525,7 +525,7 @@
     // 2. 이번 달 흐름: 급여주기 안에서 들어오고 나가는 돈, 오늘 기준으로 지난 것과 남은 것
     h += monthFlowCard(t);
     // 3. 최근 가계부
-    const recent = S.records.slice().sort((a, b) => (a.date === b.date ? b.at - a.at : a.date < b.date ? 1 : -1)).slice(0, 3);
+    const recent = S.records.slice().sort(newer).slice(0, 3);
     h += '<section class="card">' + head('최근 기록', '', 'book') + (recent.length ? recent.map((r) => recRow(r)).join('') : '<button class="empty-cta" data-act="addRecord">오늘 쓴 돈을 기록해 보세요 ' + I.right + '</button>') + '</section>';
     return h;
   }
@@ -678,7 +678,7 @@
 
     // 5. 이번 달 가계부
     const cats = Object.entries(f.byCat).sort((a, b) => b[1] - a[1]);
-    const recent = S.records.slice().sort((a, b) => (a.date === b.date ? b.at - a.at : a.date < b.date ? 1 : -1)).slice(0, 3);
+    const recent = S.records.slice().sort(newer).slice(0, 3);
     h += '<section class="card">' + head('이번 달 가계부', won(f.spent) + '원', 'book');
     if (cats.length) { const mx = cats[0][1]; h += '<div class="catbars">' + cats.slice(0, 3).map(([c, v]) => '<div><span>' + esc(c) + '</span><span class="bar"><i style="width:' + (v / mx) * 100 + '%"></i></span><b>' + won(v) + '</b></div>').join('') + '</div>'; }
     h += recent.length ? recent.map((r) => recRow(r)).join('') : '<button class="empty-cta" data-act="addRecord">오늘 쓴 돈을 기록해 보세요 ' + I.right + '</button>';
@@ -694,6 +694,10 @@
     const used = od ? Math.max(0, -x.balance) : 0;
     return row({ act: 'balance', data: { id: a.id }, lead: acctChip(a), t: esc(a.name) + (a.include === false ? badge('합계 제외', 'gray') : ''), s: od ? won(used) + ' / ' + won(a.limit) + ' 사용' : ago(a.balanceAt), extra: od && a.limit ? meter(used / a.limit) : '', amt: wonS(x.available), end: od ? '남은 한도' : '' });
   }
+  // 기록 최신순: 날짜 → 캡처에서 읽은 시각 → 적은 순서 (캡처로 한 번에 넣으면 적은 시각이 같아서 순서가 뒤섞였음, 온)
+  // 시각이 없는 기록(직접 적은 것)은 적은 시각을 씀
+  const hm = (x) => { if (x.time) return x.time; if (!x.at) return ''; const d = new Date(x.at); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+  const newer = (a, b) => { if (a.date !== b.date) return a.date < b.date ? 1 : -1; const ta = hm(a), tb = hm(b); return ta !== tb ? (ta < tb ? 1 : -1) : (b.at || 0) - (a.at || 0); };
   function recRow(r) {
     const plus = r.type === 'income' || (r.type === 'settle' && r.to);
     const isT = r.type === 'transfer';
@@ -839,7 +843,7 @@
     const fl = [view.bookDay ? md(view.bookDay) : '', view.cat !== 'all' ? view.cat : ''].filter(Boolean).join(' · ');
     if (fl) h += '<div class="bk-flt"><span>' + esc(fl) + ' 모아 보기</span><button data-act="bookAll">전체 보기</button></div>';
     const days = {};
-    recs.slice().sort((a, b) => (a.date === b.date ? b.at - a.at : a.date < b.date ? 1 : -1)).forEach((r) => { (days[r.date] = days[r.date] || []).push(r); });
+    recs.slice().sort(newer).forEach((r) => { (days[r.date] = days[r.date] || []).push(r); });
     const keys = Object.keys(days);
     h += keys.length ? keys.map((d) => {
       const out = days[d].filter((r) => r.type === 'expense').reduce((a, r) => a + r.amount, 0);
@@ -1447,7 +1451,7 @@
     if (!b.items.length) return '<p class="hint">이 결제월 고정비·할부·가계부 사용이 없어요</p>';
     const one = (it) => '<button class="row" ' + (it.src === 'record' ? 'data-act="editRecord" data-id="' + esc(it.id) + '"' : 'data-act="reflEdit" data-k="' + esc(it.key) + '" data-id="' + b.cardId + '" data-m="' + b.payMonth + '"') + '><span class="grow"><span class="t">' + esc(cleanMemo(it.name)) + '</span><span class="s">' + (it.date ? md(it.date) + ' · ' : '') + (it.src === 'record' ? '가계부' : it.inst ? '할부' : '고정비') + '</span></span><span class="amt' + (it.included ? ' muted' : '') + '">' + (it.approx && !(S.over[it.key] || {}).amount ? '약 ' : '') + won(it.amount) + '</span><span class="rtg' + (it.included ? ' on' : '') + '" data-act="toggleRefl" data-k="' + esc(it.key) + '" data-id="' + b.cardId + '" data-m="' + b.payMonth + '"><em>' + (it.src === 'record' ? (it.included ? '매입' : '미매입') : (it.included ? '청구' : '미청구')) + '</em></span></button>';
     // 순서(온): 이번 달 사용 → 할부 → 고정비·구독. 사용·할부는 접어 둠
-    const fx = b.items.filter((x) => x.src === 'fixed'), ins = b.items.filter((x) => x.src === 'inst'), use = b.items.filter((x) => x.src !== 'fixed' && x.src !== 'inst').sort((x, y) => (x.date === y.date ? (y.at || 0) - (x.at || 0) : x.date < y.date ? 1 : -1)); // 이번 달 사용은 최신순(온). 미매입은 대개 최근 것이라 자연히 위로
+    const fx = b.items.filter((x) => x.src === 'fixed'), ins = b.items.filter((x) => x.src === 'inst'), use = b.items.filter((x) => x.src !== 'fixed' && x.src !== 'inst').sort(newer); // 이번 달 사용은 최신순(온). 미매입은 대개 최근 것이라 자연히 위로
     // 세 묶음 모두 같은 모양: 제목 줄(건수·금액) + 펼치면 목록. 고정비·구독만 처음부터 펼쳐 둠. 청구/미청구로 나누지 않고 날짜순, 누르면 그 자리에서 바뀜(온)
     // 용어(온): 고정비·구독·할부는 미청구, 가계부에 쓴 것은 미매입. 묶음 제목엔 건수만(상태는 각 항목 표시로)
     const fold = (title, xs, inner, open) => { if (!xs.length) return ''; const fk = b.cardId + ':' + title;
@@ -1847,7 +1851,7 @@
     // 여러 장을 고른 순서와 상관없이 카드앱처럼 최신 것부터 (같은 시각이면 읽은 순서대로)
     const res = out.filter((x) => !x.gone && !x.pre).map((x, i) => Object.assign(x, { i }));
     res.sort((a, b) => (a.date !== b.date ? (a.date < b.date ? 1 : -1) : a.time !== b.time ? (a.time < b.time ? 1 : -1) : a.i - b.i));
-    return res.map(({ neg, gone, raw, pre, time, i, ...x }) => x);
+    return res.map(({ neg, gone, raw, pre, i, ...x }) => (x.time ? x : (delete x.time, x)));
   }
   // 캡처로 가져온 항목 분류: 같은 이름으로 전에 적은 분류 → 이름 속 낱말 → 기타
   const CAT_WORDS = [
@@ -1892,7 +1896,8 @@
       save() {
         method = val('imethod'); const from = refOf(method); let n = 0;
         for (const r of rows.filter((x) => x.pick)) {
-          const rec = { id: uid(), type: 'expense', amount: r.amount, date: r.date, memo: r.memo, cat: r.cat, from, at: now() };
+          const rec = { id: uid(), type: 'expense', amount: r.amount, date: r.date, memo: r.memo, cat: r.cat, from, at: now() - n };
+          if (r.time) rec.time = r.time;
           if (from.type === 'card') rec.payMonth = C.payMonthOf(card(from.id), r.date);
           S.records.push(rec); n++;
         }

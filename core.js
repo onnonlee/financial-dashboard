@@ -123,7 +123,7 @@
     }
     for (const r of st.records) {
       if (r.type !== 'expense' || !r.from || r.from.type !== 'card' || r.from.id !== cardId || r.payMonth !== m) continue;
-      items.push({ key: 'rec:' + r.id, src: 'record', id: r.id, name: r.memo || r.cat || '카드 사용', date: r.date, amount: r.amount, at: r.at, reflected: r.reflected });
+      items.push({ key: 'rec:' + r.id, src: 'record', id: r.id, name: r.memo || r.cat || '카드 사용', date: r.date, time: r.time, amount: r.amount, at: r.at, reflected: r.reflected });
     }
     return items;
   }
