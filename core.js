@@ -429,6 +429,13 @@
         if (stuck.has(a.id)) continue;
         let cur = start[a.id];
         const es = evs(a.id);
+        // 오늘 이미 나간 것으로 계산돼 지금부터 모자라면(예: 카드값 날 자정 지나서) 오늘 채워야 함
+        if (cur < 0) {
+          let c2 = cur, low = cur; for (let j = 0; j < es.length && es[j].d <= 0; j++) { c2 += es[j].d; if (c2 < low) low = c2; }
+          const todayOut = itemsBetween(st, addDays(today, -1), today, today).filter((it) => it.acct === a.id && it.dir === 'out');
+          if (!hit || today < hit.date) hit = { acct: a, date: today, need: -low, it: null, todayOut };
+          continue;
+        }
         for (let i = 0; i < es.length; i++) {
           const e = es[i]; cur += e.d;
           if (cur < 0 && e.d < 0) {
@@ -449,7 +456,7 @@
       // 다 못 채우면 보낼 통장이 비지 않는 만큼만 옮기고, 이 통장은 더 채우지 않음
       // 다 못 채우는데 옮길 돈이 만 원도 안 되면 옮기라고 하지 않음 (모자란 것만 할 일에 보임)
       const part = Math.max(0, src ? src.cap : 0); const amount = enough ? round(hit.need, src.cap) : part >= 10000 ? part : 0;
-      const why = items.filter((it) => it.acct === hit.acct.id && it.dir === 'out' && it.date >= due && it.date <= hit.date);
+      const why = hit.todayOut || items.filter((it) => it.acct === hit.acct.id && it.dir === 'out' && it.date >= due && it.date <= hit.date);
       if (!enough) { stuck.add(hit.acct.id); shorts.push({ acct: hit.acct, date: hit.date, need: hit.need, why, cands: sosCands(hit.acct.id) }); }
       if (!amount) continue;
       // 보낼 통장이 그날 들어오는 돈(월급 등)을 받아야 옮길 수 있으면 표시
