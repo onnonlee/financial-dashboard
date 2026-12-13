@@ -4,7 +4,7 @@
   const C = window.Core;
   const KEY = 'money.v2';
   const OLDKEY = 'money.v1';
-  const VERSION = '4.79';
+  const VERSION = '4.80';
 
   // ---------- 저장 ----------
   const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -380,6 +380,8 @@
   function todoList() {
     const t = today(); const st = C.status(S, t); const out = [];
     for (const x of C.todos(S, t)) {
+      // 월급 같은 돈이 들어와야 옮길 수 있는 건 그날이 되기 전엔 '지금 할 일'에 안 띄움(온). 통장 계획에는 그대로 보임
+      if (x.kind === 'move' && x.after && t < x.due) continue;
       if (x.kind === 'move') out.push({ key: x.key, due: x.due, act: 'todoMove', data: { key: x.key }, t: esc(x.from.name) + ' → ' + esc(x.to.name) + ' ' + won(x.amount) + '원 옮기기', s: moveWhy(x) + (x.enough ? '' : ' · 옮겨도 ' + won(x.need - x.amount) + '원 모자라요'), warn: !x.enough || x.excluded });
       else if (x.kind === 'check') out.push({ key: x.key, due: x.due, act: 'sched', data: { k: x.item.key, p: x.P }, t: esc(x.item.name) + ' 실제 금액 대조하기', s: md(x.item.date) + ' ' + (x.item.dir === 'in' ? '입금' : '출금') + ' · 예상 ' + won(x.item.amount) + '원' });
       else out.push({ key: x.key, due: x.due, act: 'cardApp', data: { id: x.card.id, m: x.m }, t: esc(x.card.name) + ' ' + mName(x.m) + ' 결제 예정 금액 적기', s: md(x.payDate) + ' 출금 · 카드앱 숫자를 적으면 계산이 정확해져요' });
@@ -392,7 +394,8 @@
     soonList().forEach((x) => { const n = daysTo(x.info.contractEnd); out.push({ key: 'ct:' + x.id, due: t, act: 'fixedInfo', data: { id: x.id }, t: esc(x.name) + ' 약정이 ' + (n < 0 ? '끝났어요' : n + '일 뒤 끝나요'), s: n < 0 ? '요금이 올랐는지 확인해요' : '바꿀지, 이어갈지 정해요' }); });
     const bk = S.lastBackup ? C.daysBetween(S.lastBackup, t) : null;
     if (S.started && S.accounts.length && (bk == null || bk >= 7)) out.push({ key: 'bk', due: t, act: 'exportJSON', t: bk == null ? '백업하기' : '백업하기 · ' + bk + '일 지남', s: '파일로 저장해서 원하는 곳에 두세요' });
-    return out;
+    // 급한 것(모자람 경고) 먼저, 그다음 날짜순, 같으면 원래 순서(온)
+    return out.map((x, i) => Object.assign(x, { i })).sort((a, b) => (!!b.warn - !!a.warn) || (a.due < b.due ? -1 : a.due > b.due ? 1 : 0) || a.i - b.i);
   }
   // 옮기는 이유: "신한 이자 12/5 출금 · 한도 4천 원 남음"
   function moveWhy(x) {
