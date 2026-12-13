@@ -868,7 +868,7 @@ body.pad-open .screen.ob { padding-bottom: var(--padh); }
 .opick-v { margin-top: -4px; }
 
 /* 위험(0 아래) = 빨강 */
-.verdict.risk { background: #f95f62; }
+.verdict.risk { background: #f5576f; }
 .mast.v4 .mast-num.risk { color: #ff9a9a; }
 .ocol.risk .ocol-v { color: #e5484d; }
 .ocol.risk .ocol-neg i, .ocol.risk .ocol-pos i { background: #e5484d; }
@@ -957,7 +957,7 @@ body.pad-open .sheet.pop { top: auto; bottom: calc(var(--padh) + 12px); transfor
 .mf-sec .mf-chev, .mf-sec .mf-fold > summary .row .end::after { border-color: var(--c); opacity: .7; }
 /* 맨 아래 쓸 수 있는 돈: 위 칸들과 같은 줄·크기 */
 .mf-sec.mf-left { --c: var(--text); background: var(--soft); }
-.mf-sec.mf-left.k-short { --c: #ff7a3d; } .mf-sec.mf-left.k-risk { --c: #f95f62; }
+.mf-sec.mf-left.k-short { --c: #ff7a3d; } .mf-sec.mf-left.k-risk { --c: #f5576f; }
 .mf-left .verdict { margin-left: 0; }
 .mf-sec.mf-left .mf-cap small { color: var(--text3); opacity: 1; }
 .mf-left .mf-cap b { color: var(--c); }
