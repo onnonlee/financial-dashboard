@@ -4,7 +4,7 @@
   const C = window.Core;
   const KEY = 'money.v2';
   const OLDKEY = 'money.v1';
-  const VERSION = '4.80';
+  const VERSION = '4.81';
 
   // ---------- 저장 ----------
   const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -205,6 +205,8 @@
     S.categories = (S.categories || []).map((c) => { if (map[c]) { ch = true; return map[c]; } return c; }).filter((c, i, a) => a.indexOf(c) === i);
     for (const r of S.records || []) if (map[r.cat]) { r.cat = map[r.cat]; ch = true; }
     for (const f of S.fixed || []) if (map[f.cat]) { f.cat = map[f.cat]; ch = true; }
+    // 여행 분류(12/13 온): 숙소·시외버스·기차표. 없으면 기타 앞에 넣음
+    if (S.categories && S.categories.length && S.categories.indexOf('여행') < 0) { const k = S.categories.indexOf('기타'); S.categories.splice(k < 0 ? S.categories.length : k, 0, '여행'); ch = true; }
     if (ch) save();
   }
   function render() {
@@ -782,7 +784,7 @@
 
   // ===== 가계부 =====
   // 분류 색·아이콘 (주간 보고서와 같은 색)
-  const CATC = { '식비': '#f0782f', '카페·간식': '#eab308', '쇼핑': '#e0618f', '교통': '#3182f6', '생활': '#2fb07a', '의료': '#38bdf8', '경조사': '#9b7be0', '주거': '#84a83a', '통신': '#1e3a8a', '구독': '#d94b4b', '보험': '#8b5e34', '기타': '#a3a3a3', '수입': '#3d8bfd' };
+  const CATC = { '식비': '#f0782f', '카페·간식': '#eab308', '쇼핑': '#e0618f', '교통': '#3182f6', '생활': '#2fb07a', '의료': '#38bdf8', '경조사': '#9b7be0', '주거': '#84a83a', '통신': '#1e3a8a', '구독': '#d94b4b', '보험': '#8b5e34', '여행': '#0d9488', '기타': '#a3a3a3', '수입': '#3d8bfd' };
   const CATI = {
     '식비': '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3zm0 0v7"/>',
     '카페·간식': '<path d="M10 2v2M14 2v2M6 2v2"/><path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"/>',
@@ -795,6 +797,7 @@
     '통신': '<rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/>',
     '구독': '<path d="M8 2v4M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="m9 16 2 2 4-4"/>',
     '보험': '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>',
+    '여행': '<path d="M6 20a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2"/><path d="M8 18V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v14"/><path d="M10 20h4"/><circle cx="16" cy="20" r="2"/><circle cx="8" cy="20" r="2"/>',
     '기타': '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M8 13h8M8 17h6"/>',
     '수입': '<rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/>',
   };
@@ -1860,7 +1863,9 @@
   const CAT_WORDS = [
     ['카페·간식', /커피|카페|스타벅스|투썸|이디야|메가|컴포즈|빽다방|폴바셋|베이커리|파리바게|뚜레쥬르|붕어빵|디저트|아이스크림|배스킨/],
     ['식비', /치킨|케터링|배달의민족|배민|요기요|쿠팡이츠|식당|김밥|분식|버거|맥도날드|롯데리아|피자|국밥|편의점|GS25|CU|세븐일레븐|이마트24|마트|반찬|도시락/],
-    ['교통', /택시|카카오T|버스|지하철|티머니|코레일|SRT|주유|주차|고속도로/],
+    // 여행: 숙소·시외/고속버스·기차표 (택시·시내버스는 교통)
+    ['여행', /호텔|모텔|펜션|리조트|게스트하우스|숙소|스테이|야놀자|여기어때|에어비앤비|아고다|시외버스|고속버스|버스타고|코레일|KTX|SRT|항공],
+    ['교통', /택시|카카오T|버스|지하철|티머니|주유|주차|고속도로/],
     ['생활', /다이소|생활|세탁|철물|이케아/],
     ['의료', /약국|병원|의원|치과|한의원/],
     ['쇼핑', /쿠팡|올리브영|무신사|지마켓|11번가|옥션|네이버페이|에이블리|지그재그/],
