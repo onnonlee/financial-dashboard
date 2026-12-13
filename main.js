@@ -4,7 +4,7 @@
   const C = window.Core;
   const KEY = 'money.v2';
   const OLDKEY = 'money.v1';
-  const VERSION = '4.83';
+  const VERSION = '4.84';
 
   // ---------- 저장 ----------
   const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -1863,7 +1863,7 @@
   const CAT_WORDS = [
     ['카페·간식', /커피|카페|스타벅스|투썸|이디야|메가|컴포즈|빽다방|폴바셋|베이커리|파리바게|뚜레쥬르|붕어빵|디저트|아이스크림|배스킨/],
     ['식비', /치킨|케터링|배달의민족|배민|요기요|쿠팡이츠|식당|김밥|분식|버거|맥도날드|롯데리아|피자|국밥|편의점|GS25|CU|세븐일레븐|이마트24|마트|반찬|도시락/],
-    // 여행: 숙소·시외/고속버스·기차표 (택시·시내버스는 교통)
+    // 여행(온 12/13): 숙소·먼 거리 차표(시외/고속버스·기차·비행기)만. 택시·시내버스는 여행 가서 타도 교통
     ['여행', /호텔|모텔|펜션|리조트|게스트하우스|숙소|스테이|야놀자|여기어때|에어비앤비|아고다|시외버스|고속버스|버스타고|코레일|KTX|SRT|항공/],
     ['교통', /택시|카카오T|버스|지하철|티머니|주유|주차|고속도로/],
     ['생활', /다이소|생활|세탁|철물|이케아/],
@@ -1899,9 +1899,6 @@
     };
     sheet.cap = {
       read(t) { rows = parseCapture(typeof t === 'string' ? t : val('raw') || '').map((r) => { r.dup = !!C.findDuplicate(S, r); r.pick = !r.dup && !r.cancel; r.cat = guessCat(r.memo); return r; });
-        // 여행 간 날(숙소·차표가 있는 날) 탄 택시·버스도 여행으로(온 12/13)
-        const trip = new Set(rows.filter((r) => r.cat === '여행').map((r) => r.date).concat(S.records.filter((x) => x.cat === '여행').map((x) => x.date)));
-        rows.forEach((r) => { if (r.cat === '교통' && trip.has(r.date)) r.cat = '여행'; });
         paintSheet(); },
       back() { rows = null; paintSheet(); },
       pick(i, on) { rows[i].pick = on; },
