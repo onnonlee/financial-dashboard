@@ -586,7 +586,7 @@
     if (r || isPrev) { const fM = isPrev ? prevM : r.month; const fP = payP(fM); const fb = flowBlock(fP, today()); h += '<section class="card mflow" id="olflow">' + '<div class="sec-head"><h2>통장 흐름<small class="mf-range">' + md(fb.f.start) + '~' + md(fb.f.end) + '</small></h2></div>' + '<p class="hint mf-why">' + mName(fM) + '에 쓴 카드값이 나가는 기간이에요. 지금 통장으로 다 낼 수 있는지 봐요.</p>' + fb.h + '</section>'; }
     // 한 번씩 받는 돈
     const ex = (S.extras || []).slice().sort((a, b) => (a.date < b.date ? -1 : 1));
-    h += '<section class="card">' + head('비정기 수입', ex.length ? ex.length + '개' : '') + (ex.map((x) => row({ act: 'editExtra', data: { id: x.id }, lead: '<span class="date">' + md(x.date) + '</span>', t: esc(x.name), s: x.date.slice(0, 4) + '년 · ' + esc((acct(x.accountId) || {}).name || ''), amt: '+' + won(x.amount), amtCls: 'in' })).join('') || '<p class="hint">정근수당, 명절휴가비, 연말정산 환급처럼 가끔 들어오는 돈을 적어 두면 그달 예상에 들어가요.</p>') +
+    h += '<section class="card">' + head('비정기 수입', ex.length ? ex.length + '개' : '') + (ex.map((x) => row({ act: 'editExtra', data: { id: x.id }, cls: x.off ? 'off' : '', lead: '<span class="date">' + md(x.date) + '</span>', t: esc(x.name), s: x.date.slice(0, 4) + '년 · ' + esc((acct(x.accountId) || {}).name || '') + (x.off ? ' · 계산 안 함' : ''), amt: '+' + won(x.amount), amtCls: 'in' })).join('') || '<p class="hint">정근수당, 명절휴가비, 연말정산 환급처럼 가끔 들어오는 돈을 적어 두면 그달 예상에 들어가요.</p>') +
       '<button class="link-btn" data-act="editExtra">+ 비정기 수입 추가</button></section>';
     // 갚을 돈 계획
     const st = C.status(S, today()); const plans = st.debts.filter((x) => x.left > 0);
@@ -632,10 +632,11 @@
       { name: 'amount', label: '금액 (대략이어도 돼요)', type: 'money', value: x ? x.amount : '' },
       { name: 'date', label: '들어오는 날', type: 'date', value: x ? x.date : '' },
       { name: 'acc', label: '들어오는 통장', type: 'select', value: x ? x.accountId : salAcc(), options: acctOpts() },
+      { name: 'on', label: '예상에 넣기', type: 'switch', value: x ? !x.off : true, hint: '들어올지 확실하지 않으면 꺼 두고, 들어오면 켜고 금액을 고쳐요' },
     ], () => {
       const name = val('name').trim(); const amount = Math.abs(parseAmt(val('amount'))); const date = val('date');
       if (!name || !amount || !date) return toast('이름·금액·날짜를 적어 주세요');
-      const y = x || { id: uid() }; Object.assign(y, { name, amount, date, accountId: val('acc') });
+      const y = x || { id: uid() }; Object.assign(y, { name, amount, date, accountId: val('acc'), off: !val('on') }); if (!y.off) delete y.off;
       if (!x) { S.extras = S.extras || []; S.extras.push(y); }
       return x ? LINKED : true;
     }, x ? () => { S.extras = S.extras.filter((y) => y !== x); return true; } : null);

@@ -84,7 +84,7 @@
     const { start, end } = periodRange(st, P);
     // 한 번씩 받는 돈 (정근수당·명절휴가비·환급 등)
     for (const x of st.extras || []) {
-      if (!x.date || x.date < start || x.date > end) continue;
+      if (x.off || !x.date || x.date < start || x.date > end) continue;
       push({ key: 'extra:' + x.id, src: 'extra', id: x.id, name: x.name, dir: 'in', amount: x.amount, approx: !!x.approx, date: x.date, acct: x.accountId, cat: '수입' });
     }
     for (const c of st.cards) {
