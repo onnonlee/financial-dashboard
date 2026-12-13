@@ -1229,7 +1229,7 @@ body.pad-open .sheet.pop { top: auto; bottom: calc(var(--padh) + 12px); transfor
   .bk-donut { width: 212px; height: 212px; margin: 4px auto 0; }
   .bk-donut > div span { font-size: 13px; }
   .bk-donut > div b { font-size: 17px; letter-spacing: -0.3px; }
-  .bk-seg { stroke-width: 6.4; } .bk-seg.on, .bk-seg.hov { stroke-width: 7.4; }
+  .bk-seg { stroke-width: 5.4; } .bk-seg.on, .bk-seg.hov { stroke-width: 6.4; }
   .bk-lg button { grid-template-columns: 10px 1fr auto 2.8em; gap: 8px; padding: 8px 6px; margin: 0 -6px; }
   .bk-lg em { text-align: right; }
 }
