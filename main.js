@@ -1825,9 +1825,10 @@
         }
         return '<div class="dsum"><div class="dsum-h"><span>' + esc([d.reason, d.note].filter(Boolean).join(' · ') || '내용') + '</span><button class="dsum-edit" data-act="debtEditOn" data-id="' + d.id + '">수정</button></div>' +
         '<div class="dsum-kv"><div><span>처음 금액</span><b>' + won(d.amount) + '</b></div><div class="dleft"><span>남은 금액</span><b>' + won(st.left) + '</b></div>' + (st.extra ? '<div><span>더 ' + (d.dir === 'pay' ? '갚은' : '받은') + ' 금액</span><b>' + won(st.extra) + '</b></div>' : '') +
-        ((d.plan && d.plan.monthly) || d.due ? '<i class="dsum-gap"></i>' : '') +
-        (d.plan && d.plan.monthly ? '<div><span>매달 ' + (d.dir === 'pay' ? '갚기' : '받기') + '</span><b>' + shortWon(d.plan.monthly) + '원 · ' + ymName(d.plan.from) + '부터</b></div>' : '') +
-        (d.due ? '<div><span>예정일</span><b>' + md(d.due) + ' · ' + (d.dueAmt ? won(Math.min(d.dueAmt, st.left)) + '원' : '남은 돈 전부') + (d.inForecast ? '' : ' · 흐름 제외') + '</b></div>' : '') + '</div>' +
+        // 상환 계획은 정하지 않았어도 늘 보이게, 누르면 바로 수정(온 12/14: 이번에 갚기밖에 안 보임)
+        (st.left > 0 ? '<i class="dsum-gap"></i>' +
+        '<button class="dplan" data-act="debtEditOn" data-id="' + d.id + '"><span>매달 ' + (d.dir === 'pay' ? '갚기' : '받기') + '</span><b' + (d.plan && d.plan.monthly ? '>' + shortWon(d.plan.monthly) + '원 · ' + ymName(d.plan.from) + '부터' : ' class="none">정하기') + '</b></button>' +
+        '<button class="dplan" data-act="debtEditOn" data-id="' + d.id + '"><span>한 번 ' + (d.dir === 'pay' ? '갚기' : '받기') + '</span><b' + (d.due ? '>' + md(d.due) + ' · ' + (d.dueAmt ? won(Math.min(d.dueAmt, st.left)) + '원' : '남은 돈 전부') + (d.inForecast ? '' : ' · 흐름 제외') : ' class="none">정하기') + '</b></button>' : '') + '</div>' +
         (hist.length ? '<details class="refl-more dhist"><summary><span>' + (d.dir === 'pay' ? '갚은' : '받은') + ' 금액</span><b>' + won(st.settled) + '</b></summary><div class="sub-list">' + hist.map((r) => recRow(r)).join('') + '</div></details>' : '') + '</div>' +
         '<div class="dpay"><p class="dpay-h">' + (d.dir === 'pay' ? '이번에 갚기' : '이번에 받기') + '</p>' +
         field({ name: 'amt', label: '', type: 'money', value: '' }) +

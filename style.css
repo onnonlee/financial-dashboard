@@ -1264,3 +1264,7 @@ body.pad-open .sheet.pop { top: auto; bottom: calc(var(--padh) + 12px); transfor
 .sos-step .s { font-size: 12px; color: var(--text3); }
 .sos-step b { flex: none; font-size: 14px; font-variant-numeric: tabular-nums; }
 .todo-row .t, .todo-row .s, .sos-t, .sos-s { word-break: keep-all; }
+/* 갚을 돈: 상환 계획 줄 (누르면 수정) */
+.dsum-kv .dplan { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; padding: 0; border: 0; background: none; font: inherit; font-size: 15px; color: var(--text2); text-align: left; cursor: pointer; }
+.dsum-kv .dplan b { font-weight: 600; color: var(--text); }
+.dsum-kv .dplan b.none { font-weight: 600; color: var(--blue); }
