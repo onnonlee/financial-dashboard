@@ -234,7 +234,7 @@
     };
     for (const d of st.debts) {
       if (!d.inForecast || !d.due || periodOf(st, d.due) !== P) continue;
-      const left = debtStatus(st, d).left;
+      const left = dueAmtOf(st, d);
       if (d.dir === 'pay') L.other += left; else L.income += left;
     }
     const out = L.card + L.fixed + L.loan + L.living + L.other;
@@ -256,7 +256,7 @@
     const upcoming = schedule(st, P, today).filter((x) => !x.skip && !x.done && inc.has(x.acct));
     for (const d of st.debts) {
       const left = debtStatus(st, d).left;
-      if (d.inForecast && d.due && d.due > today && d.due <= end && left > 0) upcoming.push({ key: 'debt:' + d.id, src: 'debt', id: d.id, name: (d.dir === 'pay' ? '갚을 돈 · ' : '받을 돈 · ') + d.who, dir: d.dir === 'pay' ? 'out' : 'in', amount: left, date: d.due });
+      if (d.inForecast && d.due && d.due > today && d.due <= end && left > 0) upcoming.push({ key: 'debt:' + d.id, src: 'debt', id: d.id, name: (d.dir === 'pay' ? '갚을 돈 · ' : '받을 돈 · ') + d.who, dir: d.dir === 'pay' ? 'out' : 'in', amount: d.dueAmt ? Math.min(d.dueAmt, left) : left, date: d.due });
     }
     upcoming.sort((a, b) => (a.date < b.date ? -1 : 1));
     const inflow = sum(upcoming.filter((x) => x.dir === 'in'), (x) => x.amount);
@@ -313,6 +313,8 @@
     for (const x of xs) { const u = Math.min(own[x.acct] || 0, x.amount); if (u) { own[x.acct] -= u; map.set(x.key, u); } }
     extMemo = { st, sig, map }; return map;
   }
+  // 예정일에 갚을(받을) 금액: dueAmt가 있으면 그만큼만, 없으면 남은 돈 전부 (온 12/14)
+  const dueAmtOf = (st, d) => { const left = debtStatus(st, d).left; return d.dueAmt ? Math.min(d.dueAmt, left) : left; };
   function extCovered(st, items, today) { const m = extCoverMap(st, today); return sum(items.filter((x) => x.dir === 'out'), (x) => m.get(x.key) || 0); }
   function monthOutlook(st, today, n) {
     n = n || 7;
@@ -344,9 +346,9 @@
       // 날짜를 정한 갚을·받을 돈(전망에 넣기)은 그 날짜가 든 달에 (온: 동생 5만 원이 흐름에 없었음)
       for (const d of st.debts) {
         if (!d.inForecast || !d.due || d.due <= from || d.due > winEnd || planLeft[d.id] <= 0) continue;
-        const a = planLeft[d.id]; planLeft[d.id] = 0;
+        const a = d.dueAmt ? Math.min(d.dueAmt, planLeft[d.id]) : planLeft[d.id]; planLeft[d.id] -= a;
         if (d.dir === 'pay') debtPay += a; else debtIn += a;
-        debtLines.push({ debt: d, amount: a, left: 0, done: true, date: d.due });
+        debtLines.push({ debt: d, amount: a, left: planLeft[d.id], done: planLeft[d.id] <= 0, date: d.due });
       }
       for (const d of st.debts) {
         const p = d.plan; if (!p || !p.monthly || (p.from && M < p.from) || planLeft[d.id] <= 0) continue;
@@ -391,7 +393,7 @@
     const debtIts = [];
     for (const d of st.debts) {
       const left = debtStatus(st, d).left;
-      if (d.inForecast && d.due && d.due > today && d.due <= end && left > 0) debtIts.push({ key: 'debt:' + d.id, src: 'debt', id: d.id, name: (d.dir === 'pay' ? '갚을 돈 · ' : '받을 돈 · ') + d.who, dir: d.dir === 'pay' ? 'out' : 'in', amount: left, date: d.due, acct: debtAcct });
+      if (d.inForecast && d.due && d.due > today && d.due <= end && left > 0) debtIts.push({ key: 'debt:' + d.id, src: 'debt', id: d.id, name: (d.dir === 'pay' ? '갚을 돈 · ' : '받을 돈 · ') + d.who, dir: d.dir === 'pay' ? 'out' : 'in', amount: d.dueAmt ? Math.min(d.dueAmt, left) : left, date: d.due, acct: debtAcct });
       const p = d.plan; if (!p || !p.monthly || !debtAcct) continue;
       let pl = left;
       for (let M = monthOf(today); pl > 0; M = addMonths(M, 1)) {
