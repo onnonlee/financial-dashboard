@@ -1223,7 +1223,16 @@ body.pad-open .sheet.pop { top: auto; bottom: calc(var(--padh) + 12px); transfor
 .bk-lg button.on span, .bk-lg button.on b { font-weight: 700; }
 .bk-flt { display: flex; align-items: center; justify-content: space-between; padding: 2px 4px; font-size: 14px; font-weight: 600; color: var(--text2); }
 .bk-flt button { border: 0; background: var(--blue-bg); color: var(--blue); font: inherit; font-size: 13px; font-weight: 600; padding: 6px 12px; border-radius: 99px; cursor: pointer; }
-@media (max-width: 380px) { .bk-cat { flex-direction: column; align-items: stretch; } .bk-donut { margin: 0 auto; } }
+/* 폰: 도넛을 크게 위에, 범례는 아래 한 줄씩 (온 12/13: 그래프 작고 가운데 금액 답답) */
+@media (max-width: 560px) {
+  .bk-cat { flex-direction: column; align-items: stretch; gap: 14px; }
+  .bk-donut { width: 196px; height: 196px; margin: 4px auto 0; }
+  .bk-donut > div span { font-size: 13px; }
+  .bk-donut > div b { font-size: 17px; letter-spacing: -0.3px; }
+  .bk-seg { stroke-width: 4.4; } .bk-seg.on, .bk-seg.hov { stroke-width: 5.6; }
+  .bk-lg button { grid-template-columns: 10px 1fr auto 2.8em; gap: 8px; padding: 8px 6px; margin: 0 -6px; }
+  .bk-lg em { text-align: right; }
+}
 .bk-lg b { text-align: right; }
 .bk-ic.in { background: var(--c); color: #fff; }
 .rc-im { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
