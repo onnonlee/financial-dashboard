@@ -4,7 +4,7 @@
   const C = window.Core;
   const KEY = 'money.v2';
   const OLDKEY = 'money.v1';
-  const VERSION = '4.82';
+  const VERSION = '4.83';
 
   // ---------- 저장 ----------
   const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -1898,7 +1898,11 @@
       catch (e) { busy = ''; paintSheet(); toast('사진을 못 읽었어요. 글자 붙여넣기로 해 주세요'); }
     };
     sheet.cap = {
-      read(t) { rows = parseCapture(typeof t === 'string' ? t : val('raw') || '').map((r) => { r.dup = !!C.findDuplicate(S, r); r.pick = !r.dup && !r.cancel; r.cat = guessCat(r.memo); return r; }); paintSheet(); },
+      read(t) { rows = parseCapture(typeof t === 'string' ? t : val('raw') || '').map((r) => { r.dup = !!C.findDuplicate(S, r); r.pick = !r.dup && !r.cancel; r.cat = guessCat(r.memo); return r; });
+        // 여행 간 날(숙소·차표가 있는 날) 탄 택시·버스도 여행으로(온 12/13)
+        const trip = new Set(rows.filter((r) => r.cat === '여행').map((r) => r.date).concat(S.records.filter((x) => x.cat === '여행').map((x) => x.date)));
+        rows.forEach((r) => { if (r.cat === '교통' && trip.has(r.date)) r.cat = '여행'; });
+        paintSheet(); },
       back() { rows = null; paintSheet(); },
       pick(i, on) { rows[i].pick = on; },
       save() {
