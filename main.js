@@ -537,7 +537,7 @@
     if (ins.length) h += box('in', '수입', ins, '받음', PL);
     if (cards.length) h += box('out k-card', '카드값', cards, '나감', MN);
     if (by('loan').length) h += box('out k-loan', '대출·이자', by('loan'), '나감', MN);
-    if (debtPay) h += '<details class="mf-sec out k-debt mf-infold"><summary class="mf-cap"><span>갚을 돈<small>' + debts.length + '건</small></span><span class="mf-capr"><b>' + MN + won(debtPay) + '</b><em class="mf-chev"></em></span></summary>' + debts.map((l) => '<div class="mf-tr"><span class="d">' + (l.date ? md(l.date) : '매달') + '</span><span class="n">' + esc(l.debt.who) + '</span><b class="amt">' + MN + won(l.amount) + '</b></div>').join('') + '</details>';
+    if (debtPay) h += '<details class="mf-sec out k-debt mf-infold"><summary class="mf-cap"><span>갚을 돈<small>' + debts.length + '건</small></span><span class="mf-capr"><b>' + MN + won(debtPay) + '</b><em class="mf-chev"></em></span></summary>' + debts.map((l) => '<button class="mf-tr" data-act="debt" data-id="' + esc(l.debt.id) + '"><span class="d">' + (l.date ? md(l.date) : '매달') + '</span><span class="n">' + esc(l.debt.who) + '</span><b class="amt">' + MN + won(l.amount) + '</b></button>').join('') + '</details>';
     if (by('fix').length) h += box('out k-fix', '고정비', by('fix'), '나감', MN);
     if (!ins.length && !cards.length && !fixed.length) h += '<p class="hint">이 달에 들어오고 나갈 돈이 아직 없어요.</p>';
     // 맨 아래: 수입 − 카드값 − 고정비를 비상금 기준으로 여유/부족/위험
@@ -629,7 +629,7 @@
       '<button class="link-btn" data-act="editExtra">+ 비정기 수입 추가</button></section>';
     // 갚을 돈 계획
     const st = C.status(S, today()); const plans = st.debts.filter((x) => x.left > 0);
-    if (plans.length) h += '<section class="card">' + head('갚을·받을 돈 계획', '', 'debts') + plans.map((x) => { const d = x.debt; const p = d.plan; const fin = planEnd(d); return row({ act: 'editDebt', data: { id: d.id }, t: esc(d.who) + (d.dir === 'recv' ? badge('받을 돈', 'blue') : ''), s: p && p.monthly ? '매달 ' + won(p.monthly) + '원' + (fin ? ' · ' + ymName(fin) + '에 끝나요' : '') : '매달 얼마씩 갚을지 정하면 전망에 들어가요', amt: won(x.left), amtCls: d.dir === 'recv' ? 'in' : '' }); }).join('') + '</section>';
+    if (plans.length) h += '<section class="card">' + head('갚을·받을 돈 계획', '', 'debts') + plans.map((x) => { const d = x.debt; const p = d.plan; const fin = planEnd(d); return row({ act: 'debt', data: { id: d.id }, t: esc(d.who) + (d.dir === 'recv' ? badge('받을 돈', 'blue') : ''), s: p && p.monthly ? '매달 ' + won(p.monthly) + '원' + (fin ? ' · ' + ymName(fin) + '에 끝나요' : '') : '매달 얼마씩 갚을지 정하면 전망에 들어가요', amt: won(x.left), amtCls: d.dir === 'recv' ? 'in' : '' }); }).join('') + '</section>';
     h += '<section class="card">' + head('계산 설정', '') + row({ act: 'setBuffer', t: '비상금', s: '이번 달 여유를 계산할 때 이만큼은 남겨 둬요', amt: won(S.settings.buffer == null ? 80000 : S.settings.buffer) + '원' }) +
       row({ act: 'setCash', t: '카드값 낼 돈을 모아 두는 통장', s: '카드 결제일 전에 여기서 출금 통장으로 옮겨요', amt: esc((acct(S.settings.cashAccountId) || {}).name || '자동') }) + '</section>';
     return h;
