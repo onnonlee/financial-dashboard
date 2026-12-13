@@ -4,7 +4,7 @@
   const C = window.Core;
   const KEY = 'money.v2';
   const OLDKEY = 'money.v1';
-  const VERSION = '4.84';
+  const VERSION = '4.85';
 
   // ---------- 저장 ----------
   const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -1015,7 +1015,14 @@
   let cardShift = 0, cardBase = null, pickYear = 0; // 카드 탭: 다음 결제월(cardBase)에서 몇 달 앞/뒤
   function cardsScreen() {
     const st = C.status(S, today());
-    if (cardShift) { st.nextCards = st.nextCards.map((b) => ({ card: b.card, ...C.cardBill(S, b.card.id, C.addMonths(b.payMonth, cardShift)) })); st.nextCardTotal = sum(st.nextCards, (b) => b.total); }
+    // 카드마다 다른 달이 섞이지 않게 한 달로 맞춤(온: 1월 화면에 국민 12/14 것이 들었음).
+    // 기본 달 = 아직 안 나간 카드값 중 가장 빠른 달 (일찍 낸 달·실제 출금일이 지난 달은 지나감)
+    if (st.nextCards.length) {
+      const t = today();
+      const nextOf = (c) => { let m = t.slice(0, 7); for (let k = 0; k < 3; k++) { const b = C.cardBill(S, c.id, m); if (b.paidAmount == null && C.bizAfter(b.payDate) >= t) break; m = C.addMonths(m, 1); } return m; };
+      const M = S.cards.map(nextOf).sort()[0]; const Mx = C.addMonths(M, cardShift);
+      st.nextCards = S.cards.map((c) => ({ card: c, ...C.cardBill(S, c.id, Mx) })); st.nextCardTotal = sum(st.nextCards, (b) => b.total);
+    }
     let h = '';
     if (st.nextCards.length) {
       const pm = st.nextCards[0].payMonth;
