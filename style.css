@@ -1254,3 +1254,4 @@ body.pad-open .sheet.pop { top: auto; bottom: calc(var(--padh) + 12px); transfor
 .sos-step .t { font-size: 14px; font-weight: 600; }
 .sos-step .s { font-size: 12px; color: var(--text3); }
 .sos-step b { flex: none; font-size: 14px; font-variant-numeric: tabular-nums; }
+.todo-row .t, .todo-row .s, .sos-t, .sos-s { word-break: keep-all; }

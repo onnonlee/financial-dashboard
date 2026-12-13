@@ -416,8 +416,10 @@
       steps += rs.length ? rs.map((r) => line(esc(r.name), esc(r.note || ''), r.amount ? '약 ' + won(r.amount) + '원' : '', { id: r.id })).join('') : line('페이머니·포인트', '있으면 눌러서 적어 두세요', '', {});
       steps += line('카드 현금서비스', '수수료가 커서 마지막에', '');
     }
-    const sub = left <= 0 ? '통장끼리 옮기면 채워져요' : moved ? '통장에서 옮겨도 ' + won(left) + '원 모자라요' : '통장엔 옮길 돈이 없어요';
-    return '<details class="sos"><summary><span class="grow"><span class="sos-t">' + what + ' ' + won(x.need) + '원 채우기</span><span class="sos-s">' + sub + '</span></span><span class="due">' + whenTxt(t, x.date) + '</span></summary>' +
+    // 나가는 날 아침에 빠질 수 있으니 전 영업일까지 채우기 (통장 옮기기와 같은 기준)
+    const sosDue = (() => { const d = C.bizBefore(C.addDays(x.date, -1)); return d < t ? t : d; })();
+    const sub = left <= 0 ? '통장끼리 옮기면 채워져요' : moved ? '옮겨도 ' + won(left) + '원 모자라요' : '통장엔 옮길 돈이 없어요';
+    return '<details class="sos"><summary><span class="grow"><span class="sos-t">' + what + ' ' + won(x.need) + '원 채우기</span><span class="sos-s">' + md(x.date) + ' 출금 · ' + sub + '</span></span><span class="due">' + whenTxt(t, sosDue) + '까지</span></summary>' +
       '<div class="sos-body">' + steps + (rs.length ? '<button class="link-btn" data-act="editReserve">+ 급할 때 쓸 돈 적기</button>' : '') + '</div></details>';
   }
   function editReserve(id) {
@@ -562,7 +564,7 @@
     h += '<section class="card">' + head('지금 할 일', nTodo ? nTodo + '개' : '') + sos + (todo.length ? todo.map((x) => '<div class="todo-row' + (x.warn ? ' warn' : '') + '">' +
       (x.act === 'href' ? '<a class="grow" href="' + x.href + '">' : '<button class="grow" data-act="' + x.act + '"' + Object.entries(x.data || {}).map(([k, v]) => ' data-' + k + '="' + esc(v) + '"').join('') + '>') +
       '<span class="t">' + x.t + '</span><span class="s">' + x.s + '</span>' + (x.act === 'href' ? '</a>' : '</button>') +
-      '<span class="due">' + (x.due && x.due !== t ? md(x.due) + '까지' : '오늘') + '</span>' +
+      '<span class="due">' + whenTxt(t, x.due || t) + '까지</span>' +
       '</div>').join('') : sos ? '' : '<p class="hint">지금 할 일이 없어요.</p>') + '</section>';
     // 2. 이번 달 흐름: 급여주기 안에서 들어오고 나가는 돈, 오늘 기준으로 지난 것과 남은 것
     h += monthFlowCard(t);
