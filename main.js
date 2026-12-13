@@ -384,20 +384,20 @@
     for (const x of C.todos(S, t)) {
       // 월급 같은 돈이 들어와야 옮길 수 있는 건 그날이 되기 전엔 '지금 할 일'에 안 띄움(온). 통장 계획에는 그대로 보임
       if (x.kind === 'move' && x.after && t < x.due) continue;
-      if (x.kind === 'move') out.push({ key: x.key, due: x.due, act: 'todoMove', data: { key: x.key }, t: esc(x.from.name) + ' → ' + esc(x.to.name) + ' ' + won(x.amount) + '원 옮기기', s: moveWhy(x) + (x.enough ? '' : ' · 옮겨도 ' + won(x.need - x.amount) + '원 모자라요'), warn: !x.enough || x.excluded });
+      if (x.kind === 'move') out.push({ key: x.key, due: x.due, act: 'todoMove', dl: true, data: { key: x.key }, t: esc(x.from.name) + ' → ' + esc(x.to.name) + ' ' + won(x.amount) + '원 옮기기', s: moveWhy(x) + (x.enough ? '' : ' · 옮겨도 ' + won(x.need - x.amount) + '원 모자라요'), warn: !x.enough || x.excluded });
       else if (x.kind === 'check') out.push({ key: x.key, due: x.due, act: 'sched', data: { k: x.item.key, p: x.P }, t: esc(x.item.name) + ' 실제 금액 대조하기', s: md(x.item.date) + ' ' + (x.item.dir === 'in' ? '입금' : '출금') + ' · 예상 ' + won(x.item.amount) + '원' });
-      else out.push({ key: x.key, due: x.due, act: 'cardApp', data: { id: x.card.id, m: x.m }, t: esc(x.card.name) + ' ' + mName(x.m) + ' 결제 예정 금액 적기', s: md(x.payDate) + ' 출금 · 카드앱 숫자를 적으면 계산이 정확해져요' });
+      else out.push({ key: x.key, due: x.due, dl: true, act: 'cardApp', data: { id: x.card.id, m: x.m }, t: esc(x.card.name) + ' ' + mName(x.m) + ' 결제 예정 금액 적기', s: md(x.payDate) + ' 출금 · 카드앱 숫자를 적으면 계산이 정확해져요' });
     }
     const cp = C.cashPlan(S, t);
     cp.rows.filter((r) => r.low < 0 && !cp.moves.some((m) => m.from && m.to.id === r.account.id) && !sosOf(cp, t).some((x) => x.acct.id === r.account.id)).forEach((r) => out.push({ key: 'low:' + r.account.id, due: t, act: 'planAcct', data: { id: r.account.id }, t: esc(r.account.name) + ' 채우기', s: '카드값·이자 나가기 전에 ' + won(-r.low) + '원 모자라요', warn: true }));
     const aa = Math.max(0, ...S.accounts.map((a) => a.balanceAt || 0));
     const stale = aa ? C.daysBetween(new Date(aa).toISOString().slice(0, 10), t) : 99;
     if (S.accounts.length && stale >= 3) out.push({ key: 'bal', due: t, act: 'href', href: '#/input', t: '통장 잔액 다시 적기', s: '확인한 지 ' + (aa ? stale + '일' : '오래') + ' 됐어요' });
-    soonList().forEach((x) => { const n = daysTo(x.info.contractEnd); out.push({ key: 'ct:' + x.id, due: t, act: 'fixedInfo', data: { id: x.id }, t: esc(x.name) + ' 약정이 ' + (n < 0 ? '끝났어요' : n + '일 뒤 끝나요'), s: n < 0 ? '요금이 올랐는지 확인해요' : '바꿀지, 이어갈지 정해요' }); });
+    soonList().forEach((x) => { const n = daysTo(x.info.contractEnd); out.push({ key: 'ct:' + x.id, due: n >= 0 ? x.info.contractEnd : t, dl: n >= 0, act: 'fixedInfo', data: { id: x.id }, t: esc(x.name) + ' 약정이 ' + (n < 0 ? '끝났어요' : n + '일 뒤 끝나요'), s: n < 0 ? '요금이 올랐는지 확인해요' : '바꿀지, 이어갈지 정해요' }); });
     const bk = S.lastBackup ? C.daysBetween(S.lastBackup, t) : null;
     if (S.started && S.accounts.length && (bk == null || bk >= 7)) out.push({ key: 'bk', due: t, act: 'exportJSON', t: bk == null ? '백업하기' : '백업하기 · ' + bk + '일 지남', s: '파일로 저장해서 원하는 곳에 두세요' });
     // 급한 것(모자람 경고) 먼저, 그다음 날짜순, 같으면 원래 순서(온)
-    return out.map((x, i) => Object.assign(x, { i })).sort((a, b) => (!!b.warn - !!a.warn) || (a.due < b.due ? -1 : a.due > b.due ? 1 : 0) || a.i - b.i);
+    return out.map((x, i) => Object.assign(x, { i })).sort((a, b) => (!!b.warn - !!a.warn) || (!!b.dl - !!a.dl) || (a.due < b.due ? -1 : a.due > b.due ? 1 : 0) || a.i - b.i);
   }
   // ===== 비상 알림: 곧 나갈 돈이 모자랄 때 채울 방법을 순서대로 =====
   const sosOf = (cp, t) => cp.shorts.filter((x) => C.daysBetween(t, x.date) <= 3);
@@ -564,7 +564,7 @@
     h += '<section class="card">' + head('지금 할 일', nTodo ? nTodo + '개' : '') + sos + (todo.length ? todo.map((x) => '<div class="todo-row' + (x.warn ? ' warn' : '') + '">' +
       (x.act === 'href' ? '<a class="grow" href="' + x.href + '">' : '<button class="grow" data-act="' + x.act + '"' + Object.entries(x.data || {}).map(([k, v]) => ' data-' + k + '="' + esc(v) + '"').join('') + '>') +
       '<span class="t">' + x.t + '</span><span class="s">' + x.s + '</span>' + (x.act === 'href' ? '</a>' : '</button>') +
-      '<span class="due">' + whenTxt(t, x.due || t) + '까지</span>' +
+      (x.dl ? '<span class="due">' + whenTxt(t, x.due || t) + '까지</span>' : '') +
       '</div>').join('') : sos ? '' : '<p class="hint">지금 할 일이 없어요.</p>') + '</section>';
     // 2. 이번 달 흐름: 급여주기 안에서 들어오고 나가는 돈, 오늘 기준으로 지난 것과 남은 것
     h += monthFlowCard(t);
