@@ -1238,18 +1238,18 @@ body.pad-open .sheet.pop { top: auto; bottom: calc(var(--padh) + 12px); transfor
 .rc-mo .input { flex: 1; min-width: 0; text-align: right; }
 .rc-mo > em { font-style: normal; color: var(--text2); flex: none; }
 
-/* 비상 알림 (v4.86) */
-.card.sos { display: block; padding-top: 14px; padding-bottom: 14px; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, #e5484d 40%, transparent); }
-.sos summary { display: flex; align-items: center; gap: 8px; list-style: none; cursor: pointer; }
+/* 비상 알림 (v4.86): 지금 할 일 맨 위 줄 */
+.sos { padding: 10px 0; }
+.sos summary { display: flex; align-items: center; gap: 10px; list-style: none; cursor: pointer; }
 .sos summary::-webkit-details-marker { display: none; }
 .sos summary .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.sos summary em { flex: none; color: var(--text3); display: grid; transition: transform .2s; }
-.sos summary em svg { width: 16px; height: 16px; }
-.sos[open] summary em { transform: rotate(90deg); }
-.sos-t { font-size: 15px; font-weight: 700; color: #e5484d; }
-.sos-s { font-size: 13px; color: var(--text2); }
-.sos-body { margin-top: 8px; }
+.sos-t { font-size: 15px; font-weight: 600; }
+.sos-s { font-size: 12.5px; color: var(--warn); }
+.sos .due { flex: none; font-size: 12px; font-weight: 700; color: var(--warn); background: var(--warn-bg); border-radius: 10px; padding: 4px 8px; }
+.sos-body { margin: 8px 0 0; padding: 2px 12px; background: var(--soft); border-radius: 12px; }
+.sos + .todo-row { border-top: 1px solid var(--line); }
 .sos-step { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 0; border: 0; border-top: 1px solid var(--line); background: none; font: inherit; color: inherit; text-align: left; }
+.sos-step:first-child { border-top: 0; }
 .sos-step .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .sos-step .t { font-size: 14px; font-weight: 600; }
 .sos-step .s { font-size: 12px; color: var(--text3); }

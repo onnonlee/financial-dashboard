@@ -417,7 +417,7 @@
       steps += line('카드 현금서비스', '수수료가 커서 마지막에', '');
     }
     const sub = left <= 0 ? '통장끼리 옮기면 채워져요' : moved ? '통장에서 옮겨도 ' + won(left) + '원 모자라요' : '통장엔 옮길 돈이 없어요';
-    return '<details class="card sos"><summary><span class="grow"><span class="sos-t">' + whenTxt(t, x.date) + ' ' + what + ' ' + won(x.need) + '원 부족</span><span class="sos-s">' + sub + '</span></span><em>' + I.right + '</em></summary>' +
+    return '<details class="sos"><summary><span class="grow"><span class="sos-t">' + what + ' ' + won(x.need) + '원 채우기</span><span class="sos-s">' + sub + '</span></span><span class="due">' + whenTxt(t, x.date) + '</span></summary>' +
       '<div class="sos-body">' + steps + (rs.length ? '<button class="link-btn" data-act="editReserve">+ 급할 때 쓸 돈 적기</button>' : '') + '</div></details>';
   }
   function editReserve(id) {
@@ -555,15 +555,15 @@
   function homeScreen() {
     const t = today(); const st = C.status(S, t);
     let h = '';
-    // 0. 비상: 3일 안에 나갈 돈이 모자라는데 통장끼리 옮겨도 못 채울 때(온)
-    h += sosCard(t);
     // 1. 지금 할 일
     const todo = todoList();
-    h += '<section class="card">' + head('지금 할 일', todo.length ? todo.length + '개' : '') + (todo.length ? todo.map((x) => '<div class="todo-row' + (x.warn ? ' warn' : '') + '">' +
+    // 비상: 3일 안에 나갈 돈이 모자라는데 통장끼리 옮겨도 못 채울 때(온) → 할 일 맨 위 줄, 누르면 채울 방법
+    const sos = sosCard(t); const nTodo = todo.length + (sos ? 1 : 0);
+    h += '<section class="card">' + head('지금 할 일', nTodo ? nTodo + '개' : '') + sos + (todo.length ? todo.map((x) => '<div class="todo-row' + (x.warn ? ' warn' : '') + '">' +
       (x.act === 'href' ? '<a class="grow" href="' + x.href + '">' : '<button class="grow" data-act="' + x.act + '"' + Object.entries(x.data || {}).map(([k, v]) => ' data-' + k + '="' + esc(v) + '"').join('') + '>') +
       '<span class="t">' + x.t + '</span><span class="s">' + x.s + '</span>' + (x.act === 'href' ? '</a>' : '</button>') +
       '<span class="due">' + (x.due && x.due !== t ? md(x.due) + '까지' : '오늘') + '</span>' +
-      '</div>').join('') : '<p class="hint">지금 할 일이 없어요.</p>') + '</section>';
+      '</div>').join('') : sos ? '' : '<p class="hint">지금 할 일이 없어요.</p>') + '</section>';
     // 2. 이번 달 흐름: 급여주기 안에서 들어오고 나가는 돈, 오늘 기준으로 지난 것과 남은 것
     h += monthFlowCard(t);
     // 3. 최근 가계부
