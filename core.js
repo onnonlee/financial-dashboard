@@ -407,7 +407,7 @@
     const items = itemsBetween(st, today, end, today).concat(debtIts).filter((it) => ids.has(it.acct) && it.amount)
       .map((it) => (it.src === 'card' ? Object.assign({}, it, { date: bizAfter(it.date) }) : it))
       .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : (a.dir === 'in' ? 0 : 1) - (b.dir === 'in' ? 0 : 1)));
-    const moves = []; const stuck = new Set(); // stuck: 옮겨도 다 못 채우는 통장 (다시 채우려다 서로 주고받는 것 막기)
+    const moves = []; const shorts = []; const stuck = new Set(); // stuck: 옮겨도 다 못 채우는 통장 (다시 채우려다 서로 주고받는 것 막기)
     // 통장 하나의 흐름: [{date, delta}] (들어올 돈 먼저)
     const evs = (id) => {
       const e = items.filter((it) => it.acct === id).map((it) => ({ date: it.date, d: it.dir === 'in' ? it.amount : -it.amount, it }));
@@ -417,6 +417,10 @@
     // from 날짜부터 끝까지 가장 낮을 때의 여유
     // 그날 들어오는 돈(월급 등)은 그날 옮기기 전에 들어온 것으로 봄 (온: 24일 월급날 옮기면 되는데 월급 전 잔액으로 계산했음)
     const minFrom = (id, from) => { let cur = start[id], mn = Infinity; for (const e of evs(id)) { if (e.date >= from && cur < mn && !(e.d > 0 && e.date === from)) mn = cur; cur += e.d; if (e.date >= from && cur < mn) mn = cur; } return Math.min(mn, cur); };
+    // 급할 때(비상): 다음 월급 전까지 그 통장에서 안 나갈 돈은 빌려 와도 됨 (나중 이자 등은 월급 뒤 옮기기로 다시 채움)
+    const nextPay = (items.find((it) => it.dir === 'in' && it.src === 'income') || {}).date || end;
+    const sosCands = (skip) => accts.filter((a) => a.id !== skip).map((a) => { let cur = start[a.id], mn = cur; for (const e of evs(a.id)) { if (e.date >= nextPay) break; cur += e.d; if (cur < mn) mn = cur; } return { account: a, cap: Math.floor(mn), included: inc.has(a.id) }; })
+      .filter((c) => c.cap > 0).sort((x, y) => y.cap - x.cap);
     const round = (n, cap) => { const r = Math.ceil(n / 10000) * 10000; if (r <= cap) return r; const r2 = Math.ceil(n / 1000) * 1000; return r2 <= cap ? r2 : n; };
     for (let guard = 0; guard < 30; guard++) {
       // 처음 모자라는 곳 찾기
@@ -446,7 +450,7 @@
       // 다 못 채우는데 옮길 돈이 만 원도 안 되면 옮기라고 하지 않음 (모자란 것만 할 일에 보임)
       const part = Math.max(0, src ? src.cap : 0); const amount = enough ? round(hit.need, src.cap) : part >= 10000 ? part : 0;
       const why = items.filter((it) => it.acct === hit.acct.id && it.dir === 'out' && it.date >= due && it.date <= hit.date);
-      if (!enough) stuck.add(hit.acct.id);
+      if (!enough) { stuck.add(hit.acct.id); shorts.push({ acct: hit.acct, date: hit.date, need: hit.need, why, cands: sosCands(hit.acct.id) }); }
       if (!amount) continue;
       // 보낼 통장이 그날 들어오는 돈(월급 등)을 받아야 옮길 수 있으면 표시
       let after = null;
@@ -463,7 +467,7 @@
       const mvOut = moves.filter((m) => m.from && m.from.id === a.id).reduce((s, m) => s + m.amount, 0);
       return { account: a, now: start[a.id], inSum, outSum, mvIn, mvOut, low: minFrom(a.id, today), items: its, included: inc.has(a.id) };
     }).filter((r) => r.items.length || r.mvIn || r.mvOut);
-    return { end, moves, rows };
+    return { end, moves, rows, shorts };
   }
 
   function todos(st, today) {

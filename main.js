@@ -389,7 +389,7 @@
       else out.push({ key: x.key, due: x.due, act: 'cardApp', data: { id: x.card.id, m: x.m }, t: esc(x.card.name) + ' ' + mName(x.m) + ' 결제 예정 금액 적기', s: md(x.payDate) + ' 출금 · 카드앱 숫자를 적으면 계산이 정확해져요' });
     }
     const cp = C.cashPlan(S, t);
-    cp.rows.filter((r) => r.low < 0 && !cp.moves.some((m) => m.from && m.to.id === r.account.id)).forEach((r) => out.push({ key: 'low:' + r.account.id, due: t, act: 'planAcct', data: { id: r.account.id }, t: esc(r.account.name) + ' 채우기', s: '카드값·이자 나가기 전에 ' + won(-r.low) + '원 모자라요', warn: true }));
+    cp.rows.filter((r) => r.low < 0 && !cp.moves.some((m) => m.from && m.to.id === r.account.id) && !sosOf(cp, t).some((x) => x.acct.id === r.account.id)).forEach((r) => out.push({ key: 'low:' + r.account.id, due: t, act: 'planAcct', data: { id: r.account.id }, t: esc(r.account.name) + ' 채우기', s: '카드값·이자 나가기 전에 ' + won(-r.low) + '원 모자라요', warn: true }));
     const aa = Math.max(0, ...S.accounts.map((a) => a.balanceAt || 0));
     const stale = aa ? C.daysBetween(new Date(aa).toISOString().slice(0, 10), t) : 99;
     if (S.accounts.length && stale >= 3) out.push({ key: 'bal', due: t, act: 'href', href: '#/input', t: '통장 잔액 다시 적기', s: '확인한 지 ' + (aa ? stale + '일' : '오래') + ' 됐어요' });
@@ -398,6 +398,44 @@
     if (S.started && S.accounts.length && (bk == null || bk >= 7)) out.push({ key: 'bk', due: t, act: 'exportJSON', t: bk == null ? '백업하기' : '백업하기 · ' + bk + '일 지남', s: '파일로 저장해서 원하는 곳에 두세요' });
     // 급한 것(모자람 경고) 먼저, 그다음 날짜순, 같으면 원래 순서(온)
     return out.map((x, i) => Object.assign(x, { i })).sort((a, b) => (!!b.warn - !!a.warn) || (a.due < b.due ? -1 : a.due > b.due ? 1 : 0) || a.i - b.i);
+  }
+  // ===== 비상 알림: 곧 나갈 돈이 모자랄 때 채울 방법을 순서대로 =====
+  const sosOf = (cp, t) => cp.shorts.filter((x) => C.daysBetween(t, x.date) <= 3);
+  const whenTxt = (t, d) => { const n = C.daysBetween(t, d); return n <= 0 ? '오늘' : n === 1 ? '내일' : n === 2 ? '모레' : md(d); };
+  const jong = (w) => { const c = String(w).charCodeAt(String(w).length - 1) - 0xac00; return c >= 0 && c <= 11171 ? c % 28 : 0; };
+  function sosCard(t) {
+    const x = sosOf(C.cashPlan(S, t), t)[0]; if (!x) return '';
+    const nm = (w) => (w.src === 'card' ? w.name.replace(/ ?\d+월 결제$/, '') + '값' : w.name);
+    const what = x.why.length ? esc(nm(x.why[0])) + (x.why.length > 1 ? ' 외 ' + (x.why.length - 1) + '건' : '') : '나갈 돈';
+    const out = x.why.reduce((a, w) => a + w.amount, 0);
+    let left = x.need; const steps = [];
+    for (const c of x.cands) { if (left <= 0) break; const a = Math.min(c.cap, left); left -= a; steps.push('<div class="sos-step"><i>' + (steps.length + 1) + '</i><span class="grow"><span class="t">' + esc(c.account.name) + ' → ' + esc(x.acct.name) + '</span><span class="s">' + (c.cap > a ? '남은 돈에서 옮기기' : '남은 돈 다 옮기기') + '</span></span><b>' + won(a) + '원</b></div>'); }
+    const moved = x.need - left;
+    const rs = (S.settings.reserves || []);
+    if (left > 0) {
+      for (const r of rs) steps.push('<button class="sos-step" data-act="editReserve" data-id="' + esc(r.id) + '"><i>' + (steps.length + 1) + '</i><span class="grow"><span class="t">' + esc(r.name) + '</span><span class="s">' + esc(r.note || '써서 ' + x.acct.name + ([0, 8].includes(jong(x.acct.name)) ? '로' : '으로') + ' 옮기기') + '</span></span><b>' + (r.amount ? '약 ' + won(r.amount) + '원' : '') + '</b></button>');
+      if (!rs.length) steps.push('<button class="sos-step" data-act="editReserve"><i>' + (steps.length + 1) + '</i><span class="grow"><span class="t">페이머니·포인트</span><span class="s">토스·네이버페이·카카오페이 포인트나 페이머니가 있으면 적어 두세요</span></span><b class="sos-add">적기</b></button>');
+      steps.push('<div class="sos-step last"><i>' + (steps.length + 1) + '</i><span class="grow"><span class="t">카드 현금서비스</span><span class="s">수수료·이자가 커서 마지막 방법이에요</span></span><b></b></div>');
+    }
+    const foot = left <= 0 ? '통장끼리 옮기면 다 채워져요.' : moved > 0 ? '통장에서 다 옮기면 ' + won(moved) + '원, 아직 <b>' + won(left) + '원</b> 더 필요해요.' : '통장에는 옮길 돈이 없어요. <b>' + won(left) + '원</b>을 다른 곳에서 채워야 해요.';
+    return '<section class="card sos"><p class="sos-t">' + whenTxt(t, x.date) + ' ' + what + (jong(what) ? '이' : '가') + ' 모자라요</p>' +
+      '<p class="sos-s">' + esc(x.acct.name) + '에서 ' + md(x.date) + '에 ' + won(out) + '원이 나가는데 <b>' + won(x.need) + '원</b>이 부족해요.</p>' +
+      '<p class="sos-cap">이 순서로 채워 보세요</p>' + steps.join('') + '<p class="sos-foot">' + foot + '</p>' +
+      (left > 0 && rs.length ? '<button class="link-btn" data-act="editReserve">+ 급할 때 쓸 돈 적어 두기</button>' : '') + '</section>';
+  }
+  function editReserve(id) {
+    S.settings.reserves = S.settings.reserves || [];
+    const x = id ? S.settings.reserves.find((y) => y.id === id) : null;
+    formSheet(x ? '급할 때 쓸 돈 고치기' : '급할 때 쓸 돈 적어 두기', [
+      { name: 'name', label: '이름', value: x ? x.name : '', ph: '예: 토스 포인트, 네이버페이 포인트, 카카오페이머니' },
+      { name: 'amount', label: '지금 있는 돈 (대략)', type: 'money', value: x ? x.amount || '' : '' },
+      { name: 'note', label: '쓰는 방법 (안 적어도 돼요)', value: x ? x.note || '' : '', ph: '예: 토스 앱에서 출금하면 바로 들어와요' },
+    ], () => {
+      const name = val('name').trim(); if (!name) return toast('이름을 적어 주세요');
+      const y = x || { id: uid() }; Object.assign(y, { name, amount: Math.abs(parseAmt(val('amount'))) || 0, note: val('note').trim() });
+      if (!x) S.settings.reserves.push(y);
+      return true;
+    }, x ? () => { S.settings.reserves = S.settings.reserves.filter((y) => y !== x); return true; } : null);
   }
   // 옮기는 이유: "신한 이자 12/5 출금 · 한도 4천 원 남음"
   function moveWhy(x) {
@@ -520,6 +558,8 @@
   function homeScreen() {
     const t = today(); const st = C.status(S, t);
     let h = '';
+    // 0. 비상: 3일 안에 나갈 돈이 모자라는데 통장끼리 옮겨도 못 채울 때(온)
+    h += sosCard(t);
     // 1. 지금 할 일
     const todo = todoList();
     h += '<section class="card">' + head('지금 할 일', todo.length ? todo.length + '개' : '') + (todo.length ? todo.map((x) => '<div class="todo-row' + (x.warn ? ' warn' : '') + '">' +
@@ -2290,6 +2330,7 @@
     olPick: (d) => { olSel = d.m; render(); },
     mfOpen: () => { olSel = null; location.hash = '#/outlook'; },
     editExtra: (d) => editExtra(d.id),
+    editReserve: (d) => editReserve(d.id),
     todoDone: (d) => { S.todoDone = S.todoDone || {}; S.todoDone[d.key] = today(); save(); render(); toast('했어요로 표시했어요'); },
     planAcct: (d) => planAcct(d.id),
     todoMove(d) {
