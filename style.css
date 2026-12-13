@@ -1239,17 +1239,18 @@ body.pad-open .sheet.pop { top: auto; bottom: calc(var(--padh) + 12px); transfor
 .rc-mo > em { font-style: normal; color: var(--text2); flex: none; }
 
 /* 비상 알림 (v4.86) */
-.card.sos { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, #e5484d 45%, transparent); background: color-mix(in srgb, #e5484d 5%, var(--card)); }
-.sos-t { margin: 0; font-size: 17px; font-weight: 700; color: #e5484d; }
-.sos-s { word-break: keep-all; margin: 4px 0 0; font-size: 14px; color: var(--text2); line-height: 1.5; }
-.sos-s b, .sos-foot b { color: var(--text); }
-.sos-cap { margin: 14px 0 2px; font-size: 12.5px; font-weight: 600; color: var(--text3); }
-.sos-step { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 0; border: 0; border-top: 1px solid var(--line); background: none; font: inherit; color: inherit; text-align: left; }
-.sos-step i { flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 12px; font-weight: 700; background: var(--soft); color: var(--text2); }
-.sos-step .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.sos-step .t { font-size: 15px; font-weight: 600; }
-.sos-step .s { font-size: 12.5px; color: var(--text3); }
-.sos-step b { flex: none; font-size: 15px; font-variant-numeric: tabular-nums; }
-.sos-step b.sos-add { font-size: 13px; color: var(--blue); }
-.sos-step.last .t { color: var(--text2); }
-.sos-foot { word-break: keep-all; margin: 10px 0 0; padding-top: 10px; border-top: 1px solid var(--line); font-size: 13.5px; color: var(--text2); }
+.card.sos { display: block; padding-top: 14px; padding-bottom: 14px; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, #e5484d 40%, transparent); }
+.sos summary { display: flex; align-items: center; gap: 8px; list-style: none; cursor: pointer; }
+.sos summary::-webkit-details-marker { display: none; }
+.sos summary .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.sos summary em { flex: none; color: var(--text3); display: grid; transition: transform .2s; }
+.sos summary em svg { width: 16px; height: 16px; }
+.sos[open] summary em { transform: rotate(90deg); }
+.sos-t { font-size: 15px; font-weight: 700; color: #e5484d; }
+.sos-s { font-size: 13px; color: var(--text2); }
+.sos-body { margin-top: 8px; }
+.sos-step { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 0; border: 0; border-top: 1px solid var(--line); background: none; font: inherit; color: inherit; text-align: left; }
+.sos-step .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.sos-step .t { font-size: 14px; font-weight: 600; }
+.sos-step .s { font-size: 12px; color: var(--text3); }
+.sos-step b { flex: none; font-size: 14px; font-variant-numeric: tabular-nums; }

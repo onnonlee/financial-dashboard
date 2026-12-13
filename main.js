@@ -407,21 +407,18 @@
     const x = sosOf(C.cashPlan(S, t), t)[0]; if (!x) return '';
     const nm = (w) => (w.src === 'card' ? w.name.replace(/ ?\d+월 결제$/, '') + '값' : w.name);
     const what = x.why.length ? esc(nm(x.why[0])) + (x.why.length > 1 ? ' 외 ' + (x.why.length - 1) + '건' : '') : '나갈 돈';
-    const out = x.why.reduce((a, w) => a + w.amount, 0);
-    let left = x.need; const steps = [];
-    for (const c of x.cands) { if (left <= 0) break; const a = Math.min(c.cap, left); left -= a; steps.push('<div class="sos-step"><i>' + (steps.length + 1) + '</i><span class="grow"><span class="t">' + esc(c.account.name) + ' → ' + esc(x.acct.name) + '</span><span class="s">' + (c.cap > a ? '남은 돈에서 옮기기' : '남은 돈 다 옮기기') + '</span></span><b>' + won(a) + '원</b></div>'); }
-    const moved = x.need - left;
-    const rs = (S.settings.reserves || []);
+    let left = x.need; const accs = [];
+    for (const c of x.cands) { if (left <= 0) break; const a = Math.min(c.cap, left); left -= a; accs.push(esc(c.account.name) + ' ' + won(a)); }
+    const moved = x.need - left; const rs = S.settings.reserves || [];
+    const line = (t1, s1, amt, act) => '<' + (act ? 'button data-act="editReserve"' + (act.id ? ' data-id="' + esc(act.id) + '"' : '') : 'div') + ' class="sos-step"><span class="grow"><span class="t">' + t1 + '</span>' + (s1 ? '<span class="s">' + s1 + '</span>' : '') + '</span><b>' + amt + '</b></' + (act ? 'button' : 'div') + '>';
+    let steps = moved ? line('통장끼리 옮기기', accs.join(' · '), won(moved) + '원') : '';
     if (left > 0) {
-      for (const r of rs) steps.push('<button class="sos-step" data-act="editReserve" data-id="' + esc(r.id) + '"><i>' + (steps.length + 1) + '</i><span class="grow"><span class="t">' + esc(r.name) + '</span><span class="s">' + esc(r.note || '써서 ' + x.acct.name + ([0, 8].includes(jong(x.acct.name)) ? '로' : '으로') + ' 옮기기') + '</span></span><b>' + (r.amount ? '약 ' + won(r.amount) + '원' : '') + '</b></button>');
-      if (!rs.length) steps.push('<button class="sos-step" data-act="editReserve"><i>' + (steps.length + 1) + '</i><span class="grow"><span class="t">페이머니·포인트</span><span class="s">토스·네이버페이·카카오페이 포인트나 페이머니가 있으면 적어 두세요</span></span><b class="sos-add">적기</b></button>');
-      steps.push('<div class="sos-step last"><i>' + (steps.length + 1) + '</i><span class="grow"><span class="t">카드 현금서비스</span><span class="s">수수료·이자가 커서 마지막 방법이에요</span></span><b></b></div>');
+      steps += rs.length ? rs.map((r) => line(esc(r.name), esc(r.note || ''), r.amount ? '약 ' + won(r.amount) + '원' : '', { id: r.id })).join('') : line('페이머니·포인트', '있으면 눌러서 적어 두세요', '', {});
+      steps += line('카드 현금서비스', '수수료가 커서 마지막에', '');
     }
-    const foot = left <= 0 ? '통장끼리 옮기면 다 채워져요.' : moved > 0 ? '통장에서 다 옮기면 ' + won(moved) + '원, 아직 <b>' + won(left) + '원</b> 더 필요해요.' : '통장에는 옮길 돈이 없어요. <b>' + won(left) + '원</b>을 다른 곳에서 채워야 해요.';
-    return '<section class="card sos"><p class="sos-t">' + whenTxt(t, x.date) + ' ' + what + (jong(what) ? '이' : '가') + ' 모자라요</p>' +
-      '<p class="sos-s">' + esc(x.acct.name) + '에서 ' + md(x.date) + '에 ' + won(out) + '원이 나가는데 <b>' + won(x.need) + '원</b>이 부족해요.</p>' +
-      '<p class="sos-cap">이 순서로 채워 보세요</p>' + steps.join('') + '<p class="sos-foot">' + foot + '</p>' +
-      (left > 0 && rs.length ? '<button class="link-btn" data-act="editReserve">+ 급할 때 쓸 돈 적어 두기</button>' : '') + '</section>';
+    const sub = left <= 0 ? '통장끼리 옮기면 채워져요' : moved ? '통장에서 옮겨도 ' + won(left) + '원 모자라요' : '통장엔 옮길 돈이 없어요';
+    return '<details class="card sos"><summary><span class="grow"><span class="sos-t">' + whenTxt(t, x.date) + ' ' + what + ' ' + won(x.need) + '원 부족</span><span class="sos-s">' + sub + '</span></span><em>' + I.right + '</em></summary>' +
+      '<div class="sos-body">' + steps + (rs.length ? '<button class="link-btn" data-act="editReserve">+ 급할 때 쓸 돈 적기</button>' : '') + '</div></details>';
   }
   function editReserve(id) {
     S.settings.reserves = S.settings.reserves || [];
