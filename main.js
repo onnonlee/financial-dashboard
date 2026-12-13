@@ -1131,7 +1131,7 @@
     let h = '<section class="card dtop"><div><span>갚을 돈</span><b>' + won(st.payable) + '원</b></div><div><span>받을 돈</span><b class="in">' + won(st.receivable) + '원</b></div></section>';
     h += '<section class="card">' + head('갚을 돈', won(st.payable) + '원') + (pay.map(debtRow).join('') || '<p class="hint">없어요</p>') + '</section>';
     h += '<section class="card">' + head('받을 돈', won(st.receivable) + '원') + (recv.map(debtRow).join('') || '<p class="hint">없어요</p>') + '</section>';
-    h += '<button class="btn ghost" data-act="editDebt">추가</button><p class="hint center">사업계좌에서 잠깐 가져온 돈(임시출금)도 갚을 돈으로 적어요. 정산하면 계좌 잔액이 같이 바뀌어요.</p>';
+    h += '<button class="btn ghost" data-act="debt">추가</button><p class="hint center">사업계좌에서 잠깐 가져온 돈(임시출금)도 갚을 돈으로 적어요. 정산하면 계좌 잔액이 같이 바뀌어요.</p>';
     return h;
   }
 
@@ -1790,17 +1790,20 @@
     }, d ? () => { S.records = S.records.filter((r) => r.debtId !== d.id); S.debts = S.debts.filter((y) => y !== d); return true; } : null);
     if (d) sheet.after = () => debtSheet(d.id);
   }
-  let debtEdit = null;
+  let debtEdit = null; let debtNew = null;
+  // 새로 추가도 갚을 돈 창과 같은 모양(온 12/14): 아직 목록에 없는 초안을 수정 화면으로 염
+  function debtDraftRead() { const x = debtNew; if (!x) return; x.who = val('who'); x.reason = val('reason'); x.amount = Math.abs(parseAmt(val('amount'))) || 0; x.due = val('due') || null; x.dueAmt = Math.abs(parseAmt(val('dueAmt'))) || 0; x.inForecast = !!val('inForecast'); x.note = val('note'); const pm = Math.abs(parseAmt(val('planMonthly'))); x.plan = pm ? { monthly: pm, from: val('planFrom') } : null; }
   function debtSheet(id) {
-    debtEdit = null;
-    const d = S.debts.find((y) => y.id === id); const st = C.debtStatus(S, d);
+    debtEdit = null; debtNew = null;
+    if (!id) { debtNew = { id: uid(), dir: 'pay', who: '', reason: '', amount: 0, due: null, inForecast: true, note: '' }; debtEdit = debtNew.id; }
+    const isNew = !!debtNew; const d = debtNew || S.debts.find((y) => y.id === id); const st = isNew ? { left: 0, settled: 0 } : C.debtStatus(S, d);
     const hist = S.records.filter((r) => r.type === 'settle' && r.debtId === d.id);
     // 계좌: 머니 합계에 넣는 통장 먼저, 기본은 지난번 정산 계좌 → 카드값 통장
     const accs = S.accounts.filter((a) => a.include !== false).concat(S.accounts.filter((a) => a.include === false));
     const lastRef = hist.length ? (hist[hist.length - 1].from || hist[hist.length - 1].to) : null;
     const accDef = (lastRef && lastRef.type === 'account' && acct(lastRef.id) ? lastRef.id : null) || (acct(S.settings.cashAccountId) ? S.settings.cashAccountId : null) || (accs[0] || {}).id;
     openSheet({
-      title: d.who + ' · ' + (d.dir === 'pay' ? '갚을 돈' : '받을 돈'),
+      title: isNew ? '갚을·받을 돈 추가' : d.who + ' · ' + (d.dir === 'pay' ? '갚을 돈' : '받을 돈'),
       body: () => {
         // 수정: 같은 화면에서 위 상자 숫자만 입력칸으로 바뀜
         if (debtEdit === d.id) {
@@ -1812,6 +1815,15 @@
           const pen = '<svg class="epen" viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 2.5l3 3L5 14H2v-3z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>';
           const has = !!(d.plan && d.plan.monthly);
           const lr = (lab, ctl, cls) => '<label class="erow' + (cls || '') + '"><span>' + lab + '</span>' + ctl + '</label>';
+          if (isNew) return '<div class="dsum editing"><div class="dsum-h"><span class="ddir">' + [['pay', '갚을 돈'], ['recv', '받을 돈']].map(([k, l]) => '<button data-act="debtDir" data-k="' + k + '"' + (d.dir === k ? ' class="on"' : '') + '>' + l + '</button>').join('') + '</span></div>' +
+            '<div class="dsum-kv"><div><span>누구</span><label class="epill">' + pen + ti('who', d.who, '예: 동생, 사업계좌') + '</label></div><div><span>사유</span><label class="epill">' + pen + ti('reason', d.reason, '예: 임시출금') + '</label></div><div class="dleft"><span>금액</span><label class="epill">' + pen + mi('amount', d.amount) + '</label></div></div></div>' +
+            '<div class="elist"><p class="dpay-h">' + (d.dir === 'pay' ? '상환 계획' : '받을 계획') + '</p>' +
+            lr('매달 ' + (d.dir === 'pay' ? '갚기' : '받기'), mi('planMonthly', d.plan && d.plan.monthly, '설정 안 함') + '<i class="echev"></i>') +
+            '<label class="erow efrom' + (has ? ' has' : '') + '"><span>언제부터</span><select class="einp" name="planFrom">' + mo + '</select><i class="echev"></i></label>' +
+            '<label class="erow edate"><span>예정일</span><span class="einp' + (d.due ? '' : ' empty') + '">' + (d.due ? md(d.due) : '날짜 선택') + '</span><i class="echev"></i><input type="date" name="due" value="' + (d.due || '') + '"></label>' +
+            lr('그날 ' + (d.dir === 'pay' ? '갚을' : '받을') + ' 금액', mi('dueAmt', d.dueAmt, '남은 돈 전부') + '<i class="echev"></i>') +
+            '<label class="erow"><span>예정일에 월간 흐름 반영</span><span class="switch"><input type="checkbox" name="inForecast"' + (d.inForecast ? ' checked' : '') + '><i></i></span></label>' +
+            lr('메모', ti('note', d.note, '입력') + '<i class="echev"></i>') + '</div>';
           return '<div class="dsum editing"><div class="dsum-h"><span class="ehd"><em>사유</em><label class="epill">' + ti('reason', d.reason, '사유') + pen + '</label></span><button class="dsum-edit" data-act="debtEditOff">취소</button></div>' +
             '<div class="dsum-kv"><div><span>처음 금액</span><label class="epill">' + pen + mi('amount', d.amount) + '</label></div><div class="ro dleft"><span>남은 금액</span><b>' + won(st.left) + '</b></div></div>' +
             (hist.length ? '<details class="refl-more dhist"><summary><span>' + (d.dir === 'pay' ? '갚은' : '받은') + ' 금액</span><b>' + won(st.settled) + '</b></summary><div class="sub-list">' + hist.map((r) => recRow(r)).join('') + '</div></details>' : '') + '</div>' +
@@ -1842,7 +1854,7 @@
         // 매달 금액이 있을 때만 '언제부터' 보임, 예정일은 비면 '없음'
         const sync = (t) => { if (t.name === 'planMonthly') { const f = el.querySelector('.efrom'); if (f) f.classList.toggle('has', !!parseAmt(t.value)); } if (t.name === 'due') { const sp = t.parentNode.querySelector('span.einp'); sp.textContent = t.value ? md(t.value) : '날짜 선택'; sp.classList.toggle('empty', !t.value); } };
         el.oninput = (e) => { const t = e.target; if (!t.matches) return; if (t.matches('.epill input.einp')) fit(t); sync(t); }; el.onchange = (e) => { const t = e.target; if (!t.matches) return; sync(t); }; },
-      foot: () => debtEdit === d.id
+      foot: () => isNew ? '<button class="btn" data-act="debtAddSave">추가</button>' : debtEdit === d.id
         ? '<button class="btn" data-act="debtEditSave" data-id="' + d.id + '">저장</button><button class="btn ghost danger" data-act="debtDelete" data-id="' + d.id + '">삭제</button>'
         : '<button class="btn" data-act="settle" data-id="' + d.id + '">' + (d.dir === 'pay' ? '갚은 돈 기록' : '받은 돈 기록') + '</button>',
     });
@@ -2398,6 +2410,11 @@
     async formDelete() { if (!(await ask('삭제할까요?', '모든 탭에서 같이 빠져요.', '삭제', true))) return; if (sheet.onDelete() !== false) { save(); closeSheet(); render(); toast('삭제했어요 · 모든 탭에서 빠졌어요'); } },
     debtEditOn(d) { debtEdit = d.id; paintSheet(); },
     debtEditOff() { debtEdit = null; paintSheet(); },
+    debtDir(d) { debtDraftRead(); debtNew.dir = d.k; paintSheet(); },
+    debtAddSave() { debtDraftRead(); const x = debtNew; x.who = x.who.trim(); x.reason = x.reason.trim(); x.note = x.note.trim();
+      if (!x.who || !x.amount) return toast('누구와 금액을 적어 주세요');
+      if (!x.due) { delete x.dueAmt; } else if (!x.dueAmt) delete x.dueAmt; if (!x.plan) delete x.plan;
+      S.debts.push(x); save(); render(); debtSheet(x.id); toast('추가했어요'); },
     debtEditSave(d) { const x = S.debts.find((y) => y.id === d.id); const amount = Math.abs(parseAmt(val('amount'))); if (!amount) return toast('처음 금액을 적어 주세요');
       x.who = val('who').trim() || x.who; x.note = val('note').trim(); x.inForecast = !!val('inForecast'); x.reason = val('reason').trim(); x.amount = amount; x.due = val('due') || null; const da = Math.abs(parseAmt(val('dueAmt'))); if (da && x.due) x.dueAmt = da; else delete x.dueAmt; const pm = Math.abs(parseAmt(val('planMonthly'))); if (pm) x.plan = { monthly: pm, from: val('planFrom') }; else delete x.plan;
       save(); render(); debtEdit = null; paintSheet(); toast(LINKED); },
