@@ -1815,8 +1815,9 @@
           const pen = '<svg class="epen" viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 2.5l3 3L5 14H2v-3z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>';
           const has = !!(d.plan && d.plan.monthly);
           const lr = (lab, ctl, cls) => '<label class="erow' + (cls || '') + '"><span>' + lab + '</span>' + ctl + '</label>';
-          if (isNew) return '<div class="dsum editing"><div class="dsum-h"><span class="ddir">' + [['pay', '갚을 돈'], ['recv', '받을 돈']].map(([k, l]) => '<button data-act="debtDir" data-k="' + k + '"' + (d.dir === k ? ' class="on"' : '') + '>' + l + '</button>').join('') + '</span></div>' +
-            '<div class="dsum-kv"><div><span>누구</span><label class="epill">' + pen + ti('who', d.who, '예: 동생, 사업계좌') + '</label></div><div><span>사유</span><label class="epill">' + pen + ti('reason', d.reason, '예: 임시출금') + '</label></div><div class="dleft"><span>금액</span><label class="epill">' + pen + mi('amount', d.amount) + '</label></div></div></div>' +
+          // 추가할 땐 파란 칸 없이 아래 줄들과 같은 모양(온 12/14)
+          if (isNew) return '<div class="ddir">' + [['pay', '갚을 돈'], ['recv', '받을 돈']].map(([k, l]) => '<button data-act="debtDir" data-k="' + k + '"' + (d.dir === k ? ' class="on"' : '') + '>' + l + '</button>').join('') + '</div>' +
+            '<div class="elist">' + lr('누구', ti('who', d.who, '예: 동생, 사업계좌') + '<i class="echev"></i>') + lr('사유', ti('reason', d.reason, '예: 임시출금') + '<i class="echev"></i>') + lr('금액', mi('amount', d.amount, '0원') + '<i class="echev"></i>') + '</div>' +
             '<div class="elist"><p class="dpay-h">' + (d.dir === 'pay' ? '상환 계획' : '받을 계획') + '</p>' +
             lr('매달 ' + (d.dir === 'pay' ? '갚기' : '받기'), mi('planMonthly', d.plan && d.plan.monthly, '설정 안 함') + '<i class="echev"></i>') +
             '<label class="erow efrom' + (has ? ' has' : '') + '"><span>언제부터</span><select class="einp" name="planFrom">' + mo + '</select><i class="echev"></i></label>' +

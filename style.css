@@ -1270,7 +1270,7 @@ body.pad-open .sheet.pop { top: auto; bottom: calc(var(--padh) + 12px); transfor
 .dsum-kv .dplan b.none { font-weight: 600; color: var(--blue); }
 button.mf-tr { width: 100%; border: 0; border-top: 1px solid var(--line); background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
 /* 갚을·받을 돈 추가: 위 방향 고르기 (작은 알약 두 개) */
-.ddir { display: inline-flex; gap: 4px; }
-.ddir button { font: inherit; font-size: 14px; font-weight: 600; color: var(--text3); background: none; border: 0; border-radius: 9px; padding: 5px 11px; cursor: pointer; }
-.ddir button.on { color: var(--blue); background: var(--blue-bg); }
-.dsum.editing .dsum-kv:has(.ddir) { gap: 10px; }
+.ddir { display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--bg); margin-bottom: 6px; }
+.ddir button { flex: 1; font: inherit; font-size: 15px; font-weight: 600; color: var(--text3); background: none; border: 0; border-radius: 9px; padding: 8px 0; text-align: center; cursor: pointer; }
+.ddir button.on { color: var(--text); background: var(--card); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+.ddir + .elist { margin-top: 0; }
