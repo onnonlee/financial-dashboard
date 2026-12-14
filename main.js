@@ -4,7 +4,7 @@
   const C = window.Core;
   const KEY = 'money.v2';
   const OLDKEY = 'money.v1';
-  const VERSION = '5.00';
+  const VERSION = '5.01';
 
   // ---------- 저장 ----------
   const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -2232,9 +2232,21 @@
     delete S.onboard; S.started = true; save(); closeSheet(); render();
     openSheet({ title: '이전 정보를 더했어요', body: () => '<div class="kv">' + Object.entries(add).map(([k, n]) => '<div><span>' + k + '</span><b>' + n + '개</b></div>').join('') + '</div><p class="hint">' + mName(P) + ' 급여주기부터 흐름에 들어가요. 계좌 잔액은 입력 탭에서 은행앱 숫자를 적어 주세요.</p>', foot: () => '<a class="btn" href="#/input">입력 탭으로</a>' });
   }
+  // 아티팩트 안에서는 공유창·다운로드가 막혀 있어 'downloads' 권한으로 저장(온 12/14). 백업 날짜는 저장이 된 뒤에만 적음
+  let dlNs = null; try { if (window.claude && window.claude.use) window.claude.use('downloads').then((d) => { dlNs = d; }, () => {}); } catch (e) { /* 앱(웹)에서는 없음 */ }
   function exportJSON() {
+    const name = 'money-backup-' + today() + '.json';
+    if (dlNs || (window.claude && window.claude.use)) {
+      const go = (d) => { if (!d) return toast('여기서는 파일로 저장할 수 없어요. Claude에게 백업해 달라고 해 주세요');
+        S.lastBackup = today(); const txt = JSON.stringify(S, null, 1);
+        d.save({ filename: name, data: txt }).then(() => { save(); render(); toast('백업 파일을 저장했어요'); }, (e) => { S.lastBackup = prevBk; render();
+          const c = e && e.code; if (c === 'declined') return; toast(c === 'rate_limited' ? '잠시 뒤에 다시 눌러 주세요' : c === 'host_unavailable' ? '이 앱에서는 저장이 안 돼요. 컴퓨터나 브라우저에서 열어 주세요' : '파일로 저장하지 못했어요'); }); };
+      const prevBk = S.lastBackup;
+      if (dlNs) go(dlNs); else window.claude.use('downloads').then(go, () => go(null));
+      return;
+    }
     S.lastBackup = today(); save();
-    const name = 'money-backup-' + today() + '.json'; const txt = JSON.stringify(S, null, 1);
+    const txt = JSON.stringify(S, null, 1);
     try {
       const file = new File([txt], name, { type: 'application/json' });
       if (navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file], title: name }).then(() => { render(); toast('백업했어요'); }, () => render()); return; }
