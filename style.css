@@ -1275,7 +1275,9 @@ button.mf-tr { width: 100%; border: 0; border-top: 1px solid var(--line); backgr
 .ddir button.on { color: var(--text); background: var(--card); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
 .ddir + .elist { margin-top: 0; }
 /* 아이폰은 16px보다 작은 입력칸을 누르면 화면을 확대함 → 입력칸은 16px */
-.ph-add { border: 0; padding: 0; cursor: pointer; width: 36px; height: 36px; border-radius: 50%; background: var(--blue); color: #fff; box-shadow: 0 4px 10px rgba(49,130,246,.28); }
-.ph-add svg { width: 20px; height: 20px; stroke-width: 2.4; }
+.ph-add { border: 0; padding: 0; cursor: pointer; width: 46px; height: 46px; margin-top: -5px; margin-bottom: -5px; border-radius: 50%; background: var(--blue); color: #fff; box-shadow: 0 4px 10px rgba(49,130,246,.28); }
+.ph-add svg { width: 26px; height: 26px; stroke-width: 2.6; }
 /* PC 크롬은 날짜칸의 달력 아이콘을 눌러야만 열림 → 아이콘을 칸 전체로 키움 (아티팩트 안에선 showPicker가 막힘) */
 .edate input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: auto; height: auto; margin: 0; padding: 0; opacity: 0; cursor: pointer; }
+/* PC: 달력이 칸 왼쪽 끝에 붙어 뜸 → 마우스 쓰는 화면에선 날짜 칸을 오른쪽 값 자리만큼만 (온 12/14) */
+@media (pointer: fine) { .edate input { left: auto; width: 160px; } }
