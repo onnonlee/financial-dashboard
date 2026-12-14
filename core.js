@@ -309,8 +309,17 @@
     if (extMemo && extMemo.st === st && extMemo.sig === sig) return extMemo.map;
     const ext = extAcct(st); const own = {}; const map = new Map();
     for (const a of st.accounts) if (ext.has(a.id)) own[a.id] = Math.max(0, available(a, accountBalance(st, a.id, today)));
-    const xs = itemsBetween(st, addDays(today, -1), periodRange(st, periodOf(st, today)).end, today).filter((x) => x.dir === 'out' && x.src !== 'card' && !x.done && ext.has(x.acct)).sort((a, b) => (a.date < b.date ? -1 : 1));
+    const cp = cashPlan(st, today); const pe = periodRange(st, periodOf(st, today)).end; // 통장 계획과 같은 기간까지(다음 카드값 날)
+    const xs = itemsBetween(st, addDays(today, -1), cp.end > pe ? cp.end : pe, today).filter((x) => x.dir === 'out' && x.src !== 'card' && !x.done && ext.has(x.acct)).sort((a, b) => (a.date < b.date ? -1 : 1));
     for (const x of xs) { const u = Math.min(own[x.acct] || 0, x.amount); if (u) { own[x.acct] -= u; map.set(x.key, u); } }
+    // 통장 옮기기가 있으면 흐름도 옮기는 금액만큼 나가는 것으로(온 12/14): 그 통장 출금 중 옮기는 돈이 아닌 몫만 '그 통장에서 출금'
+    const inc = incAcct(st); const keys = new Set(xs.map((x) => x.key));
+    for (const m of cp.moves) {
+      if (!m.from || !inc.has(m.from.id) || inc.has(m.to.id)) continue;
+      const ws = (m.why || []).filter((w) => w.key && keys.has(w.key)); if (!ws.length) continue;
+      for (const w of ws) map.set(w.key, w.amount);
+      map.set(ws[0].key, ws[0].amount - m.amount);
+    }
     extMemo = { st, sig, map }; return map;
   }
   // 예정일에 갚을(받을) 금액: dueAmt가 있으면 그만큼만, 없으면 남은 돈 전부 (온 12/14)

@@ -518,7 +518,7 @@
     const extOut = (x) => { if (x.dir !== 'out' || x.src === 'card') return false; const a = acct(x.acct); return !!a && a.include === false && a.type !== 'local'; };
     // 합계 제외 통장 잔액으로 내는 것: 그 항목 바로 밑에 어느 통장 돈인지 적고, 칸 합계에서는 뺌(온)
     const covRow = (x) => { if (start == null || !extOut(x)) return '';
-      const u = x.done ? x.amount : counted([x]).length ? C.extCovered(S, [x], t) : 0; if (!u) return ''; // 지난 것도 어느 통장에서 나갔는지 표시(온)
+      const u = x.done ? x.amount : counted([x]).length ? C.extCovered(S, [x], t) : 0; if (u <= 0) return ''; // 지난 것도 어느 통장에서 나갔는지 표시(온)
       return '<div class="mf-tr sub mf-cov' + (isPast(x) ? ' off' : '') + '"><span class="d"></span><span class="n">' + (u < x.amount ? won(u) + '원은 ' : '') + esc(((acct(x.acct) || {}).bank || (acct(x.acct) || {}).name || '그').replace(/^([가-힣A-Za-z]+?)(은행|뱅크)?$/, (m, a, b) => a + (b || '은행')) + ' 계좌에서 출금') + '</span></div>'; };
     const list = (xs) => xs.map((x) => r(x) + cardRows(x) + covRow(x)).join('');
     const cnt = (xs) => (counted(xs).length || xs.length) + '건';
