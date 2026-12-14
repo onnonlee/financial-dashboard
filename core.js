@@ -423,7 +423,8 @@
     const nextPay = (items.find((it) => it.dir === 'in' && it.src === 'income') || {}).date || end;
     const sosCands = (skip) => accts.filter((a) => a.id !== skip).map((a) => { let cur = start[a.id], mn = cur; for (const e of evs(a.id)) { if (e.date >= nextPay) break; cur += e.d; if (cur < mn) mn = cur; } return { account: a, cap: Math.floor(mn), included: inc.has(a.id) }; })
       .filter((c) => c.cap > 0).sort((x, y) => y.cap - x.cap);
-    const round = (n, cap) => { const r = Math.ceil(n / 10000) * 10000; if (r <= cap) return r; const r2 = Math.ceil(n / 1000) * 1000; return r2 <= cap ? r2 : n; };
+    // 5천 원 단위로 올림(온 12/14: 만 원 단위는 흐름보다 너무 많이 옮김, 남는 돈은 다음 달 이자에 씀)
+    const round = (n, cap) => { const r = Math.ceil(n / 5000) * 5000; if (r <= cap) return r; const r2 = Math.ceil(n / 1000) * 1000; return r2 <= cap ? r2 : n; };
     for (let guard = 0; guard < 30; guard++) {
       // 처음 모자라는 곳 찾기
       let hit = null;
