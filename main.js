@@ -4,7 +4,7 @@
   const C = window.Core;
   const KEY = 'money.v2';
   const OLDKEY = 'money.v1';
-  const VERSION = '5.03';
+  const VERSION = '5.04';
 
   // ---------- 저장 ----------
   const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -275,11 +275,14 @@
     }[view.tab];
     if (!H) return '';
     if (!H) return '';
-    const back = SUB.includes(view.tab) ? '<a class="back" href="#/more">' + I.left + '전체</a>' : view.tab === 'more' ? '<a class="back" href="#/home">' + I.left + '종합</a>' : '';
+    // 뒤로: 제목 앞 < 하나만(온 12/14). 앱 안에서 온 길이 있으면 그 전 화면, 없으면 전체(또는 종합)로
+    // 아래 메뉴 화면도 전체 메뉴에서 들어왔으면 < 로 전체로(온 12/14)
+    const backTo = SUB.includes(view.tab) ? '#/more' : view.tab === 'more' ? '#/home' : cameFrom === 'more' ? '#/more' : '';
+    const back = backTo ? '<button class="ph-back" data-act="goBack" data-to="' + backTo + '" aria-label="뒤로">' + I.left + '</button>' : '';
     const gear = NAV.some((n) => n[0] === view.tab) ? '<a class="ph-gear" href="#/more" aria-label="전체 메뉴">' + MENU_IC + '</a>' : '';
     // 갚을·받을 돈은 제목 오른쪽 + 로 추가 (온 12/14)
     const add = view.tab === 'debts' ? '<button class="ph-gear ph-add" data-act="debt" aria-label="갚을·받을 돈 추가">' + I.plus + '</button>' : '';
-    return '<div class="page-head">' + back + '<div class="ph-row"><h2>' + H[0] + '</h2>' + (H[1] ? '<span class="chk">' + esc(H[1]) + '</span>' : '') + gear + add + '</div>' + (H[2] ? '<p>' + H[2] + '</p>' : '') + '</div>';
+    return '<div class="page-head"><div class="ph-row">' + back + '<h2>' + H[0] + '</h2>' + (H[1] ? '<span class="chk">' + esc(H[1]) + '</span>' : '') + gear + add + '</div>' + (H[2] ? '<p>' + H[2] + '</p>' : '') + '</div>';
   }
   // 은행 이름 [알아보는 글자, 칩 색, 이름]. 앞쪽 은행이 고르기 목록에 나옴 (카드사는 칩 색만)
   const BANK = [[/국민|KB|종합통장/i, 'kb', '국민'], [/신한|쏠편한|쓸편한/, 'sh', '신한'], [/하나/, 'hn', '하나'], [/우리/, 'wr', '우리'], [/농협|NH/i, 'nh', '농협'], [/기업|IBK/i, 'ibk', '기업'],
@@ -2189,6 +2192,8 @@
 
   // ===== 백업·이전 정보 묶음 =====
   // start: 처음 화면에서 열 때는 저장할 데이터가 없으니 가져오기만 보여요
+  let navDepth = 0, cameFrom = '';
+  function goBack(to) { if (navDepth > 0) { navDepth -= 2; history.back(); } else location.hash = to || '#/home'; }
   function backupSheet(start) {
     openSheet({
       title: start ? '백업 파일 가져오기' : '백업·되살리기',
@@ -2348,6 +2353,7 @@
     setup: () => setupSheet(), setupRead: () => sheet.setup.read(), setupBack: () => sheet.setup.back(), setupSave: () => sheet.setup.save(), 
     capture: () => captureSheet(), capRead: () => sheet.cap.read(), capBack: () => sheet.cap.back(), capSave: () => sheet.cap.save(),
     sched: (d) => schedSheet(d.k, d.p),
+    goBack: (d) => goBack(d.to),
     schedSave(d) {
       const it = sheet.item; const amt = Math.abs(parseAmt(val('amt'))); const date = val('date');
       const o = Object.assign({}, S.over[d.k]);
@@ -2518,7 +2524,12 @@
     closeSheet(); render(); window.scrollTo(0, 0);
   }
   S = load();
-  window.addEventListener('hashchange', route);
+  window.addEventListener('hashchange', (e) => { navDepth++; cameFrom = ((e.oldURL || '').split('#/')[1] || '').split(/[/?]/)[0]; route(); });
+  // 폰: 화면 왼쪽 끝에서 오른쪽으로 밀면 뒤로(제목 앞 < 가 있는 화면만)
+  let sw = null;
+  document.addEventListener('touchstart', (e) => { const t = e.touches[0]; sw = e.touches.length === 1 && t.clientX < 36 && document.querySelector('.ph-back') && document.getElementById('sheet').hidden ? { x: t.clientX, y: t.clientY } : null; }, { passive: true });
+  document.addEventListener('touchend', (e) => { if (!sw) return; const t = e.changedTouches[0]; const dx = t.clientX - sw.x, dy = Math.abs(t.clientY - sw.y); sw = null;
+    if (dx > 70 && dy < 50) { const b = document.querySelector('.ph-back'); if (b) goBack(b.dataset.to); } }, { passive: true });
   window.App = { get state() { return S; }, render };
   if (migrated) { save(); setTimeout(() => toast('예전 버전 데이터를 옮겨 왔어요'), 400); }
   route();
