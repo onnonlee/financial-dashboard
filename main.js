@@ -4,7 +4,7 @@
   const C = window.Core;
   const KEY = 'money.v2';
   const OLDKEY = 'money.v1';
-  const VERSION = '5.02';
+  const VERSION = '5.03';
 
   // ---------- 저장 ----------
   const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -219,7 +219,7 @@
     if (padEl) closePad();
     if (onboarding()) { app.innerHTML = onboard(); koAll(app); return; }
     if (!view.P) view.P = curP();
-    const fn = { more: moreScreen, input: inputScreen, home: homeScreen, outlook: outlookScreen, book: bookScreen, flow: flowScreen, fixed: fixedScreen, loans: loansScreen, accounts: accountsScreen, cards: cardsScreen, income: incomeScreen, debts: debtsScreen, settings: settingsScreen }[view.tab] || homeScreen;
+    const fn = { more: moreScreen, input: inputScreen, home: homeScreen, outlook: outlookScreen, book: bookScreen, flow: outlookScreen, fixed: fixedScreen, loans: loansScreen, accounts: accountsScreen, cards: cardsScreen, income: incomeScreen, debts: debtsScreen, settings: settingsScreen }[view.tab] || homeScreen;
     const st = C.status(S, today());
     const t0 = today(); const nc = st.nextCards[0];
     const mast = view.tab === 'home' ? homeMast3() : '';
@@ -262,7 +262,7 @@
       input: ['잔액·카드값 맞추기', '', '은행앱·카드앱에 보이는 숫자를 그대로 적어요.'],
       home: null,
       book: ['가계부', '', '쓴 돈을 적으면 잔액·카드값·월간 흐름에 바로 들어가요.'],
-      flow: ['월간 흐름', '급여일 기준', '입금은 위에, 출금은 아래 날짜순이에요. 항목을 누르면 그 달만 바꿀 수 있어요.'],
+      flow: ['급여주기 흐름', '', '달마다 여유인지 부족인지 미리 볼 수 있어요.'],
       fixed: ['구독·고정비', '', '통장 출금과 카드 청구를 나눠서 보여줘요.'],
       loans: ['대출·예상 이자', checkBadge().split(' · ').pop() || '', '납입일 순서로 정리하고, 같은 은행은 함께 묶었어요.'],
       accounts: ['통장', checkBadge().split(' · ').pop() || '', '통장마다 남는 돈, 대출·이자가 나갔는지, 마통 한도를 봐요.'],
@@ -271,7 +271,7 @@
       debts: ['갚을·받을 돈', '', '임시출금, 빌린 돈, 받을 돈을 따로 관리해요.'],
       settings: ['설정', '', ''],
       more: ['전체', '', '수입, 고정비, 대출, 가계부, 설정이 다 모여 있어요.'],
-      outlook: ['흐름', '', '달마다 여유인지 부족인지 미리 볼 수 있어요.'],
+      outlook: ['급여주기 흐름', '', '달마다 여유인지 부족인지 미리 볼 수 있어요.'],
     }[view.tab];
     if (!H) return '';
     if (!H) return '';
@@ -509,7 +509,9 @@
     // 합계 제외 통장 출금: 오른쪽은 우리 통장에서 실제로 나가는(옮기는) 돈, 원래 금액은 이름 옆에 '예상'(온 12/14)
     const netOut = (x) => (start != null && !x.done && x.dir === 'out' && x.src !== 'card' && (acct(x.acct) || {}).include === false && counted([x]).length ? x.amount - C.extCovered(S, [x], t) : x.amount);
     const r = (x) => { const v = netOut(x); const nt = v > 0 && v !== x.amount;
-      return '<div class="mf-tr' + (isPast(x) ? ' off' : '') + '"><span class="d">' + md(x.date) + '</span>' + (nt ? '<span class="n two"><span class="nm">' + esc(x.name) + '</span><small>예상 ' + won(x.amount) + '</small></span>' : '<span class="n">' + esc(x.name) + '</span>') + '<b class="amt' + (x.dir === 'in' ? ' in' : '') + '">' + (x.dir === 'in' ? PL : MN) + won(nt ? v : x.amount) + '</b></div>'; };
+      // 누르면 이번 달만 금액·날짜 바꾸기·건너뛰기(옛 급여주기 흐름 화면에서 옮김, 온 12/14). 카드값은 카드 화면에서
+      const tap = x.key && x.src !== 'card' && x.src !== 'debt' && !String(x.key).startsWith('debt');
+      return '<div class="mf-tr' + (isPast(x) ? ' off' : '') + (tap ? ' tap" data-act="sched" data-k="' + esc(x.key) + '" data-p="' + esc(P) : '') + '"><span class="d">' + md(x.date) + '</span>' + (nt ? '<span class="n two"><span class="nm">' + esc(x.name) + '</span><small>예상 ' + won(x.amount) + '</small></span>' : '<span class="n">' + esc(x.name) + '</span>') + '<b class="amt' + (x.dir === 'in' ? ' in' : '') + '">' + (x.dir === 'in' ? PL : MN) + won(nt ? v : x.amount) + '</b></div>'; };
     // 카드값은 카드 아래에 청구(카드앱 확인액)와 미청구(그 뒤 쓴 것·카드로 나갈 고정비)를 나눠 보여줌
     const sub = (x, lab, amt, note) => '<div class="mf-tr sub' + (isPast(x) ? ' off' : '') + '"><span class="d"></span><span class="n">' + lab + (note ? '<small>' + note + '</small>' : '') + '</span><b class="amt">' + won(amt) + '</b></div>';
     // 카드값은 카드 아래에 고정비 · 할부 · 이번 달 쓴 것으로 나눠 보여줌 (항목은 카드 화면에서)
@@ -979,7 +981,7 @@
     const grp = (title, rows) => '<section class="card menu"><h3 class="grp">' + title + '</h3>' + rows.join('') + '</section>';
     let h = soonCard();
     // 급여주기 흐름은 자주 보니 맨 위 (온 12/14)
-    h += '<section class="card menu">' + item('flow', '급여주기 흐름', '급여일 기준 들어오고 나가는 돈 날짜순', '', 'blue', 'flow') + '</section>';
+    h += '<section class="card menu">' + item('outlook', '급여주기 흐름', '통장에 들어오고 나가는 돈, 달마다 여유·부족', '', 'blue', 'flow') + '</section>';
     h += grp('자산', [
       item('income', '수입', inc.length + '개 · 급여·정기 수입', '월 ' + won(inc.reduce((a, x) => a + x.amount, 0)), 'green', 'mIncome'),
       item('accounts', '계좌', S.accounts.length + '개 · 쓸 수 있는 돈', wonS(st.spendable), 'navy', 'mWallet'),
