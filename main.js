@@ -4,7 +4,7 @@
   const C = window.Core;
   const KEY = 'money.v2';
   const OLDKEY = 'money.v1';
-  const VERSION = '4.95';
+  const VERSION = '4.96';
 
   // ---------- 저장 ----------
   const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -2506,6 +2506,8 @@
   if (migrated) { save(); setTimeout(() => toast('예전 버전 데이터를 옮겨 왔어요'), 400); }
   route();
   // 저장소에서 새 데이터가 오면(처음 열 때, Claude가 고쳤을 때) 화면을 바꿈
+  // 다른 기기에서 바뀐 걸 덮어쓰려 할 때: 새 내용을 받고 알려 줌 (12/14 옛 기기 덮어쓰기 사고)
+  window.addEventListener('money-conflict', () => toast('다른 기기에서 바뀐 내용을 불러왔어요. 방금 고친 건 다시 해 주세요'));
   if (window.MoneyStore) window.MoneyStore.init((d) => {
     if (!d || d.v !== 2) return;
     const base = C.emptyState(); for (const k of Object.keys(base)) if (d[k] == null) d[k] = base[k];
