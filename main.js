@@ -259,7 +259,7 @@
   }
   function pageHead() {
     const H = {
-      input: ['데이터 입력', '', '여기만 고치면 다른 탭의 계산이 모두 같이 바뀌어요.'],
+      input: ['잔액·카드값 맞추기', '', '은행앱·카드앱에 보이는 숫자를 그대로 적어요.'],
       home: null,
       book: ['가계부', '', '쓴 돈을 적으면 잔액·카드값·월간 흐름에 바로 들어가요.'],
       flow: ['월간 흐름', '급여일 기준', '입금은 위에, 출금은 아래 날짜순이에요. 항목을 누르면 그 달만 바꿀 수 있어요.'],
@@ -768,20 +768,15 @@
   }
 
   // ===== 입력 (이전 대시보드의 데이터 입력: 여기만 고치면 모든 탭에 반영) =====
+  // 잔액·카드값 맞추기: 은행앱·카드앱에 보이는 숫자만 옮겨 적는 곳 (온 12/14: 수입·미매입 목록·일회성은 각 화면에 있어서 뺌)
   function inputScreen() {
-    const t = today(); const P = curP(); const st = C.status(S, t);
-    const sch = C.schedule(S, P, t).filter((x) => x.dir === 'in');
+    const t = today(); const st = C.status(S, t);
     let h = '';
-    h += '<section class="card">' + head(pName(P) + PW() + ' 수입', '실제로 들어온 금액') + (sch.length ? sch.map((x) => inRow('in:' + x.key, x.name, x.amount, md(x.date) + ' · 기본 ' + won(x.planned) + '원')).join('') : '<p class="hint">정기 수입이 없어요. 수입 탭에서 급여를 추가해 주세요.</p>') + '</section>';
-    h += '<section class="card">' + head('카드앱 현재액', '결제 예정 금액 그대로') + (st.nextCards.length ? st.nextCards.map((b) => inRow('card:' + b.cardId + ':' + b.payMonth, b.card.name + ' · ' + mName(b.payMonth) + ' 결제', b.app ? b.app.amount : '', b.app ? ago(b.app.at) : '아직 안 적었어요')).join('') : '<p class="hint">카드가 없어요.</p>') + '</section>';
-    const pend = [];
-    st.nextCards.forEach((b) => b.pending.forEach((it) => pend.push({ b, it })));
-    if (pend.length) h += '<section class="card">' + head('카드앱에 아직 안 보이는 것', '보이면 체크') + '<p class="hint">카드앱 금액을 적으면 그 전 날짜 것은 들어 있다고 보고 빠져요.</p>' + pend.map(({ b, it }) => '<label class="row check"><input type="checkbox" data-k="refl:' + esc(it.key) + '"><span class="grow"><span class="t">' + esc(it.name) + '</span><span class="s">' + esc(b.card.name) + (it.date ? ' · ' + md(it.date) : '') + (it.src === 'record' ? ' · 가계부' : ' · 고정비') + '</span></span>' + (it.approx ? '<span class="money"><input class="input" inputmode="numeric" pattern="[0-9]*" data-live="money" data-k="amt:' + esc(it.key) + '" data-orig="' + Math.round(it.amount) + '" value="' + won(it.amount) + '"><span>원</span></span>' : '<span class="amt">' + won(it.amount) + '</span>') + '</label>').join('') + '<button class="link-btn" data-act="addRecord" data-card="1">+ 카드앱에 아직 없는 사용 추가</button></section>';
-    h += '<section class="card">' + head('계좌 현재잔액', '은행앱 숫자 그대로') + st.accts.map((x) => {
+    h += '<section class="card">' + head('은행앱 잔액', '보이는 숫자 그대로') + st.accts.map((x) => {
       const a = x.account; const od = a.type === 'overdraft';
       return inRow('bal:' + a.id, a.name + (od ? ' · 사용 중인 금액' : ''), od ? Math.max(0, -x.balance) : x.balance, od ? '한도 ' + won(a.limit) + ' · 남은 한도 ' + wonS(x.available) + ' · ' + ago(a.balanceAt) : ago(a.balanceAt));
     }).join('') + '</section>';
-    h += '<section class="card">' + head('일회성 입출금', '') + '<p class="hint">가족 정산, 수당처럼 한 번만 오간 돈은 가계부에 적으면 흐름과 잔액에 같이 들어가요.</p><button class="btn soft" data-act="addRecord">가계부에 기록하기</button></section>';
+    h += '<section class="card">' + head('카드앱 결제 예정 금액', '보이는 숫자 그대로') + (st.nextCards.length ? st.nextCards.map((b) => inRow('card:' + b.cardId + ':' + b.payMonth, b.card.name + ' · ' + mName(b.payMonth) + ' 결제', b.app ? b.app.amount : '', b.app ? ago(b.app.at) : '아직 안 적었어요')).join('') : '<p class="hint">카드가 없어요.</p>') + '</section>';
     h += '<div class="input-bar"><div id="inPreview"></div><div class="grid2"><button class="btn ghost" data-act="inputReset">변경 취소</button><button class="btn" data-act="inputSave">저장하고 반영</button></div></div>';
     return h;
   }
@@ -996,7 +991,7 @@
     ]);
     h += grp('관리', [
       '<a class="row" href="#" data-act="patchPasteOpen"><span class="lead"><span class="m-ic purple">' + I.mChat + '</span></span><span class="grow"><span class="t">Claude가 보낸 변경</span><span class="s">대화에서 받은 링크를 붙여넣어요</span></span><span class="end"><span class="amt"></span></span><span class="chev">' + I.right + '</span></a>',
-      item('input', '한 번에 입력', '잔액·카드앱 금액·이번 달 금액을 한 화면에서', '', 'gray', 'mEdit'),
+      item('input', '잔액·카드값 맞추기', '은행앱·카드앱에 보이는 숫자를 그대로', '', 'gray', 'mEdit'),
       item('settings', '설정·백업', '급여일, 분류, 백업 내보내기', '', 'gray', 'gear'),
     ]);
     return h;
@@ -1856,8 +1851,6 @@
         // 실제 글자 폭을 재서 밑줄을 글자 길이에 딱 맞춤
         const fit = (x) => { const cs = getComputedStyle(x); cv.font = cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily; const tx = x.tagName === 'SELECT' ? (x.options[x.selectedIndex] || {}).text || '' : x.value || x.placeholder || ''; x.style.width = Math.ceil(cv.measureText(tx).width + 2) + 'px'; };
         el.querySelectorAll('.epill input.einp').forEach(fit);
-        // 예정일: 줄 어디를 눌러도 날짜 고르기가 뜨게 (아이폰에서 투명 칸만으로는 안 열릴 때가 있음, 온 12/14)
-        el.querySelectorAll('.edate input[type=date]').forEach((inp) => { inp.parentNode.addEventListener('click', (e) => { try { if (inp.showPicker) { e.preventDefault(); inp.showPicker(); } else inp.focus(); } catch (_) { inp.focus(); } }); });
         // 매달 금액이 있을 때만 '언제부터' 보임, 예정일은 비면 '없음'
         const sync = (t) => { if (t.name === 'planMonthly') { const f = el.querySelector('.efrom'); if (f) f.classList.toggle('has', !!parseAmt(t.value)); } if (t.name === 'due') { const sp = t.parentNode.querySelector('span.einp'); sp.textContent = t.value ? md(t.value) : '날짜 선택'; sp.classList.toggle('empty', !t.value); } };
         el.oninput = (e) => { const t = e.target; if (!t.matches) return; if (t.matches('.epill input.einp')) fit(t); sync(t); }; el.onchange = (e) => { const t = e.target; if (!t.matches) return; sync(t); }; },
