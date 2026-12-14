@@ -1284,3 +1284,5 @@ button.mf-tr { width: 100%; border: 0; border-top: 1px solid var(--line); backgr
 /* 연필 없이: 회색 안내 글자만으로 적는 칸임을 보여 줌 (온 12/14 시험) */
 .erow .echev { display: none; }
 .erow .einp { padding-right: 2px; }
+/* 날짜 줄만 회색 달력 아이콘 (온 12/14) */
+.erow.edate .echev { display: block; -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3.5' y='5' width='17' height='15.5' rx='2.5'/%3E%3Cpath d='M3.5 10h17M8 3v4M16 3v4'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3.5' y='5' width='17' height='15.5' rx='2.5'/%3E%3Cpath d='M3.5 10h17M8 3v4M16 3v4'/%3E%3C/svg%3E"); width: 16px; height: 16px; }
