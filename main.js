@@ -276,7 +276,9 @@
     if (!H) return '';
     const back = SUB.includes(view.tab) ? '<a class="back" href="#/more">' + I.left + '전체</a>' : view.tab === 'more' ? '<a class="back" href="#/home">' + I.left + '종합</a>' : '';
     const gear = NAV.some((n) => n[0] === view.tab) ? '<a class="ph-gear" href="#/more" aria-label="전체 메뉴">' + MENU_IC + '</a>' : '';
-    return '<div class="page-head">' + back + '<div class="ph-row"><h2>' + H[0] + '</h2>' + (H[1] ? '<span class="chk">' + esc(H[1]) + '</span>' : '') + gear + '</div>' + (H[2] ? '<p>' + H[2] + '</p>' : '') + '</div>';
+    // 갚을·받을 돈은 제목 오른쪽 + 로 추가 (온 12/14)
+    const add = view.tab === 'debts' ? '<button class="ph-gear ph-add" data-act="debt" aria-label="갚을·받을 돈 추가">' + I.plus + '</button>' : '';
+    return '<div class="page-head">' + back + '<div class="ph-row"><h2>' + H[0] + '</h2>' + (H[1] ? '<span class="chk">' + esc(H[1]) + '</span>' : '') + gear + add + '</div>' + (H[2] ? '<p>' + H[2] + '</p>' : '') + '</div>';
   }
   // 은행 이름 [알아보는 글자, 칩 색, 이름]. 앞쪽 은행이 고르기 목록에 나옴 (카드사는 칩 색만)
   const BANK = [[/국민|KB|종합통장/i, 'kb', '국민'], [/신한|쏠편한|쓸편한/, 'sh', '신한'], [/하나/, 'hn', '하나'], [/우리/, 'wr', '우리'], [/농협|NH/i, 'nh', '농협'], [/기업|IBK/i, 'ibk', '기업'],
@@ -977,6 +979,8 @@
     const item = (tab, name, sub, amt, ic, icn) => '<a class="row" href="#/' + tab + '"><span class="lead"><span class="m-ic ' + ic + '">' + I[icn] + '</span></span><span class="grow"><span class="t">' + name + '</span><span class="s">' + sub + '</span></span><span class="end"><span class="amt">' + amt + '</span></span><span class="chev">' + I.right + '</span></a>';
     const grp = (title, rows) => '<section class="card menu"><h3 class="grp">' + title + '</h3>' + rows.join('') + '</section>';
     let h = soonCard();
+    // 급여주기 흐름은 자주 보니 맨 위 (온 12/14)
+    h += '<section class="card menu">' + item('flow', '급여주기 흐름', '급여일 기준 들어오고 나가는 돈 날짜순', '', 'blue', 'flow') + '</section>';
     h += grp('자산', [
       item('income', '수입', inc.length + '개 · 급여·정기 수입', '월 ' + won(inc.reduce((a, x) => a + x.amount, 0)), 'green', 'mIncome'),
       item('accounts', '계좌', S.accounts.length + '개 · 쓸 수 있는 돈', wonS(st.spendable), 'navy', 'mWallet'),
@@ -991,7 +995,6 @@
     ]);
     h += grp('관리', [
       '<a class="row" href="#" data-act="patchPasteOpen"><span class="lead"><span class="m-ic purple">' + I.mChat + '</span></span><span class="grow"><span class="t">Claude가 보낸 변경</span><span class="s">대화에서 받은 링크를 붙여넣어요</span></span><span class="end"><span class="amt"></span></span><span class="chev">' + I.right + '</span></a>',
-      item('flow', '급여주기 흐름', '급여일 기준 들어오고 나가는 돈 날짜순', '', 'gray', 'flow'),
       item('input', '한 번에 입력', '잔액·카드앱 금액·이번 달 금액을 한 화면에서', '', 'gray', 'mEdit'),
       item('settings', '설정·백업', '급여일, 분류, 백업 내보내기', '', 'gray', 'gear'),
     ]);
@@ -1131,7 +1134,7 @@
     let h = '<section class="card dtop"><div><span>갚을 돈</span><b>' + won(st.payable) + '원</b></div><div><span>받을 돈</span><b class="in">' + won(st.receivable) + '원</b></div></section>';
     h += '<section class="card">' + head('갚을 돈', won(st.payable) + '원') + (pay.map(debtRow).join('') || '<p class="hint">없어요</p>') + '</section>';
     h += '<section class="card">' + head('받을 돈', won(st.receivable) + '원') + (recv.map(debtRow).join('') || '<p class="hint">없어요</p>') + '</section>';
-    h += '<button class="btn ghost" data-act="debt">추가</button><p class="hint center">사업계좌에서 잠깐 가져온 돈(임시출금)도 갚을 돈으로 적어요. 정산하면 계좌 잔액이 같이 바뀌어요.</p>';
+    h += '<p class="hint center">사업계좌에서 잠깐 가져온 돈(임시출금)도 갚을 돈으로 적어요. 정산하면 계좌 잔액이 같이 바뀌어요.</p>';
     return h;
   }
 
