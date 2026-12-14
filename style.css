@@ -1281,3 +1281,6 @@ button.mf-tr { width: 100%; border: 0; border-top: 1px solid var(--line); backgr
 .edate input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: auto; height: auto; margin: 0; padding: 0; opacity: 0; cursor: pointer; }
 /* PC: 달력이 칸 왼쪽 끝에 붙어 뜸 → 마우스 쓰는 화면에선 날짜 칸을 오른쪽 값 자리만큼만 (온 12/14) */
 @media (pointer: fine) { .edate input { left: auto; width: 160px; } }
+/* 연필 없이: 회색 안내 글자만으로 적는 칸임을 보여 줌 (온 12/14 시험) */
+.erow .echev { display: none; }
+.erow .einp { padding-right: 2px; }
