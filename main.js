@@ -4,7 +4,7 @@
   const C = window.Core;
   const KEY = 'money.v2';
   const OLDKEY = 'money.v1';
-  const VERSION = '5.01';
+  const VERSION = '5.02';
 
   // ---------- 저장 ----------
   const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -181,7 +181,7 @@
   // 아래 메뉴는 자주 보는 4개만. 나머지는 '전체' 안에서 들어감
   // v3: 현황 · 전망 · (기록) · 돈 · 입력. 가계부·급여주기 흐름은 '돈' 안에서
   const MENU_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
-  const NAV = [['home', '종합', 'home'], ['cards', '카드', 'mCard'], ['accounts', '통장', 'mWallet'], ['outlook', '예상', 'mCal']];
+  const NAV = [['home', '종합', 'home'], ['outlook', '흐름', 'mCal'], ['cards', '카드', 'mCard'], ['accounts', '통장', 'mWallet']]; // 온 12/14: 예상→흐름, 종합·흐름·카드·통장
   const SUB = ['fixed', 'loans', 'income', 'debts', 'settings', 'book', 'flow', 'input'];
   const TABS = NAV.concat(SUB.map((k) => [k]), [['more']]);
   const navOf = (t) => (SUB.includes(t) || t === 'more') ? '' : t;
@@ -271,7 +271,7 @@
       debts: ['갚을·받을 돈', '', '임시출금, 빌린 돈, 받을 돈을 따로 관리해요.'],
       settings: ['설정', '', ''],
       more: ['전체', '', '수입, 고정비, 대출, 가계부, 설정이 다 모여 있어요.'],
-      outlook: ['예상', '', '달마다 여유인지 부족인지 미리 볼 수 있어요.'],
+      outlook: ['흐름', '', '달마다 여유인지 부족인지 미리 볼 수 있어요.'],
     }[view.tab];
     if (!H) return '';
     if (!H) return '';
