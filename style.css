@@ -1293,3 +1293,11 @@ button.mf-tr { width: 100%; border: 0; border-top: 1px solid var(--line); backgr
 .emoney.opt .einp:placeholder-shown + em { display: none; }
 
 .erow .emoney.opt .einp { width: 8.5em; }
+.erow .esub { display: block; margin-top: 2px; font-size: 12.5px; color: var(--text3); }
+.erow:has(.esub) { padding-block: 8px; }
+.ddir + .elist .erow:last-child { border-bottom: 1px solid var(--line); }
+.erow .emoney .einp { font-size: 17px; }
+.emoney em { font-size: 16px; }
+/* 적은 값은 모두 같은 진한 글자 (금액만 진하고 굵어 보이던 것 맞춤) */
+.erow .einp { color: var(--text); }
+.erow .emoney .einp { font-weight: 500; }
