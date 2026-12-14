@@ -4,7 +4,7 @@
   const C = window.Core;
   const KEY = 'money.v2';
   const OLDKEY = 'money.v1';
-  const VERSION = '4.99';
+  const VERSION = '5.00';
 
   // ---------- 저장 ----------
   const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -509,7 +509,7 @@
     // 합계 제외 통장 출금: 오른쪽은 우리 통장에서 실제로 나가는(옮기는) 돈, 원래 금액은 이름 옆에 '예상'(온 12/14)
     const netOut = (x) => (start != null && !x.done && x.dir === 'out' && x.src !== 'card' && (acct(x.acct) || {}).include === false && counted([x]).length ? x.amount - C.extCovered(S, [x], t) : x.amount);
     const r = (x) => { const v = netOut(x); const nt = v > 0 && v !== x.amount;
-      return '<div class="mf-tr' + (isPast(x) ? ' off' : '') + '"><span class="d">' + md(x.date) + '</span>' + (nt ? '<span class="n two"><span class="nm">' + esc(x.name) + '</span><small>예상 ' + won(x.amount) + '원</small></span>' : '<span class="n">' + esc(x.name) + '</span>') + '<b class="amt' + (x.dir === 'in' ? ' in' : '') + '">' + (x.dir === 'in' ? PL : MN) + won(nt ? v : x.amount) + '</b></div>'; };
+      return '<div class="mf-tr' + (isPast(x) ? ' off' : '') + '"><span class="d">' + md(x.date) + '</span>' + (nt ? '<span class="n two"><span class="nm">' + esc(x.name) + '</span><small>예상 ' + won(x.amount) + '</small></span>' : '<span class="n">' + esc(x.name) + '</span>') + '<b class="amt' + (x.dir === 'in' ? ' in' : '') + '">' + (x.dir === 'in' ? PL : MN) + won(nt ? v : x.amount) + '</b></div>'; };
     // 카드값은 카드 아래에 청구(카드앱 확인액)와 미청구(그 뒤 쓴 것·카드로 나갈 고정비)를 나눠 보여줌
     const sub = (x, lab, amt, note) => '<div class="mf-tr sub' + (isPast(x) ? ' off' : '') + '"><span class="d"></span><span class="n">' + lab + (note ? '<small>' + note + '</small>' : '') + '</span><b class="amt">' + won(amt) + '</b></div>';
     // 카드값은 카드 아래에 고정비 · 할부 · 이번 달 쓴 것으로 나눠 보여줌 (항목은 카드 화면에서)
