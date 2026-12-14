@@ -4,7 +4,7 @@
   const C = window.Core;
   const KEY = 'money.v2';
   const OLDKEY = 'money.v1';
-  const VERSION = '5.05';
+  const VERSION = '5.06';
 
   // ---------- 저장 ----------
   const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -1456,11 +1456,15 @@
       save(); closeSheet(); render(); return toast(inst ? '할부를 고쳤어요' : n + '개월 할부로 넣었어요 · 카드 화면 할부에서 볼 수 있어요');
     }
     const r = existing ? S.records.find((y) => y.id === existing.id) : { id: uid(), at: now() };
+    // 카드앱 금액에 이미 들어간(매입) 기록을 고치면 카드앱 금액도 같이 고침(온 12/14: 매입 뒤 할인 금액으로 고쳤는데 청구가 안 바뀜)
+    const was = existing && r.from && r.from.type === 'card' && r.payMonth ? (() => { const it = C.cardBill(S, r.from.id, r.payMonth).items.find((x) => x.key === 'rec:' + r.id); const ap = card(r.from.id) && card(r.from.id).app && card(r.from.id).app[r.payMonth]; return it && it.included && ap ? { id: r.from.id, m: r.payMonth, amt: r.amount, ap } : null; })() : null;
     r.type = f.type; r.amount = amount; r.date = val('date') || today(); r.memo = ((val('memo') || '').trim() + ((existing && existing.memo || '').match(/\s*\([^()]*매입\)/g) || []).join('')).trim();
     r.cat = f.type === 'transfer' ? null : f.cat;
     r.from = f.type === 'income' ? null : refOf(val('from')); r.to = f.type === 'expense' ? null : refOf(val('to'));
     if (f.type === 'transfer' && refVal(r.from) === refVal(r.to)) return toast('보낸 계좌와 받은 계좌가 같아요');
     if (r.from && r.from.type === 'card') r.payMonth = C.payMonthOf(card(r.from.id), r.date); else { delete r.payMonth; delete r.reflected; }
+    if (was) { const same = r.type === 'expense' && r.from && r.from.type === 'card' && r.from.id === was.id && r.payMonth === was.m;
+      was.ap.amount = Math.max(0, was.ap.amount + (same ? r.amount - was.amt : -was.amt)); if (!same) delete r.reflected; }
     if (!existing) S.records.push(r);
     if (inst) S.installments = S.installments.filter((x) => x.id !== inst.id); // 할부 → 일시불로 되돌림
     if (f.type === 'expense') { last = { cat: f.cat, method: refVal(r.from) }; try { localStorage.setItem('money.v2.last', JSON.stringify(last)); } catch (e) { /* 편의 기능 */ } }
