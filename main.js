@@ -4,7 +4,7 @@
   const C = window.Core;
   const KEY = 'money.v2';
   const OLDKEY = 'money.v1';
-  const VERSION = '5.04';
+  const VERSION = '5.05';
 
   // ---------- 저장 ----------
   const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -622,7 +622,7 @@
       const notes = [endI.length ? '<b>마지막 할부</b> ' + endI.join(', ') : '', endD.length ? '<b>다 갚음</b> ' + endD.join(', ') : '', r.extras.length ? '<b>비정기 수입</b> ' + r.extras.map((x) => esc(x.name)).join(', ') : ''].filter(Boolean);
       const tags = notes.join('<br>');
       h += '<button class="opick' + vCls(k) + '" data-act="outlookDetail" data-m="' + r.month + '">' +
-        '<span class="opick-top"><span class="opick-m">' + mName(r.month) + '</span><span class="verdict' + vCls(k) + '">' + VLAB[k] + '</span><span class="opick-more">흐름 보기' + I.right + '</span></span>' +
+        '<span class="opick-top"><span class="opick-m">' + mName(r.month) + '<small class="opick-rg">' + (si === 0 ? md(today()) : md(r.month + '-01')) + '~' + md(C.addDays(C.addMonths(r.month, 1) + '-01', -1)) + '</small></span><span class="verdict' + vCls(k) + '">' + VLAB[k] + '</span><span class="opick-more">흐름 보기' + I.right + '</span></span>' +
         '<span class="opick-lab">카드로 쓸 수 있는 돈' + (si === 0 ? ' (이번 달 쓴 것 뺌)' : '') + '</span><b class="opick-v">' + (over < 0 ? '−' : '') + won(Math.abs(over)) + '<em>원</em></b>' +
         '<span class="opick-s">' + (k === 'risk' ? '비상금 없이도 <b>' + won(-v) + '원</b> 모자라요' : lo ? '비상금까지 <b>' + won(-over) + '원</b> 모자라요' : '하루 약 ' + shortWon(perDay) + '원 · 남은 ' + r.daysLeft + '일') + (B ? ' · 비상금 ' + shortWon(B) + '원 기준' : '') + '</span>' +
         (si === 0 ? cashWarn(today(), over).replace('mast-warn', 'opick-warn').replace(/<(\/?)p/g, '<$1span') : '') +

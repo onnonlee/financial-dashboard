@@ -1326,3 +1326,4 @@ button.mf-tr { width: 100%; border: 0; border-top: 1px solid var(--line); backgr
 .mflow .mf-tr.tap { cursor: pointer; }
 .ph-back { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; margin-left: -8px; margin-right: -4px; border: 0; background: none; color: var(--text); cursor: pointer; padding: 0; }
 .ph-back svg { width: 24px; height: 24px; }
+.opick-rg { margin-left: 6px; font-size: 13px; font-weight: 500; color: var(--text3); }
