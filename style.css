@@ -1287,10 +1287,9 @@ button.mf-tr { width: 100%; border: 0; border-top: 1px solid var(--line); backgr
 /* 날짜 줄만 회색 달력 아이콘 (온 12/14) */
 .erow.edate .echev { display: block; -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3.5' y='5' width='17' height='15.5' rx='2.5'/%3E%3Cpath d='M3.5 10h17M8 3v4M16 3v4'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3.5' y='5' width='17' height='15.5' rx='2.5'/%3E%3Cpath d='M3.5 10h17M8 3v4M16 3v4'/%3E%3C/svg%3E"); width: 16px; height: 16px; }
 /* 금액 칸: 밑줄 + 원 (온 12/14) */
-.emoney { margin-left: auto; display: inline-flex; align-items: baseline; gap: 4px; min-width: 110px; padding: 3px 0 4px; border-bottom: 1.5px solid var(--line); }
-.emoney:focus-within { border-bottom-color: var(--blue); }
+.emoney { margin-left: auto; display: inline-flex; align-items: baseline; gap: 4px; }
 .erow .emoney .einp { flex: 1; min-width: 0; width: 7.5em; color: var(--text); font-weight: 600; }
 .emoney em { font-style: normal; font-size: 15px; color: var(--text2); }
 .emoney.opt .einp:placeholder-shown + em { display: none; }
-.emoney.opt .einp::placeholder { font-size: 14px; }
+
 .erow .emoney.opt .einp { width: 8.5em; }

@@ -1811,7 +1811,7 @@
           const ti = (name, v, ph, cls) => '<input class="einp' + (cls || '') + '" name="' + name + '" value="' + esc(v || '') + '" placeholder="' + esc(ph || '') + '">';
           const mi = (name, v, ph) => '<input class="einp" name="' + name + '" inputmode="numeric" data-live="money" value="' + (v ? won(v) : '') + '" placeholder="' + esc(ph || '0') + '">';
           // 금액 칸: '____ 원' 밑줄로 적는 곳이 보이게 (온 12/14). opt = 비우면 안내 글자만, '원' 숨김
-          const wm = (name, v, ph) => '<span class="emoney' + (ph ? ' opt' : '') + '"><input class="einp" name="' + name + '" inputmode="numeric" data-live="money" value="' + (v ? won(v) : '') + '" placeholder="' + esc(ph || '') + '"><em>원</em></span>';
+          const wm = (name, v, ph) => '<span class="emoney' + (ph ? ' opt' : '') + '"><input class="einp" name="' + name + '" inputmode="numeric" data-live="money" value="' + (v ? won(v) : '') + '" placeholder="' + esc(ph || '0') + '"><em>원</em></span>';
           const r = (lab, ctl) => '<div><span>' + lab + '</span>' + ctl + '</div>';
           const pen = '<svg class="epen" viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 2.5l3 3L5 14H2v-3z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>';
           const has = !!(d.plan && d.plan.monthly);
