@@ -1823,7 +1823,7 @@
             lr('매달 ' + (d.dir === 'pay' ? '갚기' : '받기'), wm('planMonthly', d.plan && d.plan.monthly)) +
             '<label class="erow efrom' + (has ? ' has' : '') + '"><span>언제부터</span><select class="einp" name="planFrom">' + mo + '</select><i class="echev"></i></label>' +
             '<label class="erow edate"><span>한 번 ' + (d.dir === 'pay' ? '갚는' : '받는') + ' 날</span><span class="einp' + (d.due ? '' : ' empty') + '">' + (d.due ? md(d.due) : '날짜 선택') + '</span><i class="echev"></i><input type="date" name="due" value="' + (d.due || '') + '"></label>' +
-            lr('그날 ' + (d.dir === 'pay' ? '갚을' : '받을') + ' 금액<small class="esub">비우면 남은 돈 전부</small>', wm('dueAmt', d.dueAmt)) +
+            lr('그날 ' + (d.dir === 'pay' ? '갚을' : '받을') + ' 금액', wm('dueAmt', d.dueAmt, '남은 돈 전부')) +
             '<label class="erow"><span>월간 흐름에 반영</span><span class="switch"><input type="checkbox" name="inForecast"' + (d.inForecast ? ' checked' : '') + '><i></i></span></label>' +
             lr('메모', ti('note', d.note, '입력') + '<i class="echev"></i>') + '</div>';
           return '<div class="dsum editing"><div class="dsum-h"><span class="ehd"><em>사유</em><label class="epill">' + ti('reason', d.reason, '사유') + pen + '</label></span><button class="dsum-edit" data-act="debtEditOff">취소</button></div>' +
@@ -1833,7 +1833,7 @@
             lr('매달 ' + (d.dir === 'pay' ? '갚기' : '받기'), wm('planMonthly', d.plan && d.plan.monthly)) +
             '<label class="erow efrom' + (has ? ' has' : '') + '"><span>언제부터</span><select class="einp" name="planFrom">' + mo + '</select><i class="echev"></i></label>' +
             '<label class="erow edate"><span>한 번 ' + (d.dir === 'pay' ? '갚는' : '받는') + ' 날</span><span class="einp' + (d.due ? '' : ' empty') + '">' + (d.due ? md(d.due) : '날짜 선택') + '</span><i class="echev"></i><input type="date" name="due" value="' + (d.due || '') + '"></label>' +
-            lr('그날 ' + (d.dir === 'pay' ? '갚을' : '받을') + ' 금액<small class="esub">비우면 남은 돈 전부</small>', wm('dueAmt', d.dueAmt)) +
+            lr('그날 ' + (d.dir === 'pay' ? '갚을' : '받을') + ' 금액', wm('dueAmt', d.dueAmt, '남은 돈 전부')) +
             '<label class="erow"><span>월간 흐름에 반영</span><span class="switch"><input type="checkbox" name="inForecast"' + (d.inForecast ? ' checked' : '') + '><i></i></span></label>' +
             lr('이름', ti('who', d.who, '입력') + '<i class="echev"></i>') + lr('메모', ti('note', d.note, '입력') + '<i class="echev"></i>') + '</div>';
         }
