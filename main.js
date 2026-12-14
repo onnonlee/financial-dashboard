@@ -4,7 +4,7 @@
   const C = window.Core;
   const KEY = 'money.v2';
   const OLDKEY = 'money.v1';
-  const VERSION = '4.97';
+  const VERSION = '4.98';
 
   // ---------- 저장 ----------
   const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -1072,7 +1072,7 @@
       const Fs = flowBlock(payP(C.addMonths(pm, -1)), today()); const room = Fs.left - Fs.B; const Ms = C.addMonths(pm, -1); const closed = Ms < today().slice(0, 7);
       const mEnd = C.addDays(C.addMonths(Ms, 1) + '-01', -1); const daysLeft = Math.max(1, C.daysBetween(Ms === today().slice(0, 7) ? today() : Ms + '-01', mEnd) + 1); const lim = closed ? 0 : Math.max(tot, tot + room);
       h += '<section class="card"><div class="sec-head"><div class="mnav"><button class="icon-btn" data-act="cardMonth" data-d="-1" aria-label="이전 달">' + I.left + '</button><button class="mpill" data-act="cardMonthPick">' + (Math.abs(cardShift) <= 6 ? mName(pm) : ymName(pm)) + '</button><h2>카드값</h2><button class="icon-btn" data-act="cardMonth" data-d="1" aria-label="다음 달">' + I.rightL + '</button></div></div>' +
-        '<div class="big-num">' + won(tot - mi) + '원' + (mi ? '<em class="pendf">예상 ' + won(tot) + '원</em>' : '') + '<span>' + st.nextCards.map((b) => md(C.bizAfter(b.payDate))).join(' · ') + ' 출금</span></div>' +
+        '<div class="big-num">' + won(tot) + '원<span>' + st.nextCards.map((b) => md(C.bizAfter(b.payDate))).join(' · ') + ' 출금</span></div>' +
         // 막대 = 쓸 수 있는 한도 중 이 카드값이 찬 만큼 (미매입은 주황). 넘으면 꽉 차고 '넘음'
         (lim ? '<div class="segbar' + (room < 0 ? ' over' : '') + '"><i class="s1" style="width:' + Math.min(100, Math.round(100 * (tot - mi) / lim)) + '%"></i><i class="s2" style="width:' + Math.min(100, Math.round(100 * mi / lim)) + '%"></i></div>' +
           '<div class="seg-lg"><span><i class="s1"></i>카드값 ' + won(tot - mi) + '</span>' + (mi ? '<span><i class="s2"></i>미매입 ' + won(mi) + '</span>' : '') + '<span class="lim' + (room < 0 ? ' over' : '') + '">' + (room >= 0 ? '사용 가능 ' + won(room) + '원 / 하루 약 ' + shortWon(Math.floor(room / daysLeft)) + '원' : won(-room) + '원 넘음') + '</span></div>' : closed ? '<p class="hint">' + mName(C.addMonths(pm, -1)) + '에 쓴 카드값 · 마감</p>' : '') + '</section>';
@@ -1080,7 +1080,7 @@
     for (const b of st.nextCards) {
       const c = b.card;
       h += '<section class="card"><div class="acct-head"><div class="acct-id">' + bankChip(c.name) + '<div><h2>' + esc(c.name) + '</h2><span class="s">' + md(b.payDate) + ' ' + esc((acct(c.accountId) || {}).name || '') + ' 출금</span></div></div><button class="icon-btn" data-act="editCard" data-id="' + c.id + '" aria-label="카드 정보">' + I.gear + '</button></div>' +
-        '<div class="big-num">' + won(b.total - miOf(b)) + '원' + (miOf(b) ? '<em class="pendf">예상 ' + won(b.total) + '원</em>' : '') + '<span>' + mName(b.payMonth) + ' 결제' + (b.payDate < today() || miOf(b) ? '' : ' 예상') + '</span></div>' +
+        '<div class="big-num">' + won(b.total) + '원<span>' + mName(b.payMonth) + ' 결제' + (b.payDate < today() ? '' : ' 예상') + '</span></div>' +
         '<div class="kv kv1 cbill"><div class="cbg"><span class="cbp"><i>청구 · ' + (b.app ? ago(b.app.at) : '확인 전') + '</i><b>' + (b.app ? won(b.app.amount) : '–') + '</b></span><span class="cbp add' + (b.pendingTotal - miOf(b) ? '' : ' zero') + '"><i>미청구</i><b>+' + won(b.pendingTotal - miOf(b)) + '</b></span><span class="cbp add' + (miOf(b) ? '' : ' zero') + '"><i>미매입</i><b>+' + won(miOf(b)) + '</b></span></div></div>' +
         reflList(b) +
         '<button class="btn soft" data-act="cardApp" data-id="' + c.id + '" data-m="' + b.payMonth + '">카드앱 금액 입력</button></section>';
