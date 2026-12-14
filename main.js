@@ -506,7 +506,10 @@
     // 부호는 작고 가볍게(.sg)
     const MN = '<span class="sg">−</span>', PL = '<span class="sg">+</span>';
     // 펼친 목록은 표처럼: 날짜 · 항목 · 금액 줄 맞춤
-    const r = (x) => '<div class="mf-tr' + (isPast(x) ? ' off' : '') + '"><span class="d">' + md(x.date) + '</span><span class="n">' + esc(x.name) + '</span><b class="amt' + (x.dir === 'in' ? ' in' : '') + '">' + (x.dir === 'in' ? PL : MN) + won(x.amount) + '</b></div>';
+    // 합계 제외 통장 출금: 오른쪽은 우리 통장에서 실제로 나가는(옮기는) 돈, 원래 금액은 이름 옆에 '예상'(온 12/14)
+    const netOut = (x) => (start != null && !x.done && x.dir === 'out' && x.src !== 'card' && (acct(x.acct) || {}).include === false && counted([x]).length ? x.amount - C.extCovered(S, [x], t) : x.amount);
+    const r = (x) => { const v = netOut(x); const nt = v > 0 && v !== x.amount;
+      return '<div class="mf-tr' + (isPast(x) ? ' off' : '') + '"><span class="d">' + md(x.date) + '</span>' + (nt ? '<span class="n two"><span class="nm">' + esc(x.name) + '</span><small>예상 ' + won(x.amount) + '원</small></span>' : '<span class="n">' + esc(x.name) + '</span>') + '<b class="amt' + (x.dir === 'in' ? ' in' : '') + '">' + (x.dir === 'in' ? PL : MN) + won(nt ? v : x.amount) + '</b></div>'; };
     // 카드값은 카드 아래에 청구(카드앱 확인액)와 미청구(그 뒤 쓴 것·카드로 나갈 고정비)를 나눠 보여줌
     const sub = (x, lab, amt, note) => '<div class="mf-tr sub' + (isPast(x) ? ' off' : '') + '"><span class="d"></span><span class="n">' + lab + (note ? '<small>' + note + '</small>' : '') + '</span><b class="amt">' + won(amt) + '</b></div>';
     // 카드값은 카드 아래에 고정비 · 할부 · 이번 달 쓴 것으로 나눠 보여줌 (항목은 카드 화면에서)
@@ -518,7 +521,7 @@
     const extOut = (x) => { if (x.dir !== 'out' || x.src === 'card') return false; const a = acct(x.acct); return !!a && a.include === false && a.type !== 'local'; };
     // 합계 제외 통장 잔액으로 내는 것: 그 항목 바로 밑에 어느 통장 돈인지 적고, 칸 합계에서는 뺌(온)
     const covRow = (x) => { if (start == null || !extOut(x)) return '';
-      const u = x.done ? x.amount : counted([x]).length ? C.extCovered(S, [x], t) : 0; if (u <= 0) return ''; // 지난 것도 어느 통장에서 나갔는지 표시(온)
+      const u = x.done ? x.amount : counted([x]).length ? C.extCovered(S, [x], t) : 0; if (u <= 0 || (!x.done && u < x.amount)) return ''; // 일부만 그 통장 돈이면 오른쪽 금액이 이미 우리 통장 몫 // 지난 것도 어느 통장에서 나갔는지 표시(온)
       return '<div class="mf-tr sub mf-cov' + (isPast(x) ? ' off' : '') + '"><span class="d"></span><span class="n">' + (u < x.amount ? won(u) + '원은 ' : '') + esc(((acct(x.acct) || {}).bank || (acct(x.acct) || {}).name || '그').replace(/^([가-힣A-Za-z]+?)(은행|뱅크)?$/, (m, a, b) => a + (b || '은행')) + ' 계좌에서 출금') + '</span></div>'; };
     const list = (xs) => xs.map((x) => r(x) + cardRows(x) + covRow(x)).join('');
     const cnt = (xs) => (counted(xs).length || xs.length) + '건';
