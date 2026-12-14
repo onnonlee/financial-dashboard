@@ -68,6 +68,7 @@
     mWallet: sv('<path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3"/><rect x="4" y="8" width="17" height="11.5" rx="2.5"/><path d="M16 13.5h5"/><circle cx="16" cy="13.75" r=".6" fill="currentColor"/>'),
     mCal: sv('<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17"/><path d="M8 3v4M16 3v4"/><path d="M8 14h2M14 14h2M8 17h2"/>'),
     mIncome: sv('<circle cx="12" cy="12" r="9"/><path d="M12 7.5v9M8.5 13l3.5 3.5 3.5-3.5"/>'),
+    mDebt: sv('<circle cx="14.5" cy="7" r="3.2"/><path d="M3 14h3.5l3.8 1.6a1.6 1.6 0 0 1-.7 3H7"/><path d="M3 20h6.5l8.7-3.4a1.7 1.7 0 0 0-1.3-3.1L12.5 15"/>'),
     mSwap: sv('<path d="M4 8.5h13"/><path d="m13.5 5 3.5 3.5L13.5 12"/><path d="M20 15.5H7"/><path d="m10.5 12-3.5 3.5 3.5 3.5"/>'),
     mLocal: sv('<path d="M12 21s-6.5-5.2-6.5-10.5a6.5 6.5 0 0 1 13 0C18.5 15.8 12 21 12 21z"/><circle cx="12" cy="10.5" r="2.3"/>'),
     mChat: sv('<path d="M5 18.5 3.5 21V6.5A2.5 2.5 0 0 1 6 4h12a2.5 2.5 0 0 1 2.5 2.5v9A2.5 2.5 0 0 1 18 18H5.5"/><path d="M8 9.5h8M8 13h5"/>'),
@@ -984,7 +985,7 @@
     h += grp('자산', [
       item('income', '수입', inc.length + '개 · 급여·정기 수입', '월 ' + won(inc.reduce((a, x) => a + x.amount, 0)), 'green', 'mIncome'),
       item('accounts', '계좌', S.accounts.length + '개 · 쓸 수 있는 돈', wonS(st.spendable), 'navy', 'mWallet'),
-      item('debts', '갚을·받을 돈', '받을 돈 ' + won(get) + '원', won(pay), 'amber', 'mSwap'),
+      item('debts', '갚을·받을 돈', '받을 돈 ' + won(get) + '원', won(pay), 'amber', 'mDebt'),
     ]);
     const bf = C.flow(S, P, t);
     h += grp('지출', [
@@ -1855,6 +1856,8 @@
         // 실제 글자 폭을 재서 밑줄을 글자 길이에 딱 맞춤
         const fit = (x) => { const cs = getComputedStyle(x); cv.font = cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily; const tx = x.tagName === 'SELECT' ? (x.options[x.selectedIndex] || {}).text || '' : x.value || x.placeholder || ''; x.style.width = Math.ceil(cv.measureText(tx).width + 2) + 'px'; };
         el.querySelectorAll('.epill input.einp').forEach(fit);
+        // 예정일: 줄 어디를 눌러도 날짜 고르기가 뜨게 (아이폰에서 투명 칸만으로는 안 열릴 때가 있음, 온 12/14)
+        el.querySelectorAll('.edate input[type=date]').forEach((inp) => { inp.parentNode.addEventListener('click', (e) => { try { if (inp.showPicker) { e.preventDefault(); inp.showPicker(); } else inp.focus(); } catch (_) { inp.focus(); } }); });
         // 매달 금액이 있을 때만 '언제부터' 보임, 예정일은 비면 '없음'
         const sync = (t) => { if (t.name === 'planMonthly') { const f = el.querySelector('.efrom'); if (f) f.classList.toggle('has', !!parseAmt(t.value)); } if (t.name === 'due') { const sp = t.parentNode.querySelector('span.einp'); sp.textContent = t.value ? md(t.value) : '날짜 선택'; sp.classList.toggle('empty', !t.value); } };
         el.oninput = (e) => { const t = e.target; if (!t.matches) return; if (t.matches('.epill input.einp')) fit(t); sync(t); }; el.onchange = (e) => { const t = e.target; if (!t.matches) return; sync(t); }; },
