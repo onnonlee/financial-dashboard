@@ -1333,3 +1333,26 @@ button.mf-tr { width: 100%; border: 0; border-top: 1px solid var(--line); backgr
 .ord-row .grow { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; }
 .ord-btn[disabled] { opacity: .25; }
 .center-link { display: block; margin: 4px auto 8px; }
+/* 컴퓨터용 달력 */
+.calpop { position: fixed; z-index: 1000; width: 288px; padding: 12px; background: var(--card, #fff); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,.14); }
+.calpop button { border: 0; background: none; color: var(--text); font: inherit; cursor: pointer; }
+.calpop .cal-h { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.calpop .cal-h b { font-size: 15px; }
+.calpop .cal-h button { width: 32px; height: 32px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; color: var(--text2); }
+.calpop .cal-h button:hover { background: var(--line); }
+.calpop .cal-h svg { width: 18px; height: 18px; }
+.calpop .cal-w, .calpop .cal-g { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; }
+.calpop .cal-w span { font-size: 12px; color: var(--text3); padding: 4px 0; }
+.calpop .cal-g button { height: 36px; border-radius: 10px; font-size: 14px; font-variant-numeric: tabular-nums; }
+.calpop .cal-g button:hover { background: var(--line); }
+.calpop .cal-g button.sun { color: #e5484d; }
+.calpop .cal-g button.tdy { box-shadow: inset 0 0 0 1.5px var(--blue, #3182f6); }
+.calpop .cal-g button.sel { background: var(--blue, #3182f6); color: #fff; font-weight: 600; }
+.calpop .cal-f { display: flex; justify-content: flex-end; gap: 4px; margin-top: 6px; border-top: 1px solid var(--line); padding-top: 6px; }
+.calpop .cal-f button { padding: 6px 10px; border-radius: 8px; font-size: 13px; color: var(--text2); }
+.calpop .cal-f button:hover { background: var(--line); }
+.ord-h { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; color: var(--text3); cursor: grab; touch-action: none; }
+.ord-row.drag { background: var(--soft); box-shadow: 0 4px 14px rgba(0,0,0,.12); border-radius: 12px; position: relative; z-index: 1; }
+.ph-ord { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; height: 36px; padding: 0 12px; border: 0; border-radius: 12px; background: var(--card); color: var(--text2); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.ph-ord svg { width: 18px; height: 18px; }
+.ph-ord + .ph-gear { margin-left: 0; }

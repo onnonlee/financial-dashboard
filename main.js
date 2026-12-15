@@ -4,7 +4,7 @@
   const C = window.Core;
   const KEY = 'money.v2';
   const OLDKEY = 'money.v1';
-  const VERSION = '5.08';
+  const VERSION = '5.09';
 
   // ---------- 저장 ----------
   const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -75,6 +75,7 @@
     mEdit: sv('<path d="M4 20h4.5L19 9.5a2.1 2.1 0 0 0-3-3L5.5 17 4 20z"/><path d="m13.5 9 2.5 2.5"/>'),
     right: sv('<path d="m9 6 6 6-6 6"/>', 16),
     left: sv('<path d="m15 6-6 6 6 6"/>', 20),
+    grip: sv('<path d="M5 9h14M5 15h14"/>', 20),
     up: sv('<path d="m6 15 6-6 6 6"/>', 20),
     down: sv('<path d="m6 9 6 6 6-6"/>', 20),
     home: sv('<path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z"/>', 24),
@@ -283,8 +284,9 @@
     const back = backTo ? '<button class="ph-back" data-act="goBack" data-to="' + backTo + '" aria-label="뒤로">' + I.left + '</button>' : '';
     const gear = NAV.some((n) => n[0] === view.tab) ? '<a class="ph-gear" href="#/more" aria-label="전체 메뉴">' + MENU_IC + '</a>' : '';
     // 갚을·받을 돈은 제목 오른쪽 + 로 추가 (온 12/14)
+    const ord = view.tab === 'accounts' && S.accounts.length > 1 ? '<button class="ph-ord" data-act="acctOrder">' + I.grip + '순서</button>' : '';
     const add = view.tab === 'debts' ? '<button class="ph-gear ph-add" data-act="debt" aria-label="갚을·받을 돈 추가">' + I.plus + '</button>' : '';
-    return '<div class="page-head"><div class="ph-row">' + back + '<h2>' + H[0] + '</h2>' + (H[1] ? '<span class="chk">' + esc(H[1]) + '</span>' : '') + gear + add + '</div>' + (H[2] ? '<p>' + H[2] + '</p>' : '') + '</div>';
+    return '<div class="page-head"><div class="ph-row">' + back + '<h2>' + H[0] + '</h2>' + (H[1] ? '<span class="chk">' + esc(H[1]) + '</span>' : '') + ord + gear + add + '</div>' + (H[2] ? '<p>' + H[2] + '</p>' : '') + '</div>';
   }
   // 은행 이름 [알아보는 글자, 칩 색, 이름]. 앞쪽 은행이 고르기 목록에 나옴 (카드사는 칩 색만)
   const BANK = [[/국민|KB|종합통장/i, 'kb', '국민'], [/신한|쏠편한|쓸편한/, 'sh', '신한'], [/하나/, 'hn', '하나'], [/우리/, 'wr', '우리'], [/농협|NH/i, 'nh', '농협'], [/기업|IBK/i, 'ibk', '기업'],
@@ -1056,7 +1058,7 @@
     }).join('');
     { const L = C.loanSummary(S, today()); const pay = S.debts.filter((d) => d.dir === 'pay').reduce((a, d) => a + C.debtStatus(S, d).left, 0);
       if (L.total || pay) h += '<section class="card menu"><a class="row glance" href="#/loans"><span class="lead"><span class="m-ic red">' + I.mLoan + '</span></span><span class="grow"><span class="t">빚 전체</span><span class="s">마통 ' + shortWon(L.odTotal) + ' · 대출 ' + shortWon(L.loanTotal) + (pay ? ' · 갚을 돈 ' + shortWon(pay) : '') + '</span></span><span class="end"><span class="amt">' + won(L.total + pay) + '</span></span><span class="chev">' + I.right + '</span></a></section>'; }
-    h += (S.accounts.length > 1 ? '<button class="link-btn center-link" data-act="acctOrder">통장 순서 바꾸기</button>' : '') + '<div class="btn-row"><button class="btn ghost" data-act="editAccount">계좌 추가</button><button class="btn ghost" data-act="setup">' + I.scan + ' 캡처로 추가</button></div><p class="hint center">잔액은 마지막에 적은 은행앱 숫자에 그 뒤 가계부 기록과 지난 고정비·대출·카드대금을 더하고 뺀 값이에요.</p>';
+    h += '<div class="btn-row"><button class="btn ghost" data-act="editAccount">계좌 추가</button><button class="btn ghost" data-act="setup">' + I.scan + ' 캡처로 추가</button></div><p class="hint center">잔액은 마지막에 적은 은행앱 숫자에 그 뒤 가계부 기록과 지난 고정비·대출·카드대금을 더하고 뺀 값이에요.</p>';
     return h;
   }
 
@@ -2199,11 +2201,49 @@
   // ===== 백업·이전 정보 묶음 =====
   // start: 처음 화면에서 열 때는 저장할 데이터가 없으니 가져오기만 보여요
   let navDepth = 0, cameFrom = '';
+  // 컴퓨터(마우스)에서는 브라우저 기본 달력 대신 앱 모양 달력을 누른 곳 바로 밑에(온 12/15). 폰은 기본 달력 그대로
+  const fine = () => { try { return matchMedia('(pointer: fine)').matches; } catch (e) { return false; } };
+  let calEl = null, calInp = null, calM = '';
+  function calClose() { if (calEl) calEl.remove(); calEl = null; calInp = null; }
+  function calPaint() {
+    const t = today(), v = calInp.value; const first = calM + '-01'; const dow = new Date(first + 'T00:00:00').getDay(); const n = C.daysBetween(first, C.addMonths(calM, 1) + '-01');
+    let g = ''; for (let i = 0; i < dow; i++) g += '<span></span>';
+    for (let d = 1; d <= n; d++) { const ds = calM + '-' + String(d).padStart(2, '0'); const w = (dow + d - 1) % 7;
+      g += '<button type="button" data-cal="' + ds + '" class="' + (ds === v ? 'sel' : '') + (ds === t ? ' tdy' : '') + (w === 0 ? ' sun' : '') + '">' + d + '</button>'; }
+    calEl.innerHTML = '<div class="cal-h"><button type="button" data-calm="-1" aria-label="이전 달">' + I.left + '</button><b>' + calM.slice(0, 4) + '년 ' + Number(calM.slice(5)) + '월</b><button type="button" data-calm="1" aria-label="다음 달">' + I.rightL + '</button></div>' +
+      '<div class="cal-w">' + '일월화수목금토'.split('').map((x) => '<span>' + x + '</span>').join('') + '</div><div class="cal-g">' + g + '</div>' +
+      '<div class="cal-f">' + (calInp.required ? '' : '<button type="button" data-cal="">지우기</button>') + '<button type="button" data-cal="' + t + '">오늘</button></div>';
+  }
+  function calOpen(inp, x) {
+    calClose(); calInp = inp; calM = (inp.value || today()).slice(0, 7);
+    calEl = document.createElement('div'); calEl.className = 'calpop'; document.body.appendChild(calEl); calPaint();
+    const r = inp.getBoundingClientRect(), W = 288, H = calEl.offsetHeight, vw = innerWidth, vh = innerHeight;
+    calEl.style.left = Math.max(8, Math.min((x == null ? r.left : x - W / 2), vw - W - 8)) + 'px';
+    calEl.style.top = (r.bottom + 6 + H > vh && r.top - 6 - H > 0 ? r.top - 6 - H : Math.min(r.bottom + 6, vh - H - 8)) + 'px';
+  }
+  document.addEventListener('click', (e) => {
+    const inp = e.target.closest && e.target.closest('input[type=date]');
+    if (inp && fine()) { e.preventDefault(); calOpen(inp, e.clientX); return; }
+    if (!calEl) return;
+    const m = e.target.closest('[data-calm]'), c = e.target.closest('[data-cal]');
+    if (m && calEl.contains(m)) { calM = C.addMonths(calM, Number(m.dataset.calm)); calPaint(); return; }
+    if (c && calEl.contains(c)) { const i = calInp; i.value = c.dataset.cal; calClose(); i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true })); return; }
+    if (!calEl.contains(e.target)) calClose();
+  }, true);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && calEl) { e.stopPropagation(); calClose(); } }, true);
+  document.addEventListener('mousedown', (e) => { const inp = e.target.closest && e.target.closest('input[type=date]'); if (inp && fine()) e.preventDefault(); }, true);
   // 통장 순서 바꾸기(온 12/15): 화살표로 한 칸씩, 바로 저장
   function acctOrderSheet() {
-    const arr = (dir, a, off) => '<button class="icon-btn ord-btn" data-act="acctMove" data-id="' + a.id + '" data-d="' + dir + '"' + (off ? ' disabled' : '') + ' aria-label="' + (dir < 0 ? '위로' : '아래로') + '">' + (dir < 0 ? I.up : I.down) + '</button>';
-    openSheet({ pop: true, title: '통장 순서', body: () => '<div class="ord-list">' + S.accounts.map((a, i) => '<div class="ord-row"><span class="grow">' + acctChip(a) + ' ' + esc(a.name) + '</span>' + arr(-1, a, i === 0) + arr(1, a, i === S.accounts.length - 1) + '</div>').join('') + '</div>',
-      foot: () => '<button class="btn" data-act="closeSheet">다 했어요</button>' });
+    // 오른쪽 손잡이(≡)를 잡고 끌어서 옮김(온 12/15). 놓으면 바로 저장
+    openSheet({ pop: true, title: '통장 순서', body: () => '<p class="hint">오른쪽 ≡ 를 잡고 위아래로 끌어 주세요.</p><div class="ord-list">' + S.accounts.map((a) => '<div class="ord-row" data-id="' + a.id + '"><span class="grow">' + acctChip(a) + ' ' + esc(a.name) + '</span><span class="ord-h" aria-label="끌어서 옮기기">' + I.grip + '</span></div>').join('') + '</div>',
+      foot: () => '<button class="btn" data-act="closeSheet">다 했어요</button>',
+      mount(el) {
+        const list = el.querySelector('.ord-list'); let drag = null;
+        list.addEventListener('pointerdown', (e) => { const h = e.target.closest('.ord-h'); if (!h) return; e.preventDefault(); const row = h.closest('.ord-row'); drag = { row, id: e.pointerId }; row.classList.add('drag'); h.setPointerCapture(e.pointerId); });
+        list.addEventListener('pointermove', (e) => { if (!drag) return; const rows = [...list.querySelectorAll('.ord-row')]; for (const r of rows) { if (r === drag.row) continue; const b = r.getBoundingClientRect(); if (e.clientY > b.top && e.clientY < b.bottom) { list.insertBefore(drag.row, e.clientY < b.top + b.height / 2 ? r : r.nextSibling); break; } } });
+        const end = () => { if (!drag) return; drag.row.classList.remove('drag'); drag = null; const ids = [...list.querySelectorAll('.ord-row')].map((r) => r.dataset.id); const nw = ids.map((id) => S.accounts.find((a) => a.id === id)).filter(Boolean); if (nw.length === S.accounts.length && nw.some((a, i) => a !== S.accounts[i])) { S.accounts = nw; save(); render(); } };
+        list.addEventListener('pointerup', end); list.addEventListener('pointercancel', end);
+      } });
   }
   function goBack(to) { if (navDepth > 0) { navDepth -= 2; history.back(); } else location.hash = to || '#/home'; }
   function backupSheet(start) {
