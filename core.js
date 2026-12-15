@@ -26,6 +26,8 @@
   // 주말·공휴일이면 앞 평일로
   function bizBefore(d) { let x = d; for (let i = 0; i < 10 && isOff(x); i++) x = addDays(x, -1); return x; }
   // 주말·공휴일이면 다음 평일로 (카드값 출금)
+  // 일정(대출·이자·자동이체·카드값) 날짜는 주말·공휴일이면 다음 영업일로(온 12/15). 지난 날짜는 이미 적은 잔액과 어긋나지 않게 그대로
+  const BIZ_FROM = '2026-12-15'; const payDayOf = (d) => (d >= BIZ_FROM ? bizAfter(d) : d);
   function bizAfter(d) { let x = d; for (let i = 0; i < 10 && isOff(x); i++) x = addDays(x, 1); return x; }
   // 급여일이 31일(말일)이면 30일까지인 달은 30일이 급여일
   function periodOf(st, d) { return d >= dateIn(monthOf(d), payDay(st)) ? addMonths(monthOf(d), 1) : monthOf(d); }
@@ -73,13 +75,13 @@
     }
     for (const l of st.loans) {
       if (!activeIn(l, P) || !l.monthly || !l.accountId) continue;
-      const date = dayInPeriod(st, P, l.payDay || payDay(st));
+      const date = payDayOf(dayInPeriod(st, P, l.payDay || payDay(st))); // 주말·공휴일이면 다음 영업일 출금(온 12/15)
       push({ key: 'loan:' + l.id + ':' + P, src: 'loan', id: l.id, name: (l.bank ? l.bank + ' ' : '') + l.name, dir: 'out', amount: l.monthly, approx: !!l.approx, date, acct: l.accountId, cat: '대출', family: l.familyPayer || null });
       if (l.familyPayer) push({ key: 'family:' + l.id + ':' + P, src: 'family', id: l.id, name: l.familyPayer + ' 대납금', dir: 'in', amount: l.familyAmount || l.monthly, approx: !!l.approx, date, acct: l.accountId, cat: '대납금' });
     }
     for (const f of st.fixed) {
       if (!activeIn(f, P) || !f.pay || f.pay.type !== 'account') continue;
-      push({ key: 'fixed:' + f.id + ':' + P, src: 'fixed', id: f.id, name: f.name, dir: 'out', amount: fixedAmount(f, P), approx: !!f.approx, date: dayInPeriod(st, P, f.day), acct: f.pay.id, cat: f.cat || '고정비' });
+      push({ key: 'fixed:' + f.id + ':' + P, src: 'fixed', id: f.id, name: f.name, dir: 'out', amount: fixedAmount(f, P), approx: !!f.approx, date: payDayOf(dayInPeriod(st, P, f.day)), acct: f.pay.id, cat: f.cat || '고정비' });
     }
     const { start, end } = periodRange(st, P);
     // 한 번씩 받는 돈 (정근수당·명절휴가비·환급 등)
@@ -92,7 +94,7 @@
         const d = cardPayDate(c, m);
         if (d < start || d > end) continue;
         const b = cardBill(st, c.id, m);
-        push({ key: 'card:' + c.id + ':' + m, src: 'card', id: c.id, payMonth: m, name: c.name + ' ' + Number(m.slice(5)) + '월 결제', dir: 'out', amount: b.total, date: d, acct: c.accountId, cat: '카드값' });
+        push({ key: 'card:' + c.id + ':' + m, src: 'card', id: c.id, payMonth: m, name: c.name + ' ' + Number(m.slice(5)) + '월 결제', dir: 'out', amount: b.total, date: payDayOf(d), acct: c.accountId, cat: '카드값' });
       }
     }
     return out.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
