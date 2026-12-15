@@ -4,7 +4,7 @@
   const C = window.Core;
   const KEY = 'money.v2';
   const OLDKEY = 'money.v1';
-  const VERSION = '5.13';
+  const VERSION = '5.14';
 
   // ---------- 저장 ----------
   const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -590,8 +590,9 @@
   // 지금 통장: 흐름과 따로 한 장(온 12/15). 합계에 넣는 통장만, 마통은 남은 한도 포함
   function nowCard(t) { const inc = flowInc(); const as = S.accounts.filter((a) => inc.has(a.id) && a.balanceDate); if (!as.length) return '';
     const sp = C.status(S, t).spendable;
-    return '<section class="card nowcard">' + head('통장 잔액', '<b class="nc-tot">' + (sp < 0 ? '−' : '') + won(Math.abs(sp)) + '원</b>', 'accounts') +
-      as.map((a) => '<div class="nc-row"><span>' + esc(a.name) + (a.type === 'overdraft' ? '<small>마통 한도 포함</small>' : '') + '</span><b>' + won(C.available(a, C.accountBalance(S, a.id, t))) + '</b></div>').join('') + '</section>'; }
+    // 기본은 접어 둠(온 12/16), 누르면 통장마다
+    return '<section class="card nowcard"><details class="mf-infold nc-fold"><summary class="sec-head"><h2>통장 잔액</h2><span class="nc-r"><b class="nc-tot">' + (sp < 0 ? '−' : '') + won(Math.abs(sp)) + '원</b><em class="mf-chev"></em></span></summary>' +
+      as.map((a) => '<div class="nc-row"><span>' + esc(a.name) + (a.type === 'overdraft' ? '<small>마통 한도 포함</small>' : '') + '</span><b>' + won(C.available(a, C.accountBalance(S, a.id, t))) + '</b></div>').join('') + '</details></section>'; }
   function monthFlowCard(t) {
     const P = flowDefault(t); const { h, f } = flowBlock(P, t);
     return '<section class="card mflow"><button class="sec-head mf-head" data-act="mfOpen" data-m="' + P + '"><h2>통장 흐름<small class="mf-range">' + md(f.start) + '~' + md(f.end) + '</small></h2><span>' + I.right + '</span></button>' + h + '</section>';

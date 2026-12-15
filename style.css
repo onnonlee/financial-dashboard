@@ -928,7 +928,7 @@ body.pad-open .screen.ob { padding-bottom: var(--padh); }
 .mf-infold > .mf-fold:first-of-type { border-top: 1px solid var(--line); }
 /* 칸 안 세로 가운데 맞춤 */
 .mf-sec { padding: 0 12px; }
-.mf-sec[open], div.mf-sec { padding-bottom: 6px; }
+.mf-sec[open] { padding-bottom: 6px; }
 .mf-cap { align-items: center; padding: 14px 0; line-height: 1.2; }
 .mf-cap > span:first-child { display: flex; align-items: baseline; }
 .mf-capr { align-items: center; }
@@ -958,7 +958,7 @@ body.pad-open .sheet.pop { top: auto; bottom: calc(var(--padh) + 12px); transfor
 /* 맨 아래 쓸 수 있는 돈: 위 칸들과 같은 줄·크기 */
 .mf-sec.mf-left { --c: var(--text); background: var(--soft); }
 .mf-sec.mf-left.k-short { --c: #ff7a3d; } .mf-sec.mf-left.k-risk { --c: #f5576f; }
-.mf-left .verdict { margin-left: 0; }
+.mf-left .verdict { margin-left: 0; line-height: 15px; vertical-align: 1px; }
 .mf-sec.mf-left .mf-cap small { color: var(--text3); opacity: 1; }
 .mf-left .mf-cap b { color: var(--c); }
 .mf-chev.mf-sp { visibility: hidden; }
@@ -1369,7 +1369,11 @@ button.mf-start { display: block; width: 100%; text-align: left; border: 0; font
 .mf-sec.k-etc .mf-cap > span:first-child { color: var(--text2); }
 
 /* v5.13 지금 통장 카드 */
-.nowcard .nc-tot { font-size: 17px; color: var(--text); font-variant-numeric: tabular-nums; margin-right: 4px; }
+.nowcard .nc-tot { font-size: 17px; color: var(--text); font-variant-numeric: tabular-nums; }
+.nc-fold > summary { margin-bottom: 0; }
+.nc-fold .nc-r { display: flex; align-items: center; gap: 12px; }
+.nc-fold[open] > summary { margin-bottom: 4px; }
 .nc-row { display: flex; justify-content: space-between; align-items: baseline; padding: 7px 0; font-size: 14px; color: var(--text2); }
 .nc-row small { margin-left: 6px; font-size: 11px; color: var(--text3); }
 .nc-row b { font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
+.nc-fold .nc-r .mf-chev { margin-right: 1px; }
