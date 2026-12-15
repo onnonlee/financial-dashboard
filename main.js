@@ -4,7 +4,7 @@
   const C = window.Core;
   const KEY = 'money.v2';
   const OLDKEY = 'money.v1';
-  const VERSION = '5.06';
+  const VERSION = '5.07';
 
   // ---------- 저장 ----------
   const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -181,7 +181,7 @@
   // 아래 메뉴는 자주 보는 4개만. 나머지는 '전체' 안에서 들어감
   // v3: 현황 · 전망 · (기록) · 돈 · 입력. 가계부·급여주기 흐름은 '돈' 안에서
   const MENU_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
-  const NAV = [['home', '종합', 'home'], ['outlook', '흐름', 'mCal'], ['cards', '카드', 'mCard'], ['accounts', '통장', 'mWallet']]; // 온 12/14: 예상→흐름, 종합·흐름·카드·통장
+  const NAV = [['home', '종합', 'home'], ['cards', '카드', 'mCard'], ['accounts', '통장', 'mWallet'], ['outlook', '흐름', 'mCal']]; // 온 12/15: 종합·카드·통장·흐름 (이름은 흐름)
   const SUB = ['fixed', 'loans', 'income', 'debts', 'settings', 'book', 'flow', 'input'];
   const TABS = NAV.concat(SUB.map((k) => [k]), [['more']]);
   const navOf = (t) => (SUB.includes(t) || t === 'more') ? '' : t;
