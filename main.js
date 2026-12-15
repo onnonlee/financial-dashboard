@@ -4,7 +4,7 @@
   const C = window.Core;
   const KEY = 'money.v2';
   const OLDKEY = 'money.v1';
-  const VERSION = '5.10';
+  const VERSION = '5.11';
 
   // ---------- 저장 ----------
   const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -646,7 +646,7 @@
     const st = C.status(S, today()); const plans = st.debts.filter((x) => x.left > 0);
     if (plans.length) h += '<section class="card">' + head('갚을·받을 돈 계획', '', 'debts') + plans.map((x) => { const d = x.debt; const p = d.plan; const fin = planEnd(d); return row({ act: 'debt', data: { id: d.id }, t: esc(d.who) + (d.dir === 'recv' ? badge('받을 돈', 'blue') : ''), s: p && p.monthly ? '매달 ' + won(p.monthly) + '원' + (fin ? ' · ' + ymName(fin) + '에 끝나요' : '') : '매달 얼마씩 갚을지 정하면 전망에 들어가요', amt: won(x.left), amtCls: d.dir === 'recv' ? 'in' : '' }); }).join('') + '</section>';
     h += '<section class="card">' + head('계산 설정', '') + row({ act: 'setBuffer', t: '비상금', s: '이번 달 여유를 계산할 때 이만큼은 남겨 둬요', amt: won(S.settings.buffer == null ? 80000 : S.settings.buffer) + '원' }) +
-      row({ act: 'setCash', t: '카드값 낼 돈을 모아 두는 통장', s: '카드 결제일 전에 여기서 출금 통장으로 옮겨요', amt: esc((acct(S.settings.cashAccountId) || {}).name || '자동') }) + '</section>';
+      row({ act: 'setCash', t: '먼저 꺼내 쓸 통장', s: '다른 통장에 출금할 돈이 모자라면 이 통장에서 옮기라고 알려 줘요', amt: esc((acct(S.settings.cashAccountId) || {}).name || '자동') }) + '</section>';
     return h;
   }
   // 계획대로 갚으면 끝나는 달
@@ -2439,7 +2439,7 @@
     },
     setBufMonth(d) { const by = S.settings.bufferBy || {}; formSheet(mName(d.m) + ' 비상금', [{ name: 'amount', label: mName(d.m) + '에 남겨 둘 금액', type: 'money', value: C.bufOf(S, d.m) }], () => { const v = Math.abs(parseAmt(val('amount'))); const def = S.settings.buffer == null ? 80000 : S.settings.buffer; if (v === def) delete by[d.m]; else by[d.m] = v; S.settings.bufferBy = by; return true; }, null, '기본 비상금은 ' + won(S.settings.buffer == null ? 80000 : S.settings.buffer) + '원이에요. 이 달만 바뀌어요.'); },
     setBuffer() { formSheet('비상금', [{ name: 'amount', label: '남겨 둘 금액', type: 'money', value: S.settings.buffer == null ? 80000 : S.settings.buffer }], () => { S.settings.buffer = Math.abs(parseAmt(val('amount'))); return true; }); },
-    setCash() { formSheet('카드값 낼 돈을 모아 두는 통장', [{ name: 'acc', label: '통장', type: 'select', value: S.settings.cashAccountId || '', options: [['', '자동 (쓸 수 있는 돈이 가장 많은 통장)']].concat(acctOpts()) }], () => { S.settings.cashAccountId = val('acc') || null; return true; }); },
+    setCash() { formSheet('먼저 꺼내 쓸 통장', [{ name: 'acc', label: '통장', type: 'select', value: S.settings.cashAccountId || '', options: [['', '자동 (남는 돈이 가장 많은 통장)']].concat(acctOpts()) }], () => { S.settings.cashAccountId = val('acc') || null; return true; }); },
     dynAdd(d, el) { el.insertAdjacentHTML('beforebegin', d.t === 'disc' ? discRow() : d.t === 'inc' ? extraRow() : perkRow()); const r = el.previousElementSibling; r.querySelector('input').focus(); },
     dynDel(d, el) { el.closest('.dyn-row').remove(); },
     obDay(d) { if (sheet) closeSheet(); if (S.settings.payShift === undefined && !noSal()) S.settings.payShift = true; S.settings.payDay = Number(d.d); obAnswer(1); },
