@@ -1367,3 +1367,9 @@ button.mf-tr { width: 100%; border: 0; border-top: 1px solid var(--line); backgr
 .mf-nowbal[open] { background: var(--soft); border-radius: 16px; padding-bottom: 4px; }
 button.mf-start { display: block; width: 100%; text-align: left; border: 0; font: inherit; color: inherit; cursor: pointer; }
 .mf-sec.k-etc .mf-cap > span:first-child { color: var(--text2); }
+
+/* v5.13 지금 통장 카드 */
+.nowcard .nc-tot { font-size: 17px; color: var(--text); font-variant-numeric: tabular-nums; margin-right: 4px; }
+.nc-row { display: flex; justify-content: space-between; align-items: baseline; padding: 7px 0; font-size: 14px; color: var(--text2); }
+.nc-row small { margin-left: 6px; font-size: 11px; color: var(--text3); }
+.nc-row b { font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }

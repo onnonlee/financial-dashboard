@@ -562,10 +562,7 @@
       h += accs.length > 1 ? '<details class="mf-sec mf-bal mf-infold"><summary class="mf-cap">' + cap + amt('') + '</summary>' + accs.map((a) => '<div class="mf-tr"><span class="d"></span><span class="n">' + esc(a.name) + '</span><b class="amt">' + won(C.available(a, C.accountBalance(S, a.id, t))) + '</b></div>').join('') + '</details>'
         : '<div class="mf-sec mf-bal"><div class="mf-cap">' + cap + amt(' mf-sp') + '</div></div>';
       // 지금 기간: 지금 통장은 위에 작게, 계산 줄은 고정한 시작 통장(월급 전)부터
-      // 다음 기간을 볼 때도 지금 통장은 위에 작게(온 12/15: 종합에서 지금 잔액이 안 보임)
-      const nowLine = () => { const sp = C.status(S, t).spendable; const as = S.accounts.filter((a) => inc.has(a.id) && a.balanceDate); return '<details class="mf-nowbal"><summary><span>지금 통장' + (od ? '<small>마통 한도 포함</small>' : '') + '</span><b>' + (sp < 0 ? '−' : '') + won(Math.abs(sp)) + '원</b><em class="mf-chev"></em></summary>' + as.map((a) => '<div class="mf-tr"><span class="d"></span><span class="n">' + esc(a.name) + '</span><b class="amt">' + won(C.available(a, C.accountBalance(S, a.id, t))) + '</b></div>').join('') + '</details>'; };
-      if (P > cur) h = nowLine() + h;
-      if (fs != null) { h = '<details class="mf-nowbal"><summary><span>지금 통장' + (od ? '<small>마통 한도 포함</small>' : '') + '</span><b>' + (start < 0 ? '−' : '') + won(Math.abs(start)) + '원</b><em class="mf-chev"></em></summary>' + accs.map((a) => '<div class="mf-tr"><span class="d"></span><span class="n">' + esc(a.name) + '</span><b class="amt">' + won(C.available(a, C.accountBalance(S, a.id, t))) + '</b></div>').join('') + '</details>';
+      if (fs != null) { h = '';
         h += '<button class="mf-sec mf-bal mf-start" data-act="flowStartEdit" data-p="' + esc(P) + '"><div class="mf-cap"><span>시작 통장<small>' + md(C.addDays(C.flow(S, P, t).start, -1)) + ' 월급 전</small></span><span class="mf-capr"><b>' + (fs < 0 ? MN : '') + won(Math.abs(fs)) + '</b><em class="mf-chev mf-sp"></em></span></div></button>'; } }
     if (ins.length) h += box('in', '수입', ins, '받음', PL);
     if (cards.length) h += box('out k-card', '카드값', cards, '나감', MN);
@@ -590,6 +587,11 @@
     return { h, f, left, lk, B, cin: ctot(ins), ccard: ctot(cards), cfix: ctot(fixed) };
   }
   // 종합: 이번 달만. 다른 달은 예상 탭에서 같은 모양으로
+  // 지금 통장: 흐름과 따로 한 장(온 12/15). 합계에 넣는 통장만, 마통은 남은 한도 포함
+  function nowCard(t) { const inc = flowInc(); const as = S.accounts.filter((a) => inc.has(a.id) && a.balanceDate); if (!as.length) return '';
+    const sp = C.status(S, t).spendable;
+    return '<section class="card nowcard">' + head('지금 통장', '<b class="nc-tot">' + (sp < 0 ? '−' : '') + won(Math.abs(sp)) + '원</b>', 'accounts') +
+      as.map((a) => '<div class="nc-row"><span>' + esc(a.name) + (a.type === 'overdraft' ? '<small>마통 한도 포함</small>' : '') + '</span><b>' + won(C.available(a, C.accountBalance(S, a.id, t))) + '</b></div>').join('') + '</section>'; }
   function monthFlowCard(t) {
     const P = flowDefault(t); const { h, f } = flowBlock(P, t);
     return '<section class="card mflow"><button class="sec-head mf-head" data-act="mfOpen" data-m="' + P + '"><h2>통장 흐름<small class="mf-range">' + md(f.start) + '~' + md(f.end) + '</small></h2><span>' + I.right + '</span></button>' + h + '</section>';
@@ -607,7 +609,7 @@
       (x.dl ? '<span class="due">' + whenTxt(t, x.due || t) + '까지</span>' : '') +
       '</div>').join('') : sos ? '' : '<p class="hint">지금 할 일이 없어요.</p>') + '</section>';
     // 2. 이번 달 흐름: 급여주기 안에서 들어오고 나가는 돈, 오늘 기준으로 지난 것과 남은 것
-    h += monthFlowCard(t);
+    h += nowCard(t) + monthFlowCard(t);
     // 3. 최근 가계부
     const recent = S.records.slice().sort(newer).slice(0, 3);
     h += '<section class="card">' + head('최근 기록', '', 'book') + (recent.length ? recent.map((r) => recRow(r)).join('') : '<button class="empty-cta" data-act="addRecord">오늘 쓴 돈을 기록해 보세요 ' + I.right + '</button>') + '</section>';
@@ -662,7 +664,7 @@
         '<span class="opick-lab">' + mName(prevM) + ' 카드값까지 내고 남는 돈</span><b class="opick-v">' + (pv < 0 ? '−' : '') + won(Math.abs(pv)) + '<em>원</em></b>' +
         '<span class="opick-s">비상금 ' + (pv < 0 ? '0' : shortWon(pB)) + '원 기준</span></button>'; }
     h += '<p class="hint">' + (Bs.some((b) => b) ? '막대 위는 카드로 쓸 수 있는 돈, 달 아래는 비상금이에요. ' : '') + '막대를 누르면 그 달이 아래에 나와요.</p></section>';
-    if (r || isPrev) { const fM = isPrev ? prevM : r.month; const fP = payP(fM); const fb = flowBlock(fP, today()); h += '<section class="card mflow" id="olflow">' + '<div class="sec-head"><h2>통장 흐름<small class="mf-range">' + md(fb.f.start) + '~' + md(fb.f.end) + '</small></h2></div>' + '<p class="hint mf-why">' + mName(fM) + '에 쓴 카드값이 나가는 기간이에요. 지금 통장으로 다 낼 수 있는지 봐요.</p>' + fb.h + '</section>'; }
+    if (r || isPrev) { const fM = isPrev ? prevM : r.month; const fP = payP(fM); const fb = flowBlock(fP, today()); h += nowCard(today()) + '<section class="card mflow" id="olflow">' + '<div class="sec-head"><h2>통장 흐름<small class="mf-range">' + md(fb.f.start) + '~' + md(fb.f.end) + '</small></h2></div>' + '<p class="hint mf-why">' + mName(fM) + '에 쓴 카드값이 나가는 기간이에요. 지금 통장으로 다 낼 수 있는지 봐요.</p>' + fb.h + '</section>'; }
     // 한 번씩 받는 돈
     const ex = (S.extras || []).slice().sort((a, b) => (a.date < b.date ? -1 : 1));
     h += '<section class="card">' + head('비정기 수입', ex.length ? ex.length + '개' : '') + (ex.map((x) => row({ act: 'editExtra', data: { id: x.id }, cls: x.off ? 'off' : '', lead: '<span class="date">' + md(x.date) + '</span>', t: esc(x.name), s: x.date.slice(0, 4) + '년 · ' + esc((acct(x.accountId) || {}).name || '') + (x.off ? ' · 계산 안 함' : ''), amt: '+' + won(x.amount), amtCls: 'in' })).join('') || '<p class="hint">정근수당, 명절휴가비, 연말정산 환급처럼 가끔 들어오는 돈을 적어 두면 그달 예상에 들어가요.</p>') +
