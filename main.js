@@ -4,7 +4,7 @@
   const C = window.Core;
   const KEY = 'money.v2';
   const OLDKEY = 'money.v1';
-  const VERSION = '5.07';
+  const VERSION = '5.08';
 
   // ---------- 저장 ----------
   const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -75,6 +75,8 @@
     mEdit: sv('<path d="M4 20h4.5L19 9.5a2.1 2.1 0 0 0-3-3L5.5 17 4 20z"/><path d="m13.5 9 2.5 2.5"/>'),
     right: sv('<path d="m9 6 6 6-6 6"/>', 16),
     left: sv('<path d="m15 6-6 6 6 6"/>', 20),
+    up: sv('<path d="m6 15 6-6 6 6"/>', 20),
+    down: sv('<path d="m6 9 6 6 6-6"/>', 20),
     home: sv('<path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z"/>', 24),
     book: sv('<rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M9 8.5h6M9 12h6M9 15.5h3"/>', 24),
     flow: sv('<path d="M4 17.5 9 12l3.5 3.5L20 8"/><path d="M15 8h5v5"/>', 24),
@@ -1054,7 +1056,7 @@
     }).join('');
     { const L = C.loanSummary(S, today()); const pay = S.debts.filter((d) => d.dir === 'pay').reduce((a, d) => a + C.debtStatus(S, d).left, 0);
       if (L.total || pay) h += '<section class="card menu"><a class="row glance" href="#/loans"><span class="lead"><span class="m-ic red">' + I.mLoan + '</span></span><span class="grow"><span class="t">빚 전체</span><span class="s">마통 ' + shortWon(L.odTotal) + ' · 대출 ' + shortWon(L.loanTotal) + (pay ? ' · 갚을 돈 ' + shortWon(pay) : '') + '</span></span><span class="end"><span class="amt">' + won(L.total + pay) + '</span></span><span class="chev">' + I.right + '</span></a></section>'; }
-    h += '<div class="btn-row"><button class="btn ghost" data-act="editAccount">계좌 추가</button><button class="btn ghost" data-act="setup">' + I.scan + ' 캡처로 추가</button></div><p class="hint center">잔액은 마지막에 적은 은행앱 숫자에 그 뒤 가계부 기록과 지난 고정비·대출·카드대금을 더하고 뺀 값이에요.</p>';
+    h += (S.accounts.length > 1 ? '<button class="link-btn center-link" data-act="acctOrder">통장 순서 바꾸기</button>' : '') + '<div class="btn-row"><button class="btn ghost" data-act="editAccount">계좌 추가</button><button class="btn ghost" data-act="setup">' + I.scan + ' 캡처로 추가</button></div><p class="hint center">잔액은 마지막에 적은 은행앱 숫자에 그 뒤 가계부 기록과 지난 고정비·대출·카드대금을 더하고 뺀 값이에요.</p>';
     return h;
   }
 
@@ -2197,6 +2199,12 @@
   // ===== 백업·이전 정보 묶음 =====
   // start: 처음 화면에서 열 때는 저장할 데이터가 없으니 가져오기만 보여요
   let navDepth = 0, cameFrom = '';
+  // 통장 순서 바꾸기(온 12/15): 화살표로 한 칸씩, 바로 저장
+  function acctOrderSheet() {
+    const arr = (dir, a, off) => '<button class="icon-btn ord-btn" data-act="acctMove" data-id="' + a.id + '" data-d="' + dir + '"' + (off ? ' disabled' : '') + ' aria-label="' + (dir < 0 ? '위로' : '아래로') + '">' + (dir < 0 ? I.up : I.down) + '</button>';
+    openSheet({ pop: true, title: '통장 순서', body: () => '<div class="ord-list">' + S.accounts.map((a, i) => '<div class="ord-row"><span class="grow">' + acctChip(a) + ' ' + esc(a.name) + '</span>' + arr(-1, a, i === 0) + arr(1, a, i === S.accounts.length - 1) + '</div>').join('') + '</div>',
+      foot: () => '<button class="btn" data-act="closeSheet">다 했어요</button>' });
+  }
   function goBack(to) { if (navDepth > 0) { navDepth -= 2; history.back(); } else location.hash = to || '#/home'; }
   function backupSheet(start) {
     openSheet({
@@ -2357,6 +2365,8 @@
     setup: () => setupSheet(), setupRead: () => sheet.setup.read(), setupBack: () => sheet.setup.back(), setupSave: () => sheet.setup.save(), 
     capture: () => captureSheet(), capRead: () => sheet.cap.read(), capBack: () => sheet.cap.back(), capSave: () => sheet.cap.save(),
     sched: (d) => schedSheet(d.k, d.p),
+    acctOrder: () => acctOrderSheet(),
+    acctMove: (d) => { const i = S.accounts.findIndex((a) => a.id === d.id), j = i + Number(d.d); if (i < 0 || j < 0 || j >= S.accounts.length) return; const a = S.accounts.splice(i, 1)[0]; S.accounts.splice(j, 0, a); save(); paintSheet(); render(); },
     goBack: (d) => goBack(d.to),
     schedSave(d) {
       const it = sheet.item; const amt = Math.abs(parseAmt(val('amt'))); const date = val('date');
