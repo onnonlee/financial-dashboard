@@ -4,7 +4,7 @@
   const C = window.Core;
   const KEY = 'money.v2';
   const OLDKEY = 'money.v1';
-  const VERSION = '5.12';
+  const VERSION = '5.13';
 
   // ---------- 저장 ----------
   const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -555,13 +555,16 @@
     let h = '';
     if (start != null) { const od = S.accounts.some((a) => inc.has(a.id) && a.type === 'overdraft');
       const fs = fixedStart(P, t);
-      const cap = '<span>' + (P === curP() ? '지금 통장' : '시작 통장') + (od ? '<small>마통 한도 포함</small>' : '') + '</span>';
+      const cap = '<span>' + (P === curP() ? '지금 통장' + (od ? '<small>마통 한도 포함</small>' : '') : '시작 통장<small>' + md(C.addDays(f.start, -1)) + ' 월급 전 · 예상</small>') + '</span>';
       const amt = (chev) => '<span class="mf-capr"><b>' + (start < 0 ? MN : '') + won(Math.abs(start)) + '</b><em class="mf-chev' + chev + '"></em></span>';
       // 지금 통장: 누르면 통장마다 쓸 수 있는 돈 (합계에 넣는 통장만)
       const accs = P === curP() ? S.accounts.filter((a) => inc.has(a.id) && a.balanceDate) : [];
       h += accs.length > 1 ? '<details class="mf-sec mf-bal mf-infold"><summary class="mf-cap">' + cap + amt('') + '</summary>' + accs.map((a) => '<div class="mf-tr"><span class="d"></span><span class="n">' + esc(a.name) + '</span><b class="amt">' + won(C.available(a, C.accountBalance(S, a.id, t))) + '</b></div>').join('') + '</details>'
         : '<div class="mf-sec mf-bal"><div class="mf-cap">' + cap + amt(' mf-sp') + '</div></div>';
       // 지금 기간: 지금 통장은 위에 작게, 계산 줄은 고정한 시작 통장(월급 전)부터
+      // 다음 기간을 볼 때도 지금 통장은 위에 작게(온 12/15: 종합에서 지금 잔액이 안 보임)
+      const nowLine = () => { const sp = C.status(S, t).spendable; const as = S.accounts.filter((a) => inc.has(a.id) && a.balanceDate); return '<details class="mf-nowbal"><summary><span>지금 통장' + (od ? '<small>마통 한도 포함</small>' : '') + '</span><b>' + (sp < 0 ? '−' : '') + won(Math.abs(sp)) + '원</b><em class="mf-chev"></em></summary>' + as.map((a) => '<div class="mf-tr"><span class="d"></span><span class="n">' + esc(a.name) + '</span><b class="amt">' + won(C.available(a, C.accountBalance(S, a.id, t))) + '</b></div>').join('') + '</details>'; };
+      if (P > cur) h = nowLine() + h;
       if (fs != null) { h = '<details class="mf-nowbal"><summary><span>지금 통장' + (od ? '<small>마통 한도 포함</small>' : '') + '</span><b>' + (start < 0 ? '−' : '') + won(Math.abs(start)) + '원</b><em class="mf-chev"></em></summary>' + accs.map((a) => '<div class="mf-tr"><span class="d"></span><span class="n">' + esc(a.name) + '</span><b class="amt">' + won(C.available(a, C.accountBalance(S, a.id, t))) + '</b></div>').join('') + '</details>';
         h += '<button class="mf-sec mf-bal mf-start" data-act="flowStartEdit" data-p="' + esc(P) + '"><div class="mf-cap"><span>시작 통장<small>' + md(C.addDays(C.flow(S, P, t).start, -1)) + ' 월급 전</small></span><span class="mf-capr"><b>' + (fs < 0 ? MN : '') + won(Math.abs(fs)) + '</b><em class="mf-chev mf-sp"></em></span></div></button>'; } }
     if (ins.length) h += box('in', '수입', ins, '받음', PL);
