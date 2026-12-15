@@ -494,7 +494,8 @@
   function guessStart(P, t) { const inc = flowInc(); const f = C.flow(S, P, t);
     const done = f.schedule.filter((x) => x.amount && x.done && inc.has(x.acct));
     return C.status(S, t).spendable - sum(done, (x) => (x.dir === 'in' ? x.amount : -x.amount)) - sum(periodRecs(P, t), (x) => x.e); }
-  function fixedStart(P, t) { if (P !== curP()) return null; S.flowStarts = S.flowStarts || {};
+  const FS_FROM = '2027-01'; // 12/24~ 기간부터 (온 12/15: 11월 흐름은 안 함)
+  function fixedStart(P, t) { if (P !== curP() || P < FS_FROM) return null; S.flowStarts = S.flowStarts || {};
     if (S.flowStarts[P] == null) { S.flowStarts[P] = { amount: Math.round(guessStart(P, t)), auto: true }; for (const k of Object.keys(S.flowStarts)) if (k < C.addMonths(P, -6)) delete S.flowStarts[k]; save(); }
     return S.flowStarts[P].amount; }
   function flowStart(P, t) {
@@ -570,7 +571,7 @@
     if (by('fix').length) h += box('out k-fix', '고정비', by('fix'), '나감', MN);
     if (!ins.length && !cards.length && !fixed.length) h += '<p class="hint">이 달에 들어오고 나갈 돈이 아직 없어요.</p>';
     // 시작 통장을 고정한 기간: 일정 밖에서 들어오고 나간 돈(이체·현금 등)으로 여유까지 맞춤
-    const fs2 = start != null && P === cur ? (S.flowStarts || {})[P] : null;
+    const fs2 = start != null && P === cur && P >= FS_FROM ? (S.flowStarts || {})[P] : null;
     if (fs2) { const exp = fs2.amount + boxT(ins) - boxT(cards) - boxT(by('loan')) - boxT(by('fix')) - debtPay; const gap = Math.round(left - exp);
       if (gap) { const rs = periodRecs(P, t).sort((a, b) => (a.r.date < b.r.date ? -1 : 1)); const rest = gap - sum(rs, (x) => x.e);
         h += '<details class="mf-sec out k-etc mf-infold"><summary class="mf-cap"><span>그 밖에<small>이체·현금 등</small></span><span class="mf-capr"><b>' + (gap < 0 ? MN : PL) + won(Math.abs(gap)) + '</b><em class="mf-chev"></em></span></summary>' +
