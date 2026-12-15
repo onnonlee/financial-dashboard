@@ -1356,3 +1356,14 @@ button.mf-tr { width: 100%; border: 0; border-top: 1px solid var(--line); backgr
 .ph-ord { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; height: 36px; padding: 0 12px; border: 0; border-radius: 12px; background: var(--card); color: var(--text2); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
 .ph-ord svg { width: 18px; height: 18px; }
 .ph-ord + .ph-gear { margin-left: 0; }
+
+/* v5.12 시작 통장 고정: 지금 통장은 위에 작게 한 줄 */
+.mf-nowbal { margin: 6px 0 0; padding: 0 12px; }
+.mf-nowbal > summary { list-style: none; display: flex; align-items: baseline; gap: 6px; padding: 6px 0 2px; font-size: 13px; color: var(--text3); cursor: pointer; }
+.mf-nowbal > summary::-webkit-details-marker { display: none; }
+.mf-nowbal > summary span { flex: 1; }
+.mf-nowbal > summary small { margin-left: 4px; font-size: 11px; }
+.mf-nowbal > summary b { color: var(--text2); font-variant-numeric: tabular-nums; }
+.mf-nowbal[open] { background: var(--soft); border-radius: 16px; padding-bottom: 4px; }
+button.mf-start { display: block; width: 100%; text-align: left; border: 0; font: inherit; color: inherit; cursor: pointer; }
+.mf-sec.k-etc .mf-cap > span:first-child { color: var(--text2); }

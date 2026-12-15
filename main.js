@@ -4,7 +4,7 @@
   const C = window.Core;
   const KEY = 'money.v2';
   const OLDKEY = 'money.v1';
-  const VERSION = '5.11';
+  const VERSION = '5.12';
 
   // ---------- 저장 ----------
   const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -488,6 +488,15 @@
   // 흐름 맨 위 잔액: 지금 기간이면 지금 쓸 수 있는 돈, 다음 기간부터는 앞 기간이 끝날 때 남을 돈
   const flowInc = () => new Set(S.accounts.filter((a) => a.include !== false && a.type !== 'local').map((a) => a.id));
   const flowNet = (P, t) => { const cnt = C.countsIn(S); const xs = C.flow(S, P, t).schedule.filter((x) => x.amount && !x.done && cnt(x)); return sum(xs, (x) => (x.dir === 'in' ? x.amount : -x.amount)) + C.extCovered(S, xs, t); };
+  // 지금 기간 시작 통장(월급 전 잔액, 온 12/15): 한 번 정하면 고정. 없으면 지금 잔액에서 이 기간에 지난 일정·기록을 거꾸로 빼서 어림
+  const recEff = (r, inc) => { let e = 0; if (r.from && r.from.type === 'account' && inc.has(r.from.id)) e -= r.amount; if (r.to && r.to.type === 'account' && inc.has(r.to.id)) e += r.amount; return e; };
+  function periodRecs(P, t) { const f = C.flow(S, P, t); const inc = flowInc(); return S.records.filter((r) => r.date >= f.start && r.date <= t && recEff(r, inc)).map((r) => ({ r, e: recEff(r, inc) })); }
+  function guessStart(P, t) { const inc = flowInc(); const f = C.flow(S, P, t);
+    const done = f.schedule.filter((x) => x.amount && x.done && inc.has(x.acct));
+    return C.status(S, t).spendable - sum(done, (x) => (x.dir === 'in' ? x.amount : -x.amount)) - sum(periodRecs(P, t), (x) => x.e); }
+  function fixedStart(P, t) { if (P !== curP()) return null; S.flowStarts = S.flowStarts || {};
+    if (S.flowStarts[P] == null) { S.flowStarts[P] = { amount: Math.round(guessStart(P, t)), auto: true }; for (const k of Object.keys(S.flowStarts)) if (k < C.addMonths(P, -6)) delete S.flowStarts[k]; save(); }
+    return S.flowStarts[P].amount; }
   function flowStart(P, t) {
     const cur = curP(); if (P < cur) return null;
     if (P === cur) return C.status(S, t).spendable;
@@ -538,23 +547,35 @@
       return '<details class="mf-fold"><summary>' + row({ t: lab, s: cnt(xs, '나감'), amt: MN + won(tot(xs)) }) + '</summary>' + list(xs) + '<div class="kv tot"><div><span>' + lab + ' 합계</span><b>' + won(tot(xs)) + '원</b></div></div></details>'; };
     // 한 줄짜리 칸: 누르면 날짜별 목록이 펼쳐짐
     // 칸에는 계산에 들어가는 것만 (합계 제외 통장 수입·지역화폐는 뺌) → 칸 합계 = 계산에 쓰는 값
-    const box = (cls, lab, xs0, verb, sign) => { const xs = start == null ? xs0 : xs0.filter((x) => cIn(x)); if (!xs.length) return ''; const n = counted(xs).length; const cov = start == null ? 0 : C.extCovered(S, counted(xs), t) + sum(xs.filter((x) => x.done && extOut(x)), (x) => x.amount); const T = tot(xs) - cov;
+    const boxT = (xs0) => { const xs = start == null ? xs0 : xs0.filter((x) => cIn(x)); const cov = start == null ? 0 : C.extCovered(S, counted(xs), t) + sum(xs.filter((x) => x.done && extOut(x)), (x) => x.amount); return tot(xs) - cov; };
+    const box = (cls, lab, xs0, verb, sign) => { const xs = start == null ? xs0 : xs0.filter((x) => cIn(x)); if (!xs.length) return ''; const n = counted(xs).length; const T = boxT(xs0);
       return '<details class="mf-sec ' + cls + ' mf-infold"><summary class="mf-cap"><span>' + lab + '<small>' + xs.length + '건' + (xs.length && !n ? ' · 다 ' + verb : '') + '</small></span><span class="mf-capr"><b>' + sign + won(T) + '</b><em class="mf-chev"></em></span></summary>' + list(xs) + '<div class="kv tot"><div><span>' + lab + ' 합계</span><b>' + won(T) + '원</b></div></div></details>'; };
     const ins = by('in'), cards = by('card'), fixed = by('loan').concat(by('fix'));
     let h = '';
     if (start != null) { const od = S.accounts.some((a) => inc.has(a.id) && a.type === 'overdraft');
+      const fs = fixedStart(P, t);
       const cap = '<span>' + (P === curP() ? '지금 통장' : '시작 통장') + (od ? '<small>마통 한도 포함</small>' : '') + '</span>';
       const amt = (chev) => '<span class="mf-capr"><b>' + (start < 0 ? MN : '') + won(Math.abs(start)) + '</b><em class="mf-chev' + chev + '"></em></span>';
       // 지금 통장: 누르면 통장마다 쓸 수 있는 돈 (합계에 넣는 통장만)
       const accs = P === curP() ? S.accounts.filter((a) => inc.has(a.id) && a.balanceDate) : [];
       h += accs.length > 1 ? '<details class="mf-sec mf-bal mf-infold"><summary class="mf-cap">' + cap + amt('') + '</summary>' + accs.map((a) => '<div class="mf-tr"><span class="d"></span><span class="n">' + esc(a.name) + '</span><b class="amt">' + won(C.available(a, C.accountBalance(S, a.id, t))) + '</b></div>').join('') + '</details>'
-        : '<div class="mf-sec mf-bal"><div class="mf-cap">' + cap + amt(' mf-sp') + '</div></div>'; }
+        : '<div class="mf-sec mf-bal"><div class="mf-cap">' + cap + amt(' mf-sp') + '</div></div>';
+      // 지금 기간: 지금 통장은 위에 작게, 계산 줄은 고정한 시작 통장(월급 전)부터
+      if (fs != null) { h = '<details class="mf-nowbal"><summary><span>지금 통장' + (od ? '<small>마통 한도 포함</small>' : '') + '</span><b>' + (start < 0 ? '−' : '') + won(Math.abs(start)) + '원</b><em class="mf-chev"></em></summary>' + accs.map((a) => '<div class="mf-tr"><span class="d"></span><span class="n">' + esc(a.name) + '</span><b class="amt">' + won(C.available(a, C.accountBalance(S, a.id, t))) + '</b></div>').join('') + '</details>';
+        h += '<button class="mf-sec mf-bal mf-start" data-act="flowStartEdit" data-p="' + esc(P) + '"><div class="mf-cap"><span>시작 통장<small>' + md(C.addDays(C.flow(S, P, t).start, -1)) + ' 월급 전</small></span><span class="mf-capr"><b>' + (fs < 0 ? MN : '') + won(Math.abs(fs)) + '</b><em class="mf-chev mf-sp"></em></span></div></button>'; } }
     if (ins.length) h += box('in', '수입', ins, '받음', PL);
     if (cards.length) h += box('out k-card', '카드값', cards, '나감', MN);
     if (by('loan').length) h += box('out k-loan', '대출·이자', by('loan'), '나감', MN);
     if (debtPay) h += '<details class="mf-sec out k-debt mf-infold"><summary class="mf-cap"><span>갚을 돈<small>' + debts.length + '건</small></span><span class="mf-capr"><b>' + MN + won(debtPay) + '</b><em class="mf-chev"></em></span></summary>' + debts.map((l) => '<button class="mf-tr" data-act="debt" data-id="' + esc(l.debt.id) + '"><span class="d">' + (l.date ? md(l.date) : '매달') + '</span><span class="n">' + esc(l.debt.who) + '</span><b class="amt">' + MN + won(l.amount) + '</b></button>').join('') + '</details>';
     if (by('fix').length) h += box('out k-fix', '고정비', by('fix'), '나감', MN);
     if (!ins.length && !cards.length && !fixed.length) h += '<p class="hint">이 달에 들어오고 나갈 돈이 아직 없어요.</p>';
+    // 시작 통장을 고정한 기간: 일정 밖에서 들어오고 나간 돈(이체·현금 등)으로 여유까지 맞춤
+    const fs2 = start != null && P === cur ? (S.flowStarts || {})[P] : null;
+    if (fs2) { const exp = fs2.amount + boxT(ins) - boxT(cards) - boxT(by('loan')) - boxT(by('fix')) - debtPay; const gap = Math.round(left - exp);
+      if (gap) { const rs = periodRecs(P, t).sort((a, b) => (a.r.date < b.r.date ? -1 : 1)); const rest = gap - sum(rs, (x) => x.e);
+        h += '<details class="mf-sec out k-etc mf-infold"><summary class="mf-cap"><span>그 밖에<small>이체·현금 등</small></span><span class="mf-capr"><b>' + (gap < 0 ? MN : PL) + won(Math.abs(gap)) + '</b><em class="mf-chev"></em></span></summary>' +
+          rs.map((x) => '<div class="mf-tr"><span class="d">' + md(x.r.date) + '</span><span class="n">' + esc(cleanMemo(x.r.memo || x.r.name || '')) + '</span><b class="amt' + (x.e > 0 ? ' in' : '') + '">' + (x.e > 0 ? PL : MN) + won(Math.abs(x.e)) + '</b></div>').join('') +
+          (rest ? '<div class="mf-tr"><span class="d"></span><span class="n">잔액 맞추며 생긴 차이</span><b class="amt' + (rest > 0 ? ' in' : '') + '">' + (rest > 0 ? PL : MN) + won(Math.abs(rest)) + '</b></div>' : '') + '</details>'; } }
     // 맨 아래: 수입 − 카드값 − 고정비를 비상금 기준으로 여유/부족/위험
     const B = bufAmt(C.addMonths(P, -1)); const lk = left < 0 ? 'risk' : left < B ? 'short' : 'ok';
     if (P < cur) { const net = tot(ins) - tot(items.filter((x) => x.dir === 'out'));
@@ -2438,6 +2459,9 @@
       S.todoDone = S.todoDone || {}; S.todoDone[x.key] = today(); save(); closeSheet(); render(); toast('이체로 기록했어요');
     },
     setBufMonth(d) { const by = S.settings.bufferBy || {}; formSheet(mName(d.m) + ' 비상금', [{ name: 'amount', label: mName(d.m) + '에 남겨 둘 금액', type: 'money', value: C.bufOf(S, d.m) }], () => { const v = Math.abs(parseAmt(val('amount'))); const def = S.settings.buffer == null ? 80000 : S.settings.buffer; if (v === def) delete by[d.m]; else by[d.m] = v; S.settings.bufferBy = by; return true; }, null, '기본 비상금은 ' + won(S.settings.buffer == null ? 80000 : S.settings.buffer) + '원이에요. 이 달만 바뀌어요.'); },
+    flowStartEdit(el) { const P = el.dataset.p; const f = C.flow(S, P, today()); const cur = (S.flowStarts || {})[P] || {};
+      formSheet('시작 통장', [{ name: 'amount', label: md(C.addDays(f.start, -1)) + ' 월급 전 잔액', type: 'money', value: cur.amount || 0 }], () => { S.flowStarts = S.flowStarts || {}; S.flowStarts[P] = { amount: parseAmt(val('amount')) }; return true; }, null,
+        '월급 들어오기 전날 밤 은행앱 잔액 합계예요. 마이너스 통장은 한도를 더한 금액이에요. 비워 두면 앱이 지금 잔액에서 거꾸로 계산해 둔 값이에요.'); },
     setBuffer() { formSheet('비상금', [{ name: 'amount', label: '남겨 둘 금액', type: 'money', value: S.settings.buffer == null ? 80000 : S.settings.buffer }], () => { S.settings.buffer = Math.abs(parseAmt(val('amount'))); return true; }); },
     setCash() { formSheet('먼저 꺼내 쓸 통장', [{ name: 'acc', label: '통장', type: 'select', value: S.settings.cashAccountId || '', options: [['', '자동 (남는 돈이 가장 많은 통장)']].concat(acctOpts()) }], () => { S.settings.cashAccountId = val('acc') || null; return true; }); },
     dynAdd(d, el) { el.insertAdjacentHTML('beforebegin', d.t === 'disc' ? discRow() : d.t === 'inc' ? extraRow() : perkRow()); const r = el.previousElementSibling; r.querySelector('input').focus(); },
