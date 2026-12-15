@@ -590,7 +590,7 @@
   // 지금 통장: 흐름과 따로 한 장(온 12/15). 합계에 넣는 통장만, 마통은 남은 한도 포함
   function nowCard(t) { const inc = flowInc(); const as = S.accounts.filter((a) => inc.has(a.id) && a.balanceDate); if (!as.length) return '';
     const sp = C.status(S, t).spendable;
-    return '<section class="card nowcard">' + head('지금 통장', '<b class="nc-tot">' + (sp < 0 ? '−' : '') + won(Math.abs(sp)) + '원</b>', 'accounts') +
+    return '<section class="card nowcard">' + head('통장 잔액', '<b class="nc-tot">' + (sp < 0 ? '−' : '') + won(Math.abs(sp)) + '원</b>', 'accounts') +
       as.map((a) => '<div class="nc-row"><span>' + esc(a.name) + (a.type === 'overdraft' ? '<small>마통 한도 포함</small>' : '') + '</span><b>' + won(C.available(a, C.accountBalance(S, a.id, t))) + '</b></div>').join('') + '</section>'; }
   function monthFlowCard(t) {
     const P = flowDefault(t); const { h, f } = flowBlock(P, t);
