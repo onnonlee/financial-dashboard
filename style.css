@@ -1399,3 +1399,7 @@ button.mf-start { display: block; width: 100%; text-align: left; border: 0; font
 .icon-btn:active, .mnav .icon-btn:active { opacity: .4; }
 .mpill { -webkit-tap-highlight-color: transparent; transition: opacity .1s; }
 .mpill:active { opacity: .5; }
+/* v5.25 누를 수 있는 건 다 누르는 동안 연해짐(온 12/16) */
+button, a[href], [data-act], summary { -webkit-tap-highlight-color: transparent; }
+button:not([disabled]):active, a[href]:active, [data-act]:active, summary:active { opacity: .55; transition: opacity 0s; }
+button, a[href], [data-act], summary { transition: opacity .15s; }
