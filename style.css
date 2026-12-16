@@ -1459,3 +1459,6 @@ main.screen.enter { animation: scr-in .2s ease-out; }
 .add-tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; min-height: 132px; border-radius: 22px; background: var(--card); color: var(--blue); font: inherit; font-size: 16px; font-weight: 700; box-shadow: 0 10px 30px rgba(0, 0, 0, .18); cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .add-tile svg { width: 30px; height: 30px; flex: none; }
 .ph-row .ph-add + .ph-gear { margin-left: 0; }
+.to-top { position: fixed; z-index: 14; right: max(16px, env(safe-area-inset-right, 0px), calc((100vw - 640px) / 2 + 16px)); bottom: calc(100px + env(safe-area-inset-bottom, 0px)); width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--card); color: var(--text2); box-shadow: 0 4px 14px rgba(0, 0, 0, .14); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.to-top svg { width: 22px; height: 22px; }
+.to-top[hidden] { display: none; }

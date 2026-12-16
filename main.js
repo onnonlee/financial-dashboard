@@ -4,7 +4,7 @@
   const C = window.Core;
   const KEY = 'money.v2';
   const OLDKEY = 'money.v1';
-  const VERSION = '5.51';
+  const VERSION = '5.52';
 
   // ---------- 저장 ----------
   const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -240,7 +240,13 @@
       nav.innerHTML = '<div class="bnav-in">' + NAV.slice(0, 2).map(link).join('') + '<button class="bnav-add" data-act="addRecord" aria-label="가계부 기록">' + I.plus + '</button>' + NAV.slice(2).map(link).join('') + '</div>';
       // 누르는 순간 바로 표시가 옮겨 가게(화면은 그다음 바로 그림)
       nav.addEventListener('pointerdown', (e) => { const a = e.target.closest('a'); if (!a) return; nav.querySelectorAll('a').forEach((x) => x.classList.toggle('on', x === a)); });
-      app.after(nav); }
+      app.after(nav);
+      // 많이 내려가면 오른쪽 아래 '맨 위로'(온 12/16)
+      const top = document.createElement('button'); top.className = 'to-top'; top.setAttribute('aria-label', '맨 위로'); top.hidden = true;
+      top.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 14l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      top.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' })); nav.after(top);
+      const chk = () => { top.hidden = window.scrollY < 700; }; window.addEventListener('scroll', chk, { passive: true }); }
+    { const tb = document.querySelector('.to-top'); if (tb) tb.hidden = window.scrollY < 700; }
     nav.querySelectorAll('a').forEach((a) => { const on = a.getAttribute('href') === '#/' + nv; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     // 같은 화면에서 표시만 바뀔 때(매입/미매입 등)는 바뀐 글자·칸만 고쳐서 깜빡이지 않게
     if (SOFT && sameTab) { SOFT = false; const tmp = document.createElement('div'); tmp.innerHTML = html; morph(app, tmp); return; }
