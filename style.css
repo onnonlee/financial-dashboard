@@ -1389,8 +1389,8 @@ button.mf-start { display: block; width: 100%; text-align: left; border: 0; font
 /* 못 누르는 줄·제목 오른쪽 금액도 누르는 줄 금액(> 앞)과 같은 세로선, 오른쪽 여백 넉넉히(온 12/16) */
 .card > div.row > .end, .card > div.sec-head > span:last-child { margin-right: 24px; }
 .hero-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.hero-ord { display: inline-flex; align-items: center; gap: 4px; border: 0; background: var(--soft); color: var(--text2); font: inherit; font-size: 13px; font-weight: 600; padding: 6px 10px; border-radius: 999px; cursor: pointer; margin: -6px 0; }
-.hero-ord svg { width: 14px; height: 14px; }
+.hero-ord { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border: 0; padding: 0; background: var(--soft); color: var(--text2); border-radius: 50%; cursor: pointer; margin: -6px 0; }
+.hero-ord svg { width: 16px; height: 16px; }
 /* v5.23 뒤로: < 와 제목 글자가 함께 눌리고, 누르는 동안 글자가 연해짐(온 12/16) */
 .ph-bk { display: inline-flex; align-items: center; gap: 4px; color: var(--text); -webkit-tap-highlight-color: transparent; cursor: pointer; }
 .page-head a.ph-bk:active { opacity: .4; }
