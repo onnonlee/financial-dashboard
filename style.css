@@ -1414,5 +1414,5 @@ button.row:active, a.row:active, .mf-infold > summary:active, .mf-fold > summary
   .icon-btn:hover, .ph-back:hover, .ph-tb:hover, .link-btn:hover, .mpill:hover, .hero-ord:hover, .ph-gear:hover, a.sec-head:hover, button.sec-head:hover, .nc-fold > summary:hover { opacity: .7; }
   .btn:hover { filter: brightness(.96); }
 }
-.bnav a:active, .bnav a { opacity: 1; filter: none; transition: color .1s; }
+.bnav a:active, .bnav a { opacity: 1; filter: none; transition: none; }
 .bnav a:active { color: var(--text2); }
