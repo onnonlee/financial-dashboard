@@ -1427,3 +1427,12 @@ main.screen.enter { animation: scr-in .2s ease-out; }
 @media (prefers-reduced-motion: reduce) { main.screen.enter { animation: none; } }
 .mini > .mini-tap { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .ord-name { cursor: pointer; align-self: stretch; -webkit-tap-highlight-color: transparent; }
+/* 계좌 정보 창: 이름표 왼쪽, 칸 오른쪽 한 줄씩 */
+.f-compact { display: flex; flex-direction: column; gap: 8px; }
+.f-compact .field { flex-direction: row; align-items: center; gap: 12px; }
+.f-compact .field > .lab { flex: none; width: 56px; font-size: 15px; }
+.f-compact .field > :not(.lab):not(input[type=hidden]) { flex: 1; min-width: 0; }
+.f-compact .input, .f-compact .bank-btn { min-height: 44px; }
+.f-compact .bank-btn .bico { width: 26px; height: 26px; }
+.f-compact .switch { min-height: 44px; }
+.f-compact .switch > span { font-size: 15px; color: var(--text2); }

@@ -4,7 +4,7 @@
   const C = window.Core;
   const KEY = 'money.v2';
   const OLDKEY = 'money.v1';
-  const VERSION = '5.38';
+  const VERSION = '5.39';
 
   // ---------- 저장 ----------
   const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -131,7 +131,7 @@
     return [e ? e + '억' : '', m ? won(m) + '만' : '', r ? won(r) : ''].filter(Boolean).join(' ') + '원'; };
   // 금액 칸 아래: '320만 5,000원' 읽어 주기
   function koFill(el) {
-    const box = el.closest('.money'); if (!box || box.closest('.in-row, .dyn-grid')) return;
+    const box = el.closest('.money'); if (!box || box.closest('.in-row, .dyn-grid, .f-compact')) return;
     let row = box.nextElementSibling;
     if (!row || !row.classList.contains('ko-row')) { row = document.createElement('div'); row.className = 'ko-row'; row.innerHTML = '<span class="ko-amt"></span>'; box.after(row); }
     // 큰 금액 칸은 비어 있으면 0원으로
@@ -170,10 +170,11 @@
     if (f.type === 'html') return f.html;
     return '<label class="field">' + lab + '<input class="input" name="' + f.name + '" type="' + (f.type || 'text') + '" value="' + esc(f.value == null ? '' : f.value) + '" placeholder="' + esc(f.ph || '') + '"' + (f.type === 'number' ? ' inputmode="decimal"' : '') + '></label>';
   }
-  function formSheet(title, fields, onSave, onDelete, note) {
+  function formSheet(title, fields, onSave, onDelete, note, cls) {
     openSheet({
       title,
-      body: () => fields.map(field).join('') + (note ? '<p class="hint">' + note + '</p>' : ''),
+      // cls 'f-compact' = 이름표 왼쪽·칸 오른쪽 한 줄씩(온 12/16: 계좌 정보는 스크롤 없이 한 화면)
+      body: () => (cls ? '<div class="' + cls + '">' : '') + fields.map(field).join('') + (cls ? '</div>' : '') + (note ? '<p class="hint">' + note + '</p>' : ''),
       foot: () => '<button class="btn" data-act="formSave">저장</button>' + (onDelete ? '<button class="btn ghost danger" data-act="formDelete">삭제</button>' : ''),
     });
     sheet.onSave = onSave; sheet.onDelete = onDelete;
@@ -1604,15 +1605,15 @@
     const a = id ? acct(id) : null;
     const f = [
       { name: 'bank', label: '은행', type: 'html', html: '<div class="field"><span class="lab">은행</span>' + bankField('bank', a ? a.bank || bankOf(a.name) || '' : '') + '</div>' },
-      { name: 'name', label: '계좌 이름', value: a ? a.name : '', ph: '예: 종합통장, 생활비 통장' },
+      { name: 'name', label: '이름', value: a ? a.name : '', ph: '예: 생활비 통장' },
       { name: 'type', label: '종류', type: 'select', value: a ? (a.type === 'overdraft' ? 'bank' : a.type) : kind || 'bank', options: [['bank', '입출금'], ['local', '지역화폐']] },
       // 마이너스통장은 종류 말고 여부로(온 12/16)
       { name: 'od', label: '마이너스통장', type: 'switch', value: a ? a.type === 'overdraft' : false },
-      { name: 'limit', label: '마이너스통장 한도', type: 'money', value: a ? a.limit : '', ph: '마이너스통장일 때만' },
-      { name: 'rate', label: '이율 % (선택)', type: 'number', value: a ? a.rate : '', ph: '예: 5.1' },
-      { name: 'purpose', label: '주요 용도 (선택)', value: a ? a.purpose || '' : '', ph: '예: 급여 수령·카드대금' },
+      { name: 'limit', label: '한도', type: 'money', value: a ? a.limit : '', ph: '마이너스통장일 때만' },
+      { name: 'rate', label: '이율 %', type: 'number', value: a ? a.rate : '', ph: '선택 · 예: 5.1' },
+      { name: 'purpose', label: '용도', value: a ? a.purpose || '' : '', ph: '선택 · 예: 급여·카드대금' },
     ];
-    if (!a) f.push({ name: 'bal', label: '지금 은행앱 잔액 (마이너스통장은 사용 중인 금액)', type: 'money' });
+    if (!a) f.push({ name: 'bal', label: '지금 잔액', type: 'money', ph: '마통은 사용 중인 금액' });
     formSheet(a ? '계좌 정보' : '계좌 추가', f, () => {
       const bank = val('bank'); const name = val('name').trim() || (bank ? bank + ' 통장' : ''); if (!name) return toast('은행을 고르거나 이름을 적어 주세요');
       const x = a || { id: uid() };
@@ -1624,7 +1625,7 @@
       const used = S.records.some((r) => (r.from && r.from.id === a.id) || (r.to && r.to.id === a.id)) || S.fixed.some((x) => x.pay && x.pay.id === a.id) || S.loans.some((l) => l.accountId === a.id) || S.cards.some((c) => c.accountId === a.id) || S.incomes.some((x) => x.accountId === a.id);
       if (used) { toast('이 계좌를 쓰는 항목이 있어서 지울 수 없어요'); return false; }
       S.accounts = S.accounts.filter((y) => y !== a); return true;
-    } : null, '계좌번호·실명은 적지 않아요.');
+    } : null, '계좌번호·실명은 적지 않아요.', 'f-compact');
   }
   function balanceSheet(id) {
     const a = acct(id); const od = a.type === 'overdraft'; const bal = C.accountBalance(S, id, today());
