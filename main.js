@@ -4,7 +4,7 @@
   const C = window.Core;
   const KEY = 'money.v2';
   const OLDKEY = 'money.v1';
-  const VERSION = '5.21';
+  const VERSION = '5.22';
 
   // ---------- 저장 ----------
   const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -2280,9 +2280,14 @@
       foot: () => '<button class="btn" data-act="closeSheet">다 했어요</button>',
       mount(el) {
         const list = el.querySelector('.ord-list'); let drag = null;
-        list.addEventListener('pointerdown', (e) => { const h = e.target.closest('.ord-h'); if (!h) return; e.preventDefault(); const row = h.closest('.ord-row'); drag = { row, id: e.pointerId }; row.classList.add('drag'); h.setPointerCapture(e.pointerId); });
-        list.addEventListener('pointermove', (e) => { if (!drag) return; const rows = [...list.querySelectorAll('.ord-row')]; for (const r of rows) { if (r === drag.row) continue; const b = r.getBoundingClientRect(); if (e.clientY > b.top && e.clientY < b.bottom) { list.insertBefore(drag.row, e.clientY < b.top + b.height / 2 ? r : r.nextSibling); break; } } });
-        const end = () => { if (!drag) return; drag.row.classList.remove('drag'); drag = null; const ids = [...list.querySelectorAll('.ord-row')].map((r) => r.dataset.id); const nw = ids.map((id) => S.accounts.find((a) => a.id === id)).filter(Boolean); if (nw.length === S.accounts.length && nw.some((a, i) => a !== S.accounts[i])) { S.accounts = nw; save(); render(); } };
+        // 잡은 줄이 손가락·마우스를 따라 움직이고(온 12/16), 다른 줄은 그 자리를 비켜 줌
+        const nat = (r) => { const t = r.style.transform; r.style.transform = ''; const y = r.getBoundingClientRect().top; r.style.transform = t; return y; };
+        list.addEventListener('pointerdown', (e) => { const h = e.target.closest('.ord-h'); if (!h) return; e.preventDefault(); const row = h.closest('.ord-row'); drag = { row, id: e.pointerId, off: e.clientY - row.getBoundingClientRect().top }; row.classList.add('drag'); h.setPointerCapture(e.pointerId); });
+        list.addEventListener('pointermove', (e) => { if (!drag) return; const rows = [...list.querySelectorAll('.ord-row')];
+          for (const r of rows) { if (r === drag.row) continue; const b = r.getBoundingClientRect(); if (e.clientY > b.top && e.clientY < b.bottom) { const before = e.clientY < b.top + b.height / 2; if (before && r.previousElementSibling !== drag.row) list.insertBefore(drag.row, r); else if (!before && r.nextElementSibling !== drag.row) list.insertBefore(drag.row, r.nextSibling); break; } }
+          const lb = list.getBoundingClientRect(); const rh = drag.row.offsetHeight; const want = Math.min(lb.bottom - rh, Math.max(lb.top, e.clientY - drag.off));
+          drag.row.style.transform = 'translateY(' + (want - nat(drag.row)) + 'px)'; });
+        const end = () => { if (!drag) return; drag.row.style.transform = ''; drag.row.classList.remove('drag'); drag = null; const ids = [...list.querySelectorAll('.ord-row')].map((r) => r.dataset.id); const nw = ids.map((id) => S.accounts.find((a) => a.id === id)).filter(Boolean); if (nw.length === S.accounts.length && nw.some((a, i) => a !== S.accounts[i])) { S.accounts = nw; save(); render(); } };
         list.addEventListener('pointerup', end); list.addEventListener('pointercancel', end);
       } });
   }

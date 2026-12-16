@@ -1352,7 +1352,8 @@ button.mf-tr { width: 100%; border: 0; border-top: 1px solid var(--line); backgr
 .calpop .cal-f button { padding: 6px 10px; border-radius: 8px; font-size: 13px; color: var(--text2); }
 .calpop .cal-f button:hover { background: var(--line); }
 .ord-h { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; color: var(--text3); cursor: grab; touch-action: none; }
-.ord-row.drag { background: var(--soft); box-shadow: 0 4px 14px rgba(0,0,0,.12); border-radius: 12px; position: relative; z-index: 1; }
+.ord-row.drag { background: var(--card); box-shadow: 0 8px 24px rgba(0,0,0,.16); border-radius: 12px; position: relative; z-index: 2; border-bottom-color: transparent; }
+.ord-row.drag .ord-h { cursor: grabbing; }
 .ph-ord { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; height: 36px; padding: 0 12px; border: 0; border-radius: 12px; background: var(--card); color: var(--text2); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
 .ph-ord svg { width: 18px; height: 18px; }
 .ph-ord + .ph-gear { margin-left: 0; }
