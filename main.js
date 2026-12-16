@@ -4,7 +4,7 @@
   const C = window.Core;
   const KEY = 'money.v2';
   const OLDKEY = 'money.v1';
-  const VERSION = '5.58';
+  const VERSION = '5.59';
 
   // ---------- 저장 ----------
   const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -1482,9 +1482,9 @@
           // 카드면 할부로 넣을 수 있음 (저장하면 카드 할부 목록에 들어감, 고치기에선 그 기록을 할부로 옮김)
           h += '<div class="field rc-inst"' + (kind === 'card' ? '' : ' hidden') + '><span class="lab">할부 <em class="rc-note">안 고르면 일시불</em></span><div class="rc-im">' + [2, 3, 6, 10, 12].concat([2, 3, 6, 10, 12].includes(f.inst) || (f.inst || 1) <= 1 ? [] : [f.inst]).sort((a, b) => a - b).map((n) => '<button class="rc-i' + ((f.inst || 1) === n ? ' on' : '') + '" data-act="recInst" data-n="' + n + '">' + n + '개월</button>').join('') + '</div>' +
             // 매달 금액: 카드앱과 다르면 고침(온). 비우면 똑같이 나누고 남는 원은 첫 달
-            '<label class="rc-mo"' + ((f.inst || 1) > 1 ? '' : ' hidden') + '><span>첫 달</span><input class="input" name="instMo" inputmode="numeric" pattern="[0-9]*" data-live="money" value="' + (inst && inst.months > 1 ? won(Array.isArray(inst.amounts) ? inst.amounts[0] : inst.amount) : '') + '" placeholder="똑같이 나누기"><em>원</em></label>' +
+            '<label class="rc-mo"' + ((f.inst || 1) > 1 ? '' : ' hidden') + '><span class="lab">첫 달</span><span class="rc-box"><input name="instMo" inputmode="numeric" pattern="[0-9]*" data-live="money" value="' + (inst && inst.months > 1 ? won(Array.isArray(inst.amounts) ? inst.amounts[0] : inst.amount) : '') + '" placeholder="똑같이 나누기"><em>원</em></span></label>' +
             // 회차별 금액: 접어 두고 누르면 펼침(온 12/16)
-            '<div class="inst-per rc-per"' + ((f.inst || 1) > 1 ? '' : ' hidden') + '><button type="button" class="inst-tog" data-act="instPer"><span>회차별 금액</span><em>달마다 다르면 입력</em><span class="chev">' + I.right + '</span></button><div class="inst-rows" hidden></div></div></div>';
+            '<div class="inst-per rc-per"' + ((f.inst || 1) > 1 ? '' : ' hidden') + '><span class="lab">회차별</span><button type="button" class="inst-tog" data-act="instPer"><em>달마다 다르면 입력</em><span class="chev">' + I.right + '</span></button><div class="inst-rows" hidden></div></div></div>';
         }
         if (f.type === 'income') h += '<label class="field"><span class="lab">들어온 계좌</span><select class="input" name="to" data-live="hint">' + methodOptions(refVal(x.to), false) + '</select></label>';
         if (f.type === 'transfer') h += '<div class="grid2"><label class="field"><span class="lab">보낸 계좌</span><select class="input" name="from">' + methodOptions(refVal(x.from), false) + '</select></label><label class="field"><span class="lab">받은 계좌</span><select class="input" name="to">' + methodOptions(refVal(x.to) || (S.accounts[1] ? 'account:' + S.accounts[1].id : ''), false) + '</select></label></div>';
@@ -1921,7 +1921,7 @@
   function instSum() {
     const em = document.querySelector('#sheet .inst-tog em'); if (!em) return;
     const v = [...document.querySelectorAll('.inst-rows [name=am]')].map((e) => e.value.trim()).filter(Boolean);
-    em.textContent = v.length ? v.length + '회 입력함' : '달마다 다르면 입력';
+    em.textContent = v.length ? v.length + '회 입력함' : '달마다 다르면 입력'; em.classList.toggle('set', !!v.length);
   }
   // 회차별 금액 칸: 개월 수만큼(1회 = 첫 결제). 개월 수를 바꾸면 칸 수도 바뀜
   function instRows(keepHidden) {

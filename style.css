@@ -1241,17 +1241,23 @@ body.pad-open .sheet.pop { top: auto; bottom: calc(var(--padh) + 12px); transfor
 .bk-lg b { text-align: right; }
 .bk-ic.in { background: var(--c); color: #fff; }
 .rc-im { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
-.rc-per { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+.rc-per { margin-top: 10px; display: flex; align-items: center; gap: 12px; }
+.rc-per .inst-tog { flex: 1; min-width: 0; padding: 0 14px; }
+.rc-per .inst-tog em { text-align: left; font-size: 16px; }
+.inst-tog em.set { color: var(--text); }
+/* 첫 달·회차별·이름·날짜 이름표를 한 모양으로(온 12/16) */
+.rc-c .rc-line > .lab, .rc-mo > .lab, .rc-per > .lab { flex: none; width: 56px; font-size: 15px; font-weight: 400; color: var(--text2); margin: 0; }
 .rc-im::-webkit-scrollbar { display: none; }
 .rc-note { font-style: normal; font-size: 12px; color: var(--text3); margin-left: 4px; }
 /* 분류 칩(.cat)과 같은 크기·간격 */
 .rc-i { padding: 8px 0; text-align: center; letter-spacing: -0.3px; white-space: nowrap; border: 0; border-radius: 999px; background: var(--soft); font: inherit; font-size: 14px; font-weight: 500; color: var(--text2); cursor: pointer; }
 .rc-i.on { background: var(--blue); color: #fff; }
 /* 할부 매달 금액 (칩 아래 한 줄) */
-.rc-mo { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
-.rc-mo > span { font-size: 14px; color: var(--text2); flex: none; }
-.rc-mo .input { flex: 1; min-width: 0; text-align: right; }
-.rc-mo > em { font-style: normal; color: var(--text2); flex: none; }
+.rc-mo { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+.rc-box { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 14px; background: var(--soft); }
+.rc-box input { flex: 1; min-width: 0; border: 0; background: transparent; padding: 0; font: inherit; font-size: 16px; color: var(--text); text-align: right; outline: none; }
+.rc-box input::placeholder { color: var(--text3); }
+.rc-box em { font-style: normal; color: var(--text2); flex: none; }
 
 /* 비상 알림 (v4.86): 지금 할 일 맨 위 줄 */
 .sos { padding: 10px 0; }
@@ -1445,7 +1451,7 @@ main.screen.enter { animation: scr-in .2s ease-out; }
 .rc-c .money.big .input { min-height: 56px; }
 .rc-c .money.big + .ko-row { position: relative; align-self: flex-start; margin: -48px 0 18px; padding: 0 0 0 16px; pointer-events: none; }
 .rc-c .rc-line { flex-direction: row; align-items: center; gap: 12px; }
-.rc-c .rc-line > .lab { flex: none; width: 56px; font-size: 15px; }
+.rc-c .rc-line > .lab { flex: none; width: 56px; font-size: 15px; font-weight: 400; color: var(--text2); }
 .rc-c .rc-line > .input { flex: 1; min-width: 0; min-height: 44px; }
 .rc-c .cat { padding: 7px 12px; }
 .rc-c .dacc { margin-top: 8px; }
