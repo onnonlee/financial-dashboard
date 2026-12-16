@@ -4,7 +4,7 @@
   const C = window.Core;
   const KEY = 'money.v2';
   const OLDKEY = 'money.v1';
-  const VERSION = '5.42';
+  const VERSION = '5.43';
 
   // ---------- 저장 ----------
   const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -1134,6 +1134,8 @@
         (lim ? '<div class="segbar' + (room < 0 ? ' over' : '') + '"><i class="s1" style="width:' + Math.min(100, Math.round(100 * (tot - mi) / lim)) + '%"></i><i class="s2" style="width:' + Math.min(100, Math.round(100 * mi / lim)) + '%"></i></div>' +
           '<div class="seg-lg"><span><i class="s1"></i>카드값 ' + won(tot - mi) + '</span>' + (mi ? '<span><i class="s2"></i>미매입 ' + won(mi) + '</span>' : '') + '<span class="lim' + (room < 0 ? ' over' : '') + '">' + (room >= 0 ? '사용 가능 ' + won(room) + '원 / 하루 약 ' + shortWon(Math.floor(room / daysLeft)) + '원' : won(-room) + '원 넘음') + '</span></div>' : closed ? '<p class="hint">' + mName(C.addMonths(pm, -1)) + '에 쓴 카드값 · 마감</p>' : '') + '</section>';
     }
+    // 카드 추가·할부 추가는 맨 위 카드값 바로 밑(온 12/16)
+    h += '<div class="grid2"><button class="btn ghost" data-act="editCard">카드 추가</button><button class="btn ghost" data-act="editInst">할부 추가</button></div>';
     for (const b of st.nextCards) {
       const c = b.card;
       h += '<section class="card"><div class="acct-head"><div class="acct-id">' + bankChip(c.name) + '<div><h2>' + esc(c.name) + '</h2><span class="s">' + md(b.payDate) + ' ' + esc((acct(c.accountId) || {}).name || '') + ' 출금</span></div></div><button class="icon-btn" data-act="editCard" data-id="' + c.id + '" aria-label="카드 정보">' + I.gear + '</button></div>' +
@@ -1162,7 +1164,6 @@
       const end = C.addMonths(i.startMonth, i.months - 1);
       return row({ act: 'editInst', data: { id: i.id }, cls: end < C.addMonths(P, -1) ? 'off' : '', t: esc(i.name), s: esc((card(i.cardId) || {}).name || '') + ' · ' + ymName(i.startMonth) + '~' + ymName(end) + ' · ' + i.months + '개월' + (i.note ? ' · ' + esc(i.note) : ''), amt: won(Array.isArray(i.amounts) ? i.amounts[0] : i.amount) + '/월' });
     }).join('') || '<p class="hint">할부가 없어요</p>') + '</section>';
-    h += '<div class="grid2"><button class="btn ghost" data-act="editCard">카드 추가</button><button class="btn ghost" data-act="editInst">할부 추가</button></div>';
     return h;
   }
 
