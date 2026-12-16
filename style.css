@@ -1446,3 +1446,6 @@ main.screen.enter { animation: scr-in .2s ease-out; }
 .rc-c .rc-line > .input { flex: 1; min-width: 0; min-height: 44px; }
 .rc-c .cat { padding: 7px 12px; }
 .rc-c .dacc { margin-top: 8px; }
+/* 추가 버튼: 사이에 껴서 안 보이지 않게 파란 글자+아이콘(온 12/16) */
+.add-row .btn { color: var(--blue); background: var(--blue-bg); gap: 6px; }
+.add-row .btn svg { width: 18px; height: 18px; flex: none; }

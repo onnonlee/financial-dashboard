@@ -4,7 +4,7 @@
   const C = window.Core;
   const KEY = 'money.v2';
   const OLDKEY = 'money.v1';
-  const VERSION = '5.45';
+  const VERSION = '5.46';
 
   // ---------- 저장 ----------
   const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -1092,7 +1092,7 @@
     let h0 = planCard() + dueCheck();
     let h = h0 + '<section class="hero plain"><div class="hero-top"><span class="hero-label">총 사용 가능 금액</span>' + (S.accounts.length ? '<button class="hero-ord" data-act="acctOrder" aria-label="통장 수정"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 2.5l3 3L5 14H2v-3z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></button>' : '') + '</div><span class="hero-num">' + wonS(st.spendable) + '원</span><div class="mini"><div><span>마통 사용 합계</span><b>' + won(odUsed) + '</b></div><div class="mini-tap" data-act="localBal"><span>지역화폐</span><b>' + won(st.local) + '</b></div></div></section>';
     // 계좌 추가·캡처로 추가는 총 사용 가능 금액 바로 밑(온 12/16)
-    h += '<div class="btn-row"><button class="btn ghost" data-act="editAccount">계좌 추가</button><button class="btn ghost" data-act="setup">' + I.scan + ' 캡처로 추가</button></div>';
+    h += '<div class="btn-row add-row"><button class="btn ghost" data-act="editAccount">' + I.plus + '계좌 추가</button><button class="btn ghost" data-act="setup">' + I.scan + '캡처로 추가</button></div>';
     h += st.accts.map((x) => {
       const a = x.account; const od = a.type === 'overdraft'; const used = od ? Math.max(0, -x.balance) : 0;
       const kv = (k, v) => '<div><span>' + k + '</span><b>' + v + '</b></div>';
@@ -1137,7 +1137,7 @@
           '<div class="seg-lg"><span><i class="s1"></i>카드값 ' + won(tot - mi) + '</span>' + (mi ? '<span><i class="s2"></i>미매입 ' + won(mi) + '</span>' : '') + '<span class="lim' + (room < 0 ? ' over' : '') + '">' + (room >= 0 ? '사용 가능 ' + won(room) + '원 / 하루 약 ' + shortWon(Math.floor(room / daysLeft)) + '원' : won(-room) + '원 넘음') + '</span></div>' : closed ? '<p class="hint">' + mName(C.addMonths(pm, -1)) + '에 쓴 카드값 · 마감</p>' : '') + '</section>';
     }
     // 카드 추가·할부 추가는 맨 위 카드값 바로 밑(온 12/16)
-    h += '<div class="grid2"><button class="btn ghost" data-act="editCard">카드 추가</button><button class="btn ghost" data-act="editInst">할부 추가</button></div>';
+    h += '<div class="grid2 add-row"><button class="btn ghost" data-act="editCard">' + I.plus + '카드 추가</button><button class="btn ghost" data-act="editInst">' + I.plus + '할부 추가</button></div>';
     for (const b of st.nextCards) {
       const c = b.card;
       h += '<section class="card"><div class="acct-head"><div class="acct-id">' + bankChip(c.name) + '<div><h2>' + esc(c.name) + '</h2><span class="s">' + md(b.payDate) + ' ' + esc((acct(c.accountId) || {}).name || '') + ' 출금</span></div></div><button class="icon-btn" data-act="editCard" data-id="' + c.id + '" aria-label="카드 정보">' + I.gear + '</button></div>' +
