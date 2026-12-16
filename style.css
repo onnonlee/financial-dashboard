@@ -1392,5 +1392,5 @@ button.mf-start { display: block; width: 100%; text-align: left; border: 0; font
 .hero-ord svg { width: 14px; height: 14px; }
 /* v5.21 뒤로(<) 누를 때 눌리는 느낌(온 12/16) */
 .ph-back { border-radius: 10px; -webkit-tap-highlight-color: transparent; transition: background .12s, transform .12s; }
-.ph-back:active { background: color-mix(in srgb, var(--text) 10%, transparent); transform: scale(.9); }
+.ph-back:active { background: color-mix(in srgb, var(--text) 10%, transparent); transform: scale(.9); opacity: .55; }
 @media (hover: hover) { .ph-back:hover { background: color-mix(in srgb, var(--text) 6%, transparent); } }
