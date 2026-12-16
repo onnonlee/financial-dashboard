@@ -1452,3 +1452,7 @@ main.screen.enter { animation: scr-in .2s ease-out; }
 .f-compact .inst-per .link-btn { margin-top: 0; padding: 4px 0; }
 .f-compact .inst-rows { display: flex; flex-direction: column; gap: 8px; }
 .f-compact .inst-rows:empty { display: none; }
+.add-picks { display: flex; flex-direction: column; gap: 8px; padding-bottom: 8px; }
+.add-picks .btn { color: var(--blue); background: var(--soft); justify-content: flex-start; padding: 0 16px; gap: 10px; }
+.add-picks .btn svg { width: 20px; height: 20px; flex: none; }
+.ph-row .ph-add + .ph-gear { margin-left: 0; }

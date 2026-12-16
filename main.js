@@ -4,7 +4,7 @@
   const C = window.Core;
   const KEY = 'money.v2';
   const OLDKEY = 'money.v1';
-  const VERSION = '5.47';
+  const VERSION = '5.48';
 
   // ---------- 저장 ----------
   const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -299,8 +299,10 @@
     const gear = NAV.some((n) => n[0] === view.tab) && !backTo ? '<a class="ph-gear" href="#/more" aria-label="전체 메뉴">' + MENU_IC + '</a>' : '';
     // 갚을·받을 돈은 제목 오른쪽 + 로 추가 (온 12/14)
     const ord = '';
-    const add = view.tab === 'debts' ? '<button class="ph-gear ph-add" data-act="debt" aria-label="갚을·받을 돈 추가">' + I.plus + '</button>' : '';
-    return '<div class="page-head"><div class="ph-row">' + back + ttl + (H[1] ? '<span class="chk">' + esc(H[1]) + '</span>' : '') + ord + gear + add + '</div>' + (H[2] ? '<p>' + H[2] + '</p>' : '') + '</div>';
+    // 카드·통장도 제목 옆 + 하나로 추가(온 12/16, 갚을 돈과 같은 모양)
+    const addAct = view.tab === 'debts' ? 'debt' : view.tab === 'cards' || view.tab === 'accounts' ? 'addMenu' : '';
+    const add = addAct ? '<button class="ph-gear ph-add" data-act="' + addAct + '" aria-label="추가">' + I.plus + '</button>' : '';
+    return '<div class="page-head"><div class="ph-row">' + back + ttl + (H[1] ? '<span class="chk">' + esc(H[1]) + '</span>' : '') + ord + add + gear + '</div>' + (H[2] ? '<p>' + H[2] + '</p>' : '') + '</div>';
   }
   // 은행 이름 [알아보는 글자, 칩 색, 이름]. 앞쪽 은행이 고르기 목록에 나옴 (카드사는 칩 색만)
   const BANK = [[/국민|KB|종합통장/i, 'kb', '국민'], [/신한|쏠편한|쓸편한/, 'sh', '신한'], [/하나/, 'hn', '하나'], [/우리/, 'wr', '우리'], [/농협|NH/i, 'nh', '농협'], [/기업|IBK/i, 'ibk', '기업'],
@@ -1092,7 +1094,6 @@
     let h0 = planCard() + dueCheck();
     let h = h0 + '<section class="hero plain"><div class="hero-top"><span class="hero-label">총 사용 가능 금액</span>' + (S.accounts.length ? '<button class="hero-ord" data-act="acctOrder" aria-label="통장 수정"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 2.5l3 3L5 14H2v-3z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></button>' : '') + '</div><span class="hero-num">' + wonS(st.spendable) + '원</span><div class="mini"><div><span>마통 사용 합계</span><b>' + won(odUsed) + '</b></div><div class="mini-tap" data-act="localBal"><span>지역화폐</span><b>' + won(st.local) + '</b></div></div></section>';
     // 계좌 추가·캡처로 추가는 총 사용 가능 금액 바로 밑(온 12/16)
-    h += '<div class="btn-row add-row"><button class="btn ghost" data-act="editAccount">' + I.plus + '계좌 추가</button><button class="btn ghost" data-act="setup">' + I.scan + '캡처로 추가</button></div>';
     h += st.accts.map((x) => {
       const a = x.account; const od = a.type === 'overdraft'; const used = od ? Math.max(0, -x.balance) : 0;
       const kv = (k, v) => '<div><span>' + k + '</span><b>' + v + '</b></div>';
@@ -1137,7 +1138,6 @@
           '<div class="seg-lg"><span><i class="s1"></i>카드값 ' + won(tot - mi) + '</span>' + (mi ? '<span><i class="s2"></i>미매입 ' + won(mi) + '</span>' : '') + '<span class="lim' + (room < 0 ? ' over' : '') + '">' + (room >= 0 ? '사용 가능 ' + won(room) + '원 / 하루 약 ' + shortWon(Math.floor(room / daysLeft)) + '원' : won(-room) + '원 넘음') + '</span></div>' : closed ? '<p class="hint">' + mName(C.addMonths(pm, -1)) + '에 쓴 카드값 · 마감</p>' : '') + '</section>';
     }
     // 카드 추가·할부 추가는 맨 위 카드값 바로 밑(온 12/16)
-    h += '<div class="grid2 add-row"><button class="btn ghost" data-act="editCard">' + I.plus + '카드 추가</button><button class="btn ghost" data-act="editInst">' + I.plus + '할부 추가</button></div>';
     for (const b of st.nextCards) {
       const c = b.card;
       h += '<section class="card"><div class="acct-head"><div class="acct-id">' + bankChip(c.name) + '<div><h2>' + esc(c.name) + '</h2><span class="s">' + md(b.payDate) + ' ' + esc((acct(c.accountId) || {}).name || '') + ' 출금</span></div></div><button class="icon-btn" data-act="editCard" data-id="' + c.id + '" aria-label="카드 정보">' + I.gear + '</button></div>' +
@@ -2572,6 +2572,8 @@
     // 지역화폐 칸: 지역화폐 계좌가 있으면 잔액 고치기, 없으면 지역화폐로 계좌 추가(온 12/16)
     localBal: () => { const l = S.accounts.filter((a) => a.type === 'local'); if (l.length === 1) balanceSheet(l[0].id); else if (l.length) location.hash = '#/accounts'; else editAccount(null, 'local'); },
     instPer: () => instRows(),
+    addMenu: () => { const c = view.tab === 'cards'; const b = (act, ic, t) => '<button class="btn ghost add-pick" data-act="' + act + '">' + ic + t + '</button>';
+      openSheet({ pop: true, title: c ? '카드 탭에 추가' : '통장 탭에 추가', body: () => '<div class="add-picks">' + (c ? b('editCard', I.plus, '카드 추가') + b('editInst', I.plus, '할부 추가') : b('editAccount', I.plus, '계좌 추가') + b('setup', I.scan, '캡처로 추가')) + '</div>' }); },
     acctInclude: (d) => { const a = acct(d.id); a.include = a.include === false; save(); SOFT = true; render();
       document.querySelectorAll('.ord-inc[data-id="' + a.id + '"]').forEach((x) => { x.setAttribute('aria-checked', a.include !== false); x.firstChild.classList.toggle('on', a.include !== false); }); },
     editAccount: (d) => editAccount(d.id), editCard: (d) => editCard(d.id), editFixed: (d) => editFixed(d.id, { name: d.name, cat: d.cat }), fixedInfo: (d) => fixedInfo(d.id), editIncome: (d) => editIncome(d.id),
