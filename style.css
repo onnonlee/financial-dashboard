@@ -1419,10 +1419,11 @@ button.row:active, a.row:active, .mf-infold > summary:active, .mf-fold > summary
 
 /* 폰: 두 번 눌러 확대 기다림 없이 바로 눌리게 */
 html { touch-action: manipulation; }
-.kv .acct-inc { align-items: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.kv .acct-inc .tg { margin-left: 0; }
+.ord-inc { display: inline-flex; align-items: center; height: 44px; padding: 0 6px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.ord-inc .tg { margin-left: 0; }
 /* 화면 옮길 때 살짝 나타남 */
 main.screen.enter { animation: scr-in .2s ease-out; }
 @keyframes scr-in { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { main.screen.enter { animation: none; } }
 .mini > .mini-tap { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.ord-name { cursor: pointer; align-self: stretch; -webkit-tap-highlight-color: transparent; }

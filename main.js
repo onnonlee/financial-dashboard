@@ -4,7 +4,7 @@
   const C = window.Core;
   const KEY = 'money.v2';
   const OLDKEY = 'money.v1';
-  const VERSION = '5.33';
+  const VERSION = '5.34';
 
   // ---------- 저장 ----------
   const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -1087,7 +1087,7 @@
     const st = C.status(S, today());
     const odUsed = st.accts.filter((x) => x.account.type === 'overdraft').reduce((a, x) => a + Math.max(0, -x.balance), 0);
     let h0 = planCard() + dueCheck();
-    let h = h0 + '<section class="hero plain"><div class="hero-top"><span class="hero-label">총 사용 가능 금액</span>' + (S.accounts.length > 1 ? '<button class="hero-ord" data-act="acctOrder">' + I.grip + '통장 순서 변경</button>' : '') + '</div><span class="hero-num">' + wonS(st.spendable) + '원</span><div class="mini"><div><span>마통 사용 합계</span><b>' + won(odUsed) + '</b></div><div class="mini-tap" data-act="localBal"><span>지역화폐</span><b>' + won(st.local) + '</b></div></div></section>';
+    let h = h0 + '<section class="hero plain"><div class="hero-top"><span class="hero-label">총 사용 가능 금액</span>' + (S.accounts.length ? '<button class="hero-ord" data-act="acctOrder">' + '수정</button>' : '') + '</div><span class="hero-num">' + wonS(st.spendable) + '원</span><div class="mini"><div><span>마통 사용 합계</span><b>' + won(odUsed) + '</b></div><div class="mini-tap" data-act="localBal"><span>지역화폐</span><b>' + won(st.local) + '</b></div></div></section>';
     h += st.accts.map((x) => {
       const a = x.account; const od = a.type === 'overdraft'; const used = od ? Math.max(0, -x.balance) : 0;
       const kv = (k, v) => '<div><span>' + k + '</span><b>' + v + '</b></div>';
@@ -1095,8 +1095,7 @@
       return '<section class="card acct-card" data-id="' + a.id + '"><div class="acct-head"><div><h2>' + acctChip(a) + ' ' + esc(a.name) + '</h2><span class="s">' + (od ? '마이너스통장' : a.type === 'local' ? '지역화폐' : '입출금') + ' · ' + ago(a.balanceAt) + '</span></div><div class="acct-act"><button class="btn sm soft" data-act="balance" data-id="' + a.id + '">잔액 고치기</button>' + '</div></div>' +
         '<div class="big-num">' + wonS(x.available) + '원<span>' + (od ? '남은 한도' : '현재 잔액') + '</span></div>' + (od && a.limit ? meter(used / a.limit) : '') +
         '<div class="kv">' + (od ? kv('현재 사용액', won(used)) + kv('총 한도', won(a.limit)) : '') + (a.rate ? kv('이율', '연 ' + a.rate + '%') + (od ? kv('매월 예상 이자', '약 ' + won(used * a.rate / 1200)) : '') : '') + (a.purpose ? kv('주요 용도', esc(a.purpose)) : '') +
-        // 합산 스위치는 계좌 정보 창 말고 카드에서 바로(온 12/16)
-        '<div class="acct-inc" data-act="acctInclude" data-id="' + a.id + '" role="switch" aria-checked="' + (a.include !== false) + '"><span>쓸 수 있는 돈에 합산</span><i class="tg' + (a.include !== false ? ' on' : '') + '"></i></div></div>' +
+'</div>' +
         '<button class="link-btn" data-act="editAccount" data-id="' + a.id + '">계좌 정보 고치기</button></section>';
     }).join('');
     { const L = C.loanSummary(S, today()); const pay = S.debts.filter((d) => d.dir === 'pay').reduce((a, d) => a + C.debtStatus(S, d).left, 0);
@@ -2288,7 +2287,8 @@
     document.addEventListener('pointerup', end); document.addEventListener('pointercancel', end); }
   function acctOrderSheet() {
     // 오른쪽 손잡이(≡)를 잡고 끌어서 옮김(온 12/15). 놓으면 바로 저장
-    openSheet({ pop: true, title: '통장 순서', body: () => '<p class="hint">오른쪽 ≡ 를 잡고 위아래로 끌어 주세요.</p><div class="ord-list">' + S.accounts.map((a) => '<div class="ord-row" data-id="' + a.id + '"><span class="grow">' + acctChip(a) + ' ' + esc(a.name) + '</span><span class="ord-h" aria-label="끌어서 옮기기">' + I.grip + '</span></div>').join('') + '</div>',
+    // 합산 스위치도 여기서(온 12/16: 총 사용 가능 금액에서 설정)
+    openSheet({ pop: true, title: '통장 수정', body: () => '<p class="hint">이름을 누르면 계좌 정보를 고쳐요. 스위치를 켠 통장만 쓸 수 있는 돈에 더하고, ≡ 를 끌면 순서가 바뀌어요.</p><div class="ord-list">' + S.accounts.map((a) => '<div class="ord-row" data-id="' + a.id + '"><span class="grow ord-name" data-act="editAccount" data-id="' + a.id + '">' + acctChip(a) + ' ' + esc(a.name) + '</span><span class="ord-inc" data-act="acctInclude" data-id="' + a.id + '" role="switch" aria-label="쓸 수 있는 돈에 합산" aria-checked="' + (a.include !== false) + '"><i class="tg' + (a.include !== false ? ' on' : '') + '"></i></span><span class="ord-h" aria-label="끌어서 옮기기">' + I.grip + '</span></div>').join('') + '</div>',
       foot: () => '<button class="btn" data-act="closeSheet">다 했어요</button>',
       mount(el) {
         const list = el.querySelector('.ord-list'); let drag = null;
@@ -2547,7 +2547,8 @@
     inputReset() { render(); toast('되돌렸어요'); },
     // 지역화폐 칸: 지역화폐 계좌가 있으면 잔액 고치기, 없으면 지역화폐로 계좌 추가(온 12/16)
     localBal: () => { const l = S.accounts.filter((a) => a.type === 'local'); if (l.length === 1) balanceSheet(l[0].id); else if (l.length) location.hash = '#/accounts'; else editAccount(null, 'local'); },
-    acctInclude: (d) => { const a = acct(d.id); a.include = a.include === false; save(); SOFT = true; render(); },
+    acctInclude: (d) => { const a = acct(d.id); a.include = a.include === false; save(); SOFT = true; render();
+      document.querySelectorAll('.ord-inc[data-id="' + a.id + '"]').forEach((x) => { x.setAttribute('aria-checked', a.include !== false); x.firstChild.classList.toggle('on', a.include !== false); }); },
     editAccount: (d) => editAccount(d.id), editCard: (d) => editCard(d.id), editFixed: (d) => editFixed(d.id, { name: d.name, cat: d.cat }), fixedInfo: (d) => fixedInfo(d.id), editIncome: (d) => editIncome(d.id),
     editLoan: (d) => editLoan(d.id), editInst: (d) => editInst(d.id, d.card), editDebt: (d) => editDebt(d.id), debt: (d) => debtSheet(d.id),
     formSave() { const after = sheet.after; const r = sheet.onSave(); if (r === true || typeof r === 'string') { save(); closeSheet(); render(); toast(r === true ? '저장했어요' : r); if (after) after(); } },
