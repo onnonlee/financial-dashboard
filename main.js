@@ -4,7 +4,7 @@
   const C = window.Core;
   const KEY = 'money.v2';
   const OLDKEY = 'money.v1';
-  const VERSION = '5.46';
+  const VERSION = '5.47';
 
   // ---------- 저장 ----------
   const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -1816,12 +1816,13 @@
       x ? { name: 'start', label: '첫 달', type: 'month', value: x.startMonth } : { type: 'html', html: '' },
       { name: 'months', label: '개월', type: 'number', value: x ? x.months : '', ph: x ? '예: 3' : '남은 개월 · 이번 결제 포함' },
       { name: 'amount', label: '한 달', type: 'money', value: x ? (Array.isArray(x.amounts) ? x.amounts[0] : x.amount) : '' },
-      { name: 'amounts', label: '달마다', value: x && Array.isArray(x.amounts) ? x.amounts.join(', ') : '', ph: '다를 때만 · 18168, 18166' },
+      // 달마다 다른 금액은 쉼표 말고 회차별 칸으로(온 12/16)
+      { type: 'html', html: '<div class="inst-per"' + (x && Array.isArray(x.amounts) ? ' hidden' : '') + '><button type="button" class="link-btn" data-act="instPer">달마다 금액이 다르면 회차별 입력하기</button></div><div class="inst-rows"></div>' },
       { name: 'note', label: '메모', value: x ? x.note || '' : '', ph: '선택' },
     ], () => {
       const name = val('name').trim(); const months = Number(val('months'));
-      const list = val('amounts').split(/[,\s]+/).map((s) => Math.abs(parseAmt(s))).filter(Boolean);
-      const amount = Math.abs(parseAmt(val('amount'))) || list[0];
+      const a1 = Math.abs(parseAmt(val('amount'))); const per = [...document.querySelectorAll('#sheet [name=am]')].map((e) => Math.abs(parseAmt(e.value)) || a1);
+      const amount = a1 || per[0]; const list = per.length && per.some((v) => v !== per[0]) ? per : [];
       const start = x ? val('start') : nextPayMonth(card(val('cardId')));
       if (!name || !months || !amount || !start) return toast('이름·개월 수·금액을 적어 주세요');
       const y = x || { id: uid() };
@@ -1830,6 +1831,15 @@
       if (!x) S.installments.push(y);
       return LINKED;
     }, x ? () => { S.installments = S.installments.filter((y) => y !== x); return true; } : null, x ? '' : '카드앱 할부 내역에서 남은 회차를 보고 적으면 돼요.', 'f-compact');
+    sheet.instAm = x && Array.isArray(x.amounts) ? x.amounts.slice() : null; if (sheet.instAm) instRows();
+  }
+  // 회차별 금액 칸: 개월 수만큼(1회 = 첫 결제). 개월 수를 바꾸면 칸 수도 바뀜
+  function instRows() {
+    const box = document.querySelector('#sheet .inst-rows'); if (!box) return;
+    const old = [...box.querySelectorAll('[name=am]')].map((e) => e.value); const n = Math.min(36, Number(val('months')) || 0);
+    const base = sheet.instAm || []; sheet.instAm = null;
+    box.innerHTML = Array.from({ length: n }, (_, i) => { const v = old[i] != null ? old[i] : base[i] != null ? won(base[i]) : ''; return '<label class="field"><span class="lab">' + (i + 1) + '회</span><div class="money"><input class="input" name="am" inputmode="numeric" pattern="[0-9]*" data-live="money" value="' + v + '" placeholder="' + (val('amount') || '0') + '"><span>원</span></div></label>'; }).join('');
+    const b = document.querySelector('#sheet .inst-per'); if (b) b.hidden = true; if (!n) toast('개월 수를 먼저 적어 주세요');
   }
 
   function editDebt(id) {
@@ -2561,6 +2571,7 @@
     inputReset() { render(); toast('되돌렸어요'); },
     // 지역화폐 칸: 지역화폐 계좌가 있으면 잔액 고치기, 없으면 지역화폐로 계좌 추가(온 12/16)
     localBal: () => { const l = S.accounts.filter((a) => a.type === 'local'); if (l.length === 1) balanceSheet(l[0].id); else if (l.length) location.hash = '#/accounts'; else editAccount(null, 'local'); },
+    instPer: () => instRows(),
     acctInclude: (d) => { const a = acct(d.id); a.include = a.include === false; save(); SOFT = true; render();
       document.querySelectorAll('.ord-inc[data-id="' + a.id + '"]').forEach((x) => { x.setAttribute('aria-checked', a.include !== false); x.firstChild.classList.toggle('on', a.include !== false); }); },
     editAccount: (d) => editAccount(d.id), editCard: (d) => editCard(d.id), editFixed: (d) => editFixed(d.id, { name: d.name, cat: d.cat }), fixedInfo: (d) => fixedInfo(d.id), editIncome: (d) => editIncome(d.id),
@@ -2635,6 +2646,7 @@
   ['pointerup', 'pointercancel', 'pointerleave'].forEach((n) => document.addEventListener(n, stopDel));
   document.addEventListener('input', (ev) => {
     const el = ev.target; const live = el.dataset && el.dataset.live;
+    if (el.name === 'months' && document.querySelector('#sheet .inst-rows label')) instRows();
     // 숫자 칸(날짜·금액)은 숫자 말고는 안 들어가게
     if (el.getAttribute && el.getAttribute('inputmode') === 'numeric' && live !== 'money') { const d = el.value.replace(/[^0-9]/g, ''); if (d !== el.value) el.value = d; }
     if (live === 'money') {
