@@ -1401,5 +1401,13 @@ button.mf-start { display: block; width: 100%; text-align: left; border: 0; font
 .mpill:active { opacity: .5; }
 /* v5.25 누를 수 있는 건 다 누르는 동안 연해짐(온 12/16) */
 button, a[href], [data-act], summary { -webkit-tap-highlight-color: transparent; }
-button:not([disabled]):active, a[href]:active, [data-act]:active, summary:active { opacity: .55; transition: opacity 0s; }
-button, a[href], [data-act], summary { transition: opacity .15s; }
+/* 깜빡임 줄이기(온 12/16): 넓은 줄·칸은 연한 바탕만, 글자·작은 버튼만 연해짐. 되돌아올 때 천천히 X */
+button:not([disabled]):active, a[href]:active, [data-act]:active, summary:active { opacity: .7; }
+button.row:active, a.row:active, .mf-infold > summary:active, .mf-fold > summary:active, .todo-row .grow:active, .plan-move:active, .btn:active { opacity: 1; filter: brightness(.95); }
+/* v5.26 컴퓨터(마우스)에서만: 올리면 눌리는 곳이 보이게(온 12/16). 폰은 그대로 */
+@media (hover: hover) and (pointer: fine) {
+  button.row:hover, a.row:hover, .todo-row .grow:hover { background: var(--soft); box-shadow: 0 0 0 6px var(--soft); border-radius: 8px; }
+  .mf-infold > summary:hover, .mf-fold > summary:hover, .plan-move:hover { filter: brightness(.97); }
+  .icon-btn:hover, .ph-back:hover, .ph-tb:hover, .link-btn:hover, .mpill:hover, .hero-ord:hover, .ph-gear:hover, a.sec-head:hover, button.sec-head:hover, .nc-fold > summary:hover { opacity: .7; }
+  .btn:hover { filter: brightness(.96); }
+}
