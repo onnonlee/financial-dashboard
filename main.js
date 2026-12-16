@@ -4,7 +4,7 @@
   const C = window.Core;
   const KEY = 'money.v2';
   const OLDKEY = 'money.v1';
-  const VERSION = '5.50';
+  const VERSION = '5.51';
 
   // ---------- 저장 ----------
   const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -2573,8 +2573,10 @@
     // 지역화폐 칸: 지역화폐 계좌가 있으면 잔액 고치기, 없으면 지역화폐로 계좌 추가(온 12/16)
     localBal: () => { const l = S.accounts.filter((a) => a.type === 'local'); if (l.length === 1) balanceSheet(l[0].id); else if (l.length) location.hash = '#/accounts'; else editAccount(null, 'local'); },
     instPer: () => instRows(),
-    addMenu: () => { const c = view.tab === 'cards'; const b = (act, ic, t) => '<button class="btn ghost add-pick" data-act="' + act + '">' + ic + t + '</button>';
-      openSheet({ pop: true, title: c ? '카드 탭에 추가' : '통장 탭에 추가', body: () => '<div class="add-picks">' + (c ? b('editCard', I.plus, '카드 추가') + b('editInst', I.plus, '할부 추가') : b('editAccount', I.plus, '계좌 추가') + b('setup', I.scan, '캡처로 추가')) + '</div>' }); },
+    // 추가: 흰 창 없이 네모 두 개만 따로 뜸(온 12/16). 어디를 눌러도 닫힘
+    addMenu: () => { const c = view.tab === 'cards'; const b = (act, ic, t) => '<button class="add-tile" data-act="' + act + '">' + ic + '<span>' + t + '</span></button>';
+      const w = document.createElement('div'); w.className = 'add-pop'; w.innerHTML = '<div class="add-pop-in">' + (c ? b('editCard', I.plus, '카드 추가') + b('editInst', I.plus, '할부 추가') : b('editAccount', I.plus, '계좌 추가') + b('setup', I.scan, '캡처로 추가')) + '</div>';
+      w.addEventListener('click', () => w.remove()); document.body.appendChild(w); requestAnimationFrame(() => w.classList.add('on')); },
     acctInclude: (d) => { const a = acct(d.id); a.include = a.include === false; save(); SOFT = true; render();
       document.querySelectorAll('.ord-inc[data-id="' + a.id + '"]').forEach((x) => { x.setAttribute('aria-checked', a.include !== false); x.firstChild.classList.toggle('on', a.include !== false); }); },
     editAccount: (d) => editAccount(d.id), editCard: (d) => editCard(d.id), editFixed: (d) => editFixed(d.id, { name: d.name, cat: d.cat }), fixedInfo: (d) => fixedInfo(d.id), editIncome: (d) => editIncome(d.id),

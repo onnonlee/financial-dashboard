@@ -1452,8 +1452,10 @@ main.screen.enter { animation: scr-in .2s ease-out; }
 .f-compact .inst-per .link-btn { margin-top: 0; padding: 4px 0; }
 .f-compact .inst-rows { display: flex; flex-direction: column; gap: 8px; }
 .f-compact .inst-rows:empty { display: none; }
-/* 추가 창: 기다란 네모 두 칸 나란히(온 12/16) */
-.add-picks { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding-bottom: 8px; }
-.add-picks .btn { flex-direction: column; gap: 10px; min-height: 112px; color: var(--blue); background: var(--soft); font-size: 16px; border-radius: 18px; }
-.add-picks .btn svg { width: 28px; height: 28px; flex: none; }
+/* 추가: 흰 창 없이 네모 두 개만 따로(온 12/16) */
+.add-pop { position: fixed; inset: 0; z-index: 60; background: rgba(0, 0, 0, .35); display: grid; place-items: center; padding: 0 max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px)); opacity: 0; transition: opacity .16s; }
+.add-pop.on { opacity: 1; }
+.add-pop-in { width: 100%; max-width: 400px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.add-tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; min-height: 132px; border-radius: 22px; background: var(--card); color: var(--blue); font: inherit; font-size: 16px; font-weight: 700; box-shadow: 0 10px 30px rgba(0, 0, 0, .18); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.add-tile svg { width: 30px; height: 30px; flex: none; }
 .ph-row .ph-add + .ph-gear { margin-left: 0; }
