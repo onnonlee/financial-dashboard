@@ -1406,8 +1406,13 @@ button:not([disabled]):active, a[href]:active, [data-act]:active, summary:active
 button.row:active, a.row:active, .mf-infold > summary:active, .mf-fold > summary:active, .todo-row .grow:active, .plan-move:active, .btn:active { opacity: 1; filter: brightness(.95); }
 /* v5.26 컴퓨터(마우스)에서만: 올리면 눌리는 곳이 보이게(온 12/16). 폰은 그대로 */
 @media (hover: hover) and (pointer: fine) {
-  button.row:hover, a.row:hover, .todo-row .grow:hover { background: var(--soft); box-shadow: 0 0 0 6px var(--soft); border-radius: 8px; }
+  /* 줄 전체(카드 양 끝까지)에 색이 들어가게(온 12/16) */
+  .card { overflow: clip; }
+  .card > button.row:hover, .card > a.row:hover, .card .todo-row:hover { background: var(--soft); box-shadow: -20px 0 0 var(--soft), 20px 0 0 var(--soft); }
+  button.row:hover, a.row:hover { background: var(--soft); }
   .mf-infold > summary:hover, .mf-fold > summary:hover, .plan-move:hover { filter: brightness(.97); }
   .icon-btn:hover, .ph-back:hover, .ph-tb:hover, .link-btn:hover, .mpill:hover, .hero-ord:hover, .ph-gear:hover, a.sec-head:hover, button.sec-head:hover, .nc-fold > summary:hover { opacity: .7; }
   .btn:hover { filter: brightness(.96); }
 }
+.bnav a:active, .bnav a { opacity: 1; filter: none; transition: color .1s; }
+.bnav a:active { color: var(--text2); }

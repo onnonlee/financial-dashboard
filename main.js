@@ -4,7 +4,7 @@
   const C = window.Core;
   const KEY = 'money.v2';
   const OLDKEY = 'money.v1';
-  const VERSION = '5.27';
+  const VERSION = '5.28';
 
   // ---------- 저장 ----------
   const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -230,9 +230,13 @@
     const link = ([k, l, ic]) => '<a href="#/' + k + '"' + (nv === k ? ' class="on" aria-current="page"' : '') + '>' + I[ic] + '<span>' + l + '</span></a>';
     // 같은 화면을 다시 그릴 때(청구로/미청구로 등) 펼친 칸과 스크롤 위치를 그대로 둠
     const sameTab = lastTab === view.tab + '|' + location.hash; const keep = sameTab ? [...app.querySelectorAll('details')].map((d) => d.open) : null; const sy = window.scrollY; lastTab = view.tab + '|' + location.hash;
-    const html = mast + '<main class="screen' + (mast ? '' : ' top') + '">' + pageHead(st) + fn() + '</main>' +
-      '<nav class="bnav" aria-label="메뉴"><div class="bnav-in">' + NAV.slice(0, 2).map(link).join('') +
-      '<button class="bnav-add" data-act="addRecord" aria-label="가계부 기록">' + I.plus + '</button>' + NAV.slice(2).map(link).join('') + '</div></nav>';
+    const html = mast + '<main class="screen' + (mast ? '' : ' top') + '">' + pageHead(st) + fn() + '</main>';
+    // 아래 메뉴는 한 번만 만들고 '지금 화면' 표시만 바꿈(온 12/16: 누를 때 깜빡임, 흐림 효과를 다시 그려서였음)
+    let nav = document.getElementById('bnav');
+    if (!nav) { nav = document.createElement('nav'); nav.id = 'bnav'; nav.className = 'bnav'; nav.setAttribute('aria-label', '메뉴');
+      nav.innerHTML = '<div class="bnav-in">' + NAV.slice(0, 2).map(link).join('') + '<button class="bnav-add" data-act="addRecord" aria-label="가계부 기록">' + I.plus + '</button>' + NAV.slice(2).map(link).join('') + '</div>';
+      app.after(nav); }
+    nav.querySelectorAll('a').forEach((a) => { const on = a.getAttribute('href') === '#/' + nv; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     // 같은 화면에서 표시만 바뀔 때(매입/미매입 등)는 바뀐 글자·칸만 고쳐서 깜빡이지 않게
     if (SOFT && sameTab) { SOFT = false; const tmp = document.createElement('div'); tmp.innerHTML = html; morph(app, tmp); return; }
     SOFT = false;
