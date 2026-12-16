@@ -4,7 +4,7 @@
   const C = window.Core;
   const KEY = 'money.v2';
   const OLDKEY = 'money.v1';
-  const VERSION = '5.29';
+  const VERSION = '5.30';
 
   // ---------- 저장 ----------
   const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -243,6 +243,8 @@
     if (SOFT && sameTab) { SOFT = false; const tmp = document.createElement('div'); tmp.innerHTML = html; morph(app, tmp); return; }
     SOFT = false;
     app.innerHTML = html;
+    // 다른 화면으로 옮길 때만 살짝 나타나게(온 12/16: 너무 확 바뀜)
+    if (!sameTab) { const m = app.querySelector('main.screen'); if (m) m.classList.add('enter'); }
     if (keep) { const ds = app.querySelectorAll('details'); if (ds.length === keep.length) ds.forEach((d, n) => { d.open = keep[n]; }); window.scrollTo(0, sy); }
     if (view.tab === 'input') inputPreview();
   }
@@ -1091,7 +1093,9 @@
       // 통장 순서는 위 '총 사용 가능 금액' 카드 오른쪽 위 버튼으로(온 12/16)
       return '<section class="card acct-card" data-id="' + a.id + '"><div class="acct-head"><div><h2>' + acctChip(a) + ' ' + esc(a.name) + '</h2><span class="s">' + (od ? '마이너스통장' : a.type === 'local' ? '지역화폐' : '입출금') + ' · ' + ago(a.balanceAt) + '</span></div><div class="acct-act"><button class="btn sm soft" data-act="balance" data-id="' + a.id + '">잔액 고치기</button>' + '</div></div>' +
         '<div class="big-num">' + wonS(x.available) + '원<span>' + (od ? '남은 한도' : '현재 잔액') + '</span></div>' + (od && a.limit ? meter(used / a.limit) : '') +
-        '<div class="kv">' + (od ? kv('현재 사용액', won(used)) + kv('총 한도', won(a.limit)) : '') + (a.rate ? kv('이율', '연 ' + a.rate + '%') + (od ? kv('매월 예상 이자', '약 ' + won(used * a.rate / 1200)) : '') : '') + (a.purpose ? kv('주요 용도', esc(a.purpose)) : '') + '</div>' +
+        '<div class="kv">' + (od ? kv('현재 사용액', won(used)) + kv('총 한도', won(a.limit)) : '') + (a.rate ? kv('이율', '연 ' + a.rate + '%') + (od ? kv('매월 예상 이자', '약 ' + won(used * a.rate / 1200)) : '') : '') + (a.purpose ? kv('주요 용도', esc(a.purpose)) : '') +
+        // 합산 스위치는 계좌 정보 창 말고 카드에서 바로(온 12/16)
+        '<div class="acct-inc" data-act="acctInclude" data-id="' + a.id + '" role="switch" aria-checked="' + (a.include !== false) + '"><span>쓸 수 있는 돈에 합산</span><i class="tg' + (a.include !== false ? ' on' : '') + '"></i></div></div>' +
         '<button class="link-btn" data-act="editAccount" data-id="' + a.id + '">계좌 정보 고치기</button></section>';
     }).join('');
     { const L = C.loanSummary(S, today()); const pay = S.debts.filter((d) => d.dir === 'pay').reduce((a, d) => a + C.debtStatus(S, d).left, 0);
@@ -1597,7 +1601,6 @@
   function editAccount(id) {
     const a = id ? acct(id) : null;
     const f = [
-      { name: 'include', label: '쓸 수 있는 돈에 합산', type: 'switch', value: a ? a.include !== false : true },
       { name: 'bank', label: '은행', type: 'html', html: '<div class="field"><span class="lab">은행</span>' + bankField('bank', a ? a.bank || bankOf(a.name) || '' : '') + '</div>' },
       { name: 'name', label: '계좌 이름', value: a ? a.name : '', ph: '예: 종합통장, 생활비 통장' },
       { name: 'type', label: '종류', type: 'select', value: a ? a.type : 'bank', options: [['bank', '입출금'], ['overdraft', '마이너스통장'], ['local', '지역화폐']] },
@@ -1609,7 +1612,7 @@
     formSheet(a ? '계좌 정보' : '계좌 추가', f, () => {
       const bank = val('bank'); const name = val('name').trim() || (bank ? bank + ' 통장' : ''); if (!name) return toast('은행을 고르거나 이름을 적어 주세요');
       const x = a || { id: uid() };
-      x.name = name; if (bank) x.bank = bank; else delete x.bank; x.type = val('type'); x.include = val('include'); x.purpose = val('purpose').trim(); x.rate = num(val('rate'));
+      x.name = name; if (bank) x.bank = bank; else delete x.bank; x.type = val('type'); if (!a) x.include = true; x.purpose = val('purpose').trim(); x.rate = num(val('rate'));
       if (x.type === 'overdraft') x.limit = Math.abs(parseAmt(val('limit'))); else delete x.limit;
       if (!a) { const v = Math.abs(parseAmt(val('bal'))); x.balance = x.type === 'overdraft' ? -v : v; x.balanceAt = now(); x.balanceDate = today(); S.accounts.push(x); if (!onboarding()) S.started = true; }
       return a ? LINKED : true;
@@ -2541,6 +2544,7 @@
     },
     inputSave() { const n = applyInputs(S, document.querySelector('.screen')); if (!n) return toast('고친 칸이 없어요'); save(); render(); toast(n + '칸 저장했어요 · 모든 탭에 반영됐어요'); },
     inputReset() { render(); toast('되돌렸어요'); },
+    acctInclude: (d) => { const a = acct(d.id); a.include = a.include === false; save(); SOFT = true; render(); },
     editAccount: (d) => editAccount(d.id), editCard: (d) => editCard(d.id), editFixed: (d) => editFixed(d.id, { name: d.name, cat: d.cat }), fixedInfo: (d) => fixedInfo(d.id), editIncome: (d) => editIncome(d.id),
     editLoan: (d) => editLoan(d.id), editInst: (d) => editInst(d.id, d.card), editDebt: (d) => editDebt(d.id), debt: (d) => debtSheet(d.id),
     formSave() { const after = sheet.after; const r = sheet.onSave(); if (r === true || typeof r === 'string') { save(); closeSheet(); render(); toast(r === true ? '저장했어요' : r); if (after) after(); } },
