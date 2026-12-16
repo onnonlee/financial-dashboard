@@ -66,6 +66,9 @@ a.hero:active { transform: scale(.99); }
 .mini div { background: var(--soft); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .mini span { font-size: 13px; color: var(--text3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mini b { font-size: 16px; font-weight: 600; }
+.mini.one { grid-template-columns: 1fr; }
+.mini.one div { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; }
+.mini.one span { font-size: 14px; }
 b.in, .amt.in { color: var(--in); }
 .warn { color: var(--warn) !important; }
 
