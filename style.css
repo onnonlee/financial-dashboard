@@ -1403,6 +1403,9 @@ button.mf-start { display: block; width: 100%; text-align: left; border: 0; font
 .hero-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .hero-ord { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border: 0; padding: 0; background: var(--blue-bg); color: var(--blue); border-radius: 50%; cursor: pointer; margin: -10px 0; }
 .hero-ord svg { width: 20px; height: 20px; }
+/* 연필은 제목·금액 묶음 가운데(온 12/16) */
+.hero-tc .hero-l { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.hero-tc .hero-ord { margin: 0; flex: none; }
 /* v5.23 뒤로: < 와 제목 글자가 함께 눌리고, 누르는 동안 글자가 연해짐(온 12/16) */
 .ph-bk { display: inline-flex; align-items: center; gap: 4px; color: var(--text); -webkit-tap-highlight-color: transparent; cursor: pointer; }
 .page-head a.ph-bk:active { opacity: .4; }

@@ -4,7 +4,7 @@
   const C = window.Core;
   const KEY = 'money.v2';
   const OLDKEY = 'money.v1';
-  const VERSION = '5.62';
+  const VERSION = '5.63';
 
   // ---------- 저장 ----------
   const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -1113,7 +1113,7 @@
     const st = C.status(S, today());
     const odUsed = st.accts.filter((x) => x.account.type === 'overdraft').reduce((a, x) => a + Math.max(0, -x.balance), 0);
     let h0 = planCard() + dueCheck();
-    let h = h0 + '<section class="hero plain"><div class="hero-top"><span class="hero-label">총 사용 가능 금액</span>' + (S.accounts.length ? '<button class="hero-ord" data-act="acctOrder" aria-label="통장 수정"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 2.5l3 3L5 14H2v-3z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></button>' : '') + '</div><span class="hero-num">' + wonS(st.spendable) + '원</span><div class="mini one"><div><span>마통 사용 합계</span><b>' + won(odUsed) + '원</b></div></div></section>'; // 지역화폐는 지역화폐 앱으로 따로(온 12/16)
+    let h = h0 + '<section class="hero plain"><div class="hero-top hero-tc"><div class="hero-l"><span class="hero-label">총 사용 가능 금액</span><span class="hero-num">' + wonS(st.spendable) + '원</span></div>' + (S.accounts.length ? '<button class="hero-ord" data-act="acctOrder" aria-label="통장 수정"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 2.5l3 3L5 14H2v-3z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></button>' : '') + '</div><div class="kv"><div><span>마통 사용 합계</span><b>' + won(odUsed) + '원</b></div></div></section>'; // 지역화폐는 지역화폐 앱으로 따로(온 12/16)
     // 계좌 추가·캡처로 추가는 총 사용 가능 금액 바로 밑(온 12/16)
     h += st.accts.map((x) => {
       const a = x.account; const od = a.type === 'overdraft'; const used = od ? Math.max(0, -x.balance) : 0;
