@@ -427,11 +427,13 @@ details.paste .btn { margin-top: 8px; }
 .bank-tile { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 2px 8px; border-radius: 14px; background: rgba(255, 255, 255, .14); }
 .bank-tile span { font-size: 12px; color: var(--text2); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 /* 은행 선택 창 (토스 송금 화면처럼) */
-#bankPop { position: fixed; inset: 0; z-index: 40; }
+#bankPop, #instPop { position: fixed; inset: 0; z-index: 40; }
 .bp-scrim { position: absolute; inset: 0; background: rgba(0, 0, 0, .35); opacity: 0; transition: opacity .22s; }
 .bp { position: absolute; left: 0; right: 0; bottom: 0; max-width: 640px; margin: 0 auto; max-height: 86vh; overflow-y: auto; background: var(--card); border-radius: 28px 28px 0 0; padding: 10px 20px calc(24px + env(safe-area-inset-bottom)); transform: translateY(100%); transition: transform .28s cubic-bezier(.2, .8, .2, 1); -webkit-overflow-scrolling: touch; }
 #bankPop.on .bp-scrim { opacity: 1; }
+#instPop.on .bp-scrim { opacity: 1; }
 #bankPop.on .bp { transform: none; }
+#instPop.on .bp { transform: none; }
 .bp-grab { display: block; width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 auto 18px; }
 .bp h3 { font-size: 22px; font-weight: 700; letter-spacing: -0.5px; margin: 0 4px 20px; }
 .bp-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
@@ -1451,6 +1453,9 @@ main.screen.enter { animation: scr-in .2s ease-out; }
 .add-row .btn { color: var(--blue); background: var(--card); gap: 6px; }
 .add-row .btn svg { width: 18px; height: 18px; flex: none; }
 .f-compact .inst-per { display: flex; flex-direction: column; gap: 8px; }
+.ip-hint { font-size: 14px; color: var(--text3); margin: -12px 4px 16px; line-height: 1.5; }
+#instPop .inst-rows { max-height: none; margin-bottom: 16px; }
+#instPop .bp .btn { width: 100%; }
 .inst-tog { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 0 12px; border-radius: 14px; background: var(--soft); text-align: left; }
 .inst-tog > span:first-child { font-size: 15px; font-weight: 600; color: var(--text); }
 .inst-tog em { flex: 1; font-style: normal; font-size: 14px; color: var(--text3); text-align: right; }
@@ -1458,10 +1463,20 @@ main.screen.enter { animation: scr-in .2s ease-out; }
 .inst-per.open .inst-tog .chev { transform: rotate(-90deg); }
 .inst-rows { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-height: 196px; overflow-y: auto; }
 .inst-am { display: flex; align-items: center; gap: 6px; height: 44px; padding: 0 12px; border-radius: 12px; background: var(--soft); min-width: 0; }
-.inst-am span { font-size: 13px; color: var(--text3); width: 30px; flex: none; }
+.inst-am span { display: flex; flex-direction: column; line-height: 1.15; flex: none; min-width: 34px; }
+.inst-am span b { font-size: 15px; font-weight: 700; color: var(--text); }
+.inst-am span small { font-size: 12px; color: var(--text3); }
 .inst-am input { flex: 1; min-width: 0; border: 0; background: transparent; font-size: 16px; text-align: right; color: var(--text); font-family: inherit; outline: none; padding: 0; }
 .inst-am i { font-style: normal; font-size: 14px; color: var(--text2); }
-.bp-acct .bp-tile span { white-space: normal; text-align: center; word-break: keep-all; font-size: 14px; }
+.bp-list { display: flex; flex-direction: column; gap: 2px; }
+.bp-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 0 12px; border-radius: 16px; text-align: left; }
+.bp-row:active { background: var(--bg); }
+.bp-row.on { background: var(--blue-bg); }
+.bp-nm { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.bp-nm b { font-size: 16px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bp-nm em { font-style: normal; font-size: 13px; color: var(--text3); }
+.bp-amt { font-size: 15px; font-weight: 600; color: var(--text2); flex: none; }
+.bp-row.on .bp-nm b { color: var(--blue); }
 /* 추가: 흰 창 없이 네모 두 개만 따로(온 12/16) */
 .add-pop { position: fixed; inset: 0; z-index: 60; background: rgba(0, 0, 0, .35); display: grid; place-items: center; padding: 0 max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px)); opacity: 0; transition: opacity .16s; }
 .add-pop.on { opacity: 1; }
