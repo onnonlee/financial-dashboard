@@ -4,7 +4,7 @@
   const C = window.Core;
   const KEY = 'money.v2';
   const OLDKEY = 'money.v1';
-  const VERSION = '5.22';
+  const VERSION = '5.23';
 
   // ---------- 저장 ----------
   const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -282,11 +282,12 @@
     // 아래 메뉴 화면도 전체 메뉴에서 들어왔으면 < 로 전체로(온 12/14)
     const backTo = SUB.includes(view.tab) ? '#/more' : view.tab === 'more' ? '#/home' : cameFrom === 'more' ? '#/more' : '';
     const back = backTo ? '<button class="ph-back" data-act="goBack" data-to="' + backTo + '" aria-label="뒤로">' + I.left + '</button>' : '';
+    const ttl = backTo ? '<h2 class="ph-tb" data-act="goBack" data-to="' + backTo + '">' + H[0] + '</h2>' : '<h2>' + H[0] + '</h2>';
     const gear = NAV.some((n) => n[0] === view.tab) ? '<a class="ph-gear" href="#/more" aria-label="전체 메뉴">' + MENU_IC + '</a>' : '';
     // 갚을·받을 돈은 제목 오른쪽 + 로 추가 (온 12/14)
     const ord = '';
     const add = view.tab === 'debts' ? '<button class="ph-gear ph-add" data-act="debt" aria-label="갚을·받을 돈 추가">' + I.plus + '</button>' : '';
-    return '<div class="page-head"><div class="ph-row">' + back + '<h2>' + H[0] + '</h2>' + (H[1] ? '<span class="chk">' + esc(H[1]) + '</span>' : '') + ord + gear + add + '</div>' + (H[2] ? '<p>' + H[2] + '</p>' : '') + '</div>';
+    return '<div class="page-head"><div class="ph-row">' + back + ttl + (H[1] ? '<span class="chk">' + esc(H[1]) + '</span>' : '') + ord + gear + add + '</div>' + (H[2] ? '<p>' + H[2] + '</p>' : '') + '</div>';
   }
   // 은행 이름 [알아보는 글자, 칩 색, 이름]. 앞쪽 은행이 고르기 목록에 나옴 (카드사는 칩 색만)
   const BANK = [[/국민|KB|종합통장/i, 'kb', '국민'], [/신한|쏠편한|쓸편한/, 'sh', '신한'], [/하나/, 'hn', '하나'], [/우리/, 'wr', '우리'], [/농협|NH/i, 'nh', '농협'], [/기업|IBK/i, 'ibk', '기업'],
@@ -2291,7 +2292,8 @@
         list.addEventListener('pointerup', end); list.addEventListener('pointercancel', end);
       } });
   }
-  function goBack(to) { if (navDepth > 0) { navDepth -= 2; history.back(); } else location.hash = to || '#/home'; }
+  // 아티팩트 안에서는 history.back()이 바로 안 먹을 때가 있어(온 12/16) 늘 정해 둔 화면으로 바로 감
+  function goBack(to) { location.hash = to || '#/home'; }
   function backupSheet(start) {
     openSheet({
       title: start ? '백업 파일 가져오기' : '백업·되살리기',
