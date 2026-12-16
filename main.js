@@ -4,7 +4,7 @@
   const C = window.Core;
   const KEY = 'money.v2';
   const OLDKEY = 'money.v1';
-  const VERSION = '5.18';
+  const VERSION = '5.19';
 
   // ---------- 저장 ----------
   const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -796,7 +796,7 @@
       if (it) mb = it.included ? badge('매입', 'gray') : badge('미매입', 'warn');
     }
     const memo = cleanMemo(r.memo);
-    return row({ act: 'editRecord', data: { id: r.id }, lead: !isT ? catIcon(r.type === 'income' ? '수입' : r.cat || '기타') : null, t: esc(isT ? refName(r.from) + ' → ' + refName(r.to) : memo || r.cat || '기록') + mb, s: md(r.date) + (r.cat && r.memo ? ' · ' + esc(r.cat) : '') + ' · ' + esc(isT ? '이체' : refName(r.from || r.to) || (r.type === 'expense' ? '현금' : '')), amt: isT ? won(r.amount) : (plus ? '+' : '') + won(r.amount), amtCls: plus ? 'in' : isT ? 'muted' : '' });
+    return row({ act: 'editRecord', data: { id: r.id }, lead: catIcon(isT ? '이체' : r.type === 'income' ? '수입' : r.cat || '기타'), t: esc(isT ? refName(r.from) + ' → ' + refName(r.to) : memo || r.cat || '기록') + mb, s: md(r.date) + (r.cat && r.memo ? ' · ' + esc(r.cat) : '') + ' · ' + esc(isT ? '이체' : refName(r.from || r.to) || (r.type === 'expense' ? '현금' : '')), amt: isT ? won(r.amount) : (plus ? '+' : '') + won(r.amount), amtCls: plus ? 'in' : isT ? 'muted' : '' });
   }
   function schedRow(x, P) {
     const st = x.skip ? badge('건너뜀', 'gray') : x.edited ? badge('이번 달만', 'blue') : '';
@@ -864,6 +864,7 @@
   // 분류 색·아이콘 (주간 보고서와 같은 색)
   const CATC = { '식비': '#f0782f', '카페·간식': '#eab308', '쇼핑': '#e0618f', '교통': '#3182f6', '생활': '#2fb07a', '의료': '#38bdf8', '경조사': '#9b7be0', '주거': '#84a83a', '통신': '#1e3a8a', '구독': '#d94b4b', '보험': '#8b5e34', '여행': '#00a3c4', '기타': '#a3a3a3', '수입': '#3d8bfd' };
   const CATI = {
+    '이체': '<path d="M5 8h13M14 4l4 4-4 4"/><path d="M19 16H6M10 12l-4 4 4 4"/>',
     '식비': '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3zm0 0v7"/>',
     '카페·간식': '<path d="M10 2v2M14 2v2M6 2v2"/><path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"/>',
     '쇼핑': '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>',
@@ -879,7 +880,7 @@
     '기타': '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M8 13h8M8 17h6"/>',
     '수입': '<rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/>',
   };
-  const catColor = (c) => CATC[c] || CATC['기타'];
+  const catColor = (c) => (c === '이체' ? '#6b7684' : CATC[c] || CATC['기타']);
   const catIcon = (c) => '<span class="bk-ic' + (c === '수입' ? ' in' : '') + '" style="--c:' + catColor(c) + '"><svg viewBox="0 0 24 24">' + (CATI[c] || '<circle cx="12" cy="12" r="1"/><circle cx="7" cy="12" r="1"/><circle cx="17" cy="12" r="1"/>') + '</svg></span>';
   const catPill = (c) => '<span class="bk-pill" style="--c:' + catColor(c) + '">' + esc(c) + '</span>';
   function bookScreen() {
