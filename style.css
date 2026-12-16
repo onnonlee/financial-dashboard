@@ -1454,7 +1454,9 @@ main.screen.enter { animation: scr-in .2s ease-out; }
 .add-row .btn svg { width: 18px; height: 18px; flex: none; }
 .f-compact .inst-per { display: flex; flex-direction: column; gap: 8px; }
 .ip-hint { font-size: 14px; color: var(--text3); margin: -12px 4px 16px; line-height: 1.5; }
-#instPop .inst-rows { max-height: none; margin-bottom: 16px; }
+#instPop .inst-rows { max-height: none; margin-bottom: 12px; }
+.ip-sum { font-size: 14px; color: var(--text2); text-align: center; margin: 0 0 14px; }
+.ip-sum.bad { color: var(--warn); font-weight: 600; }
 #instPop .bp .btn { width: 100%; }
 .inst-tog { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 0 12px; border-radius: 14px; background: var(--soft); text-align: left; }
 .inst-tog > span:first-child { font-size: 15px; font-weight: 600; color: var(--text); }
