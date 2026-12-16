@@ -1238,7 +1238,8 @@ body.pad-open .sheet.pop { top: auto; bottom: calc(var(--padh) + 12px); transfor
 }
 .bk-lg b { text-align: right; }
 .bk-ic.in { background: var(--c); color: #fff; }
-.rc-im { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.rc-im { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
+.rc-per { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
 .rc-im::-webkit-scrollbar { display: none; }
 .rc-note { font-style: normal; font-size: 12px; color: var(--text3); margin-left: 4px; }
 /* 분류 칩(.cat)과 같은 크기·간격 */
@@ -1449,9 +1450,18 @@ main.screen.enter { animation: scr-in .2s ease-out; }
 /* 추가 버튼: 사이에 껴서 안 보이지 않게 파란 글자+아이콘(온 12/16) */
 .add-row .btn { color: var(--blue); background: var(--card); gap: 6px; }
 .add-row .btn svg { width: 18px; height: 18px; flex: none; }
-.f-compact .inst-per .link-btn { margin-top: 0; padding: 4px 0; }
-.f-compact .inst-rows { display: flex; flex-direction: column; gap: 8px; }
-.f-compact .inst-rows:empty { display: none; }
+.f-compact .inst-per { display: flex; flex-direction: column; gap: 8px; }
+.inst-tog { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 0 12px; border-radius: 14px; background: var(--soft); text-align: left; }
+.inst-tog > span:first-child { font-size: 15px; font-weight: 600; color: var(--text); }
+.inst-tog em { flex: 1; font-style: normal; font-size: 14px; color: var(--text3); text-align: right; }
+.inst-tog .chev { color: var(--text3); display: inline-flex; transform: rotate(90deg); }
+.inst-per.open .inst-tog .chev { transform: rotate(-90deg); }
+.inst-rows { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-height: 196px; overflow-y: auto; }
+.inst-am { display: flex; align-items: center; gap: 6px; height: 44px; padding: 0 12px; border-radius: 12px; background: var(--soft); min-width: 0; }
+.inst-am span { font-size: 13px; color: var(--text3); width: 30px; flex: none; }
+.inst-am input { flex: 1; min-width: 0; border: 0; background: transparent; font-size: 16px; text-align: right; color: var(--text); font-family: inherit; outline: none; padding: 0; }
+.inst-am i { font-style: normal; font-size: 14px; color: var(--text2); }
+.bp-acct .bp-tile span { white-space: normal; text-align: center; word-break: keep-all; font-size: 14px; }
 /* 추가: 흰 창 없이 네모 두 개만 따로(온 12/16) */
 .add-pop { position: fixed; inset: 0; z-index: 60; background: rgba(0, 0, 0, .35); display: grid; place-items: center; padding: 0 max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px)); opacity: 0; transition: opacity .16s; }
 .add-pop.on { opacity: 1; }

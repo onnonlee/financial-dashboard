@@ -4,7 +4,7 @@
   const C = window.Core;
   const KEY = 'money.v2';
   const OLDKEY = 'money.v1';
-  const VERSION = '5.52';
+  const VERSION = '5.53';
 
   // ---------- 저장 ----------
   const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -315,7 +315,7 @@
   const BANK = [[/국민|KB|종합통장/i, 'kb', '국민'], [/신한|쏠편한|쓸편한/, 'sh', '신한'], [/하나/, 'hn', '하나'], [/우리/, 'wr', '우리'], [/농협|NH/i, 'nh', '농협'], [/기업|IBK/i, 'ibk', '기업'],
     [/카카오/, 'kk', '카카오뱅크'], [/토스/, 'ts', '토스뱅크'], [/케이뱅크|K\s?뱅크/i, 'kbank', '케이뱅크'], [/SC|제일/i, 'etc', 'SC제일'], [/씨티/, 'etc', '씨티'], [/부산/, 'etc', '부산'], [/iM|대구/i, 'etc', 'iM뱅크'],
     [/경남/, 'etc', '경남'], [/광주/, 'etc', '광주'], [/전북/, 'etc', '전북'], [/제주/, 'etc', '제주'], [/수협/, 'etc', '수협'], [/우체국/, 'etc', '우체국'], [/새마을|MG/i, 'etc', '새마을금고'], [/신협/, 'etc', '신협'], [/산업|KDB/i, 'etc', '산업'],
-    [/삼성/, 'ss', '삼성'], [/현대/, 'hd', '현대'], [/롯데/, 'lt', '롯데']];
+    [/삼성/, 'ss', '삼성'], [/현대/, 'hd', '현대'], [/롯데/, 'lt', '롯데'], [/BC|비씨/i, 'etc', 'BC']];
   const BANK_NAMES = BANK.slice(0, 22).map((b) => b[2]);
   const SHORT = { 카카오뱅크: '카카오', 토스뱅크: '토스', 케이뱅크: '케이', 새마을금고: '새마을', SC제일: 'SC', iM뱅크: 'iM' };
   const bankOf = (n) => { if (!n || /카드/.test(n)) return null; const b = BANK.slice(0, 22).find((x) => x[0].test(n)); return b ? b[2] : null; };
@@ -323,7 +323,7 @@
   const LOOK = { 국민: ['#FFBC00', '#4a3500', 'KB'], 신한: ['#0046FF', '#fff', '신한'], 하나: ['#00927C', '#fff', '하나'], 우리: ['#0B6FB8', '#fff', '우리'], 농협: ['#00A54F', '#fff', 'NH'], 기업: ['#0056A6', '#fff', 'IBK'],
     카카오뱅크: ['#FFE500', '#3a2a00', 'kakao'], 토스뱅크: ['#0064FF', '#fff', 'toss'], 케이뱅크: ['#1D1E5F', '#fff', 'K'], SC제일: ['#0A7A3E', '#fff', 'SC'], 씨티: ['#0A3D7A', '#fff', 'citi'], 부산: ['#D7141A', '#fff', 'BNK'],
     iM뱅크: ['#00A3E0', '#fff', 'iM'], 경남: ['#D7141A', '#fff', 'BNK'], 광주: ['#0060AF', '#fff', 'JB'], 전북: ['#0060AF', '#fff', 'JB'], 제주: ['#2A62D9', '#fff', '제주'], 수협: ['#0072BC', '#fff', 'Sh'],
-    우체국: ['#E2231A', '#fff', '우체국'], 새마을금고: ['#0A4EA2', '#fff', 'MG'], 신협: ['#0072C6', '#fff', 'CU'], 산업: ['#00479B', '#fff', 'KDB'], 삼성: ['#1428A0', '#fff', '삼성'], 현대: ['#222', '#fff', '현대'], 롯데: ['#E60012', '#fff', '롯데'] };
+    우체국: ['#E2231A', '#fff', '우체국'], 새마을금고: ['#0A4EA2', '#fff', 'MG'], 신협: ['#0072C6', '#fff', 'CU'], 산업: ['#00479B', '#fff', 'KDB'], 삼성: ['#1428A0', '#fff', '삼성'], 현대: ['#222', '#fff', '현대'], 롯데: ['#E60012', '#fff', '롯데'], BC: ['#F0313B', '#fff', 'BC'] };
   // 은행 로고 (토스 송금 '은행 선택' 화면에서 잘라 banks/ 폴더에 둠)
   const LOGO_FILE = { 국민: 'kb', 신한: 'shinhan', 하나: 'hana', 우리: 'woori', 농협: 'nh', 기업: 'ibk', 카카오뱅크: 'kakao', 토스뱅크: 'toss', 케이뱅크: 'kbank', SC제일: 'sc', 씨티: 'citi', 부산: 'busan',
     iM뱅크: 'im', 경남: 'kyongnam', 광주: 'kwangju', 전북: 'jeonbuk', 제주: 'jeju', 수협: 'suhyup', 우체국: 'post', 새마을금고: 'mg', 신협: 'cu', 산업: 'kdb' };
@@ -335,18 +335,30 @@
   }
   const bankChip = (name) => bankIcon(name);
   // 은행 고르기: 버튼을 누르면 토스처럼 아래에서 '은행을 선택해주세요' 창이 올라옴 (3칸 타일)
-  const bankField = (name, value, attrs) => '<input type="hidden" name="' + name + '" value="' + esc(value || '') + '"' + (attrs || '') + '>' +
-    '<button type="button" class="bank-btn' + (value ? '' : ' empty') + '" data-act="bankOpen" data-f="' + name + '">' + (value ? bankIcon(value) + '<b>' + esc(value) + '</b>' : '<span class="bico q">?</span><b>은행 고르기</b>') + '<span class="chev">' + I.right + '</span></button>';
+  // kind: 'bank' 은행 · 'card' 카드사 · 'acct' 내 계좌(값은 계좌 id)
+  const pickInner = (kind, value) => {
+    if (kind === 'acct') { const a = value && acct(value); return (a ? acctChip(a) + '<b>' + esc(a.name) + '</b>' : '<span class="bico q">?</span><b>계좌 고르기</b>') + '<span class="chev">' + I.right + '</span>'; }
+    const lab = kind === 'card' ? CARD_LABEL[value] || value : value;
+    return (value ? bankIcon(value) + '<b>' + esc(lab) + '</b>' : '<span class="bico q">?</span><b>' + (kind === 'card' ? '카드사 고르기' : '은행 고르기') + '</b>') + '<span class="chev">' + I.right + '</span>';
+  };
+  const bankField = (name, value, attrs, kind) => '<input type="hidden" name="' + name + '" value="' + esc(value || '') + '"' + (attrs || '') + '>' +
+    '<button type="button" class="bank-btn' + (value ? '' : ' empty') + '" data-act="bankOpen" data-f="' + name + '"' + (kind ? ' data-k="' + kind + '"' : '') + '>' + pickInner(kind || 'bank', value) + '</button>';
+  const CARD_ORDER = ['신한', '삼성', '현대', '국민', '롯데', '하나', '우리', '농협', 'BC', '기업', '카카오뱅크', '토스뱅크', '케이뱅크', '씨티', '새마을금고', '우체국'];
+  const CARD_LABEL = { 국민: 'KB국민', 농협: 'NH농협', 기업: 'IBK기업', 새마을금고: '새마을' };
+  const cardCo = (n) => { const b = BANK.find((x) => x[0].test(n || '')); return b && CARD_ORDER.includes(b[2]) ? b[2] : ''; };
   // 토스 송금 화면과 같은 순서·이름표
   const POP_ORDER = ['농협', '카카오뱅크', '국민', '토스뱅크', '신한', '우리', '기업', '하나', '새마을금고', '부산', 'iM뱅크', '케이뱅크', '신협', '우체국', 'SC제일', '경남', '광주', '수협', '전북', '제주', '씨티', '산업'];
   const POP_LABEL = { 농협: 'NH농협', 국민: 'KB국민', 기업: 'IBK기업', 새마을금고: '새마을', 산업: 'KDB산업' };
   const bankScope = () => document.querySelector('#sheet:not([hidden])') || document;
-  function bankPop(f) {
+  function bankPop(f, kind) {
     const cur = (bankScope().querySelector('[name="' + f + '"]') || {}).value;
+    const tile = (v, icon, lab) => '<button type="button" class="bp-tile' + (v === cur ? ' on' : '') + '" data-act="bankPick" data-f="' + f + '" data-b="' + esc(v) + '"' + (kind ? ' data-k="' + kind + '"' : '') + '>' + icon + '<span>' + esc(lab) + '</span></button>';
+    const list = kind === 'acct' ? S.accounts.filter((a) => a.type !== 'local').map((a) => tile(a.id, bankIcon(a.bank || a.name, 'xl'), a.name))
+      : kind === 'card' ? CARD_ORDER.map((b) => tile(b, bankIcon(b, 'xl'), CARD_LABEL[b] || b)) : null;
     let el = document.getElementById('bankPop');
     if (!el) { el = document.createElement('div'); el.id = 'bankPop'; document.body.appendChild(el); }
-    el.innerHTML = '<div class="bp-scrim" data-act="bankClose"></div><section class="bp" role="dialog" aria-modal="true"><i class="bp-grab"></i><h3>은행을 선택해주세요</h3><div class="bp-grid">' +
-      POP_ORDER.map((b) => '<button type="button" class="bp-tile' + (b === cur ? ' on' : '') + '" data-act="bankPick" data-f="' + f + '" data-b="' + b + '">' + bankIcon(b, 'xl') + '<span>' + (POP_LABEL[b] || b) + '</span></button>').join('') +
+    el.innerHTML = '<div class="bp-scrim" data-act="bankClose"></div><section class="bp" role="dialog" aria-modal="true"><i class="bp-grab"></i><h3>' + (kind === 'acct' ? '출금 계좌를 선택해주세요' : kind === 'card' ? '카드사를 선택해주세요' : '은행을 선택해주세요') + '</h3><div class="bp-grid' + (kind === 'acct' ? ' bp-acct' : '') + '">' +
+      (list ? list.join('') : POP_ORDER.map((b) => '<button type="button" class="bp-tile' + (b === cur ? ' on' : '') + '" data-act="bankPick" data-f="' + f + '" data-b="' + b + '">' + bankIcon(b, 'xl') + '<span>' + (POP_LABEL[b] || b) + '</span></button>').join('')) +
       '</div></section>';
     el.hidden = false; requestAnimationFrame(() => el.classList.add('on'));
   }
@@ -1147,7 +1159,7 @@
     // 카드 추가·할부 추가는 맨 위 카드값 바로 밑(온 12/16)
     for (const b of st.nextCards) {
       const c = b.card;
-      h += '<section class="card"><div class="acct-head"><div class="acct-id">' + bankChip(c.name) + '<div><h2>' + esc(c.name) + '</h2><span class="s">' + md(b.payDate) + ' ' + esc((acct(c.accountId) || {}).name || '') + ' 출금</span></div></div><button class="icon-btn" data-act="editCard" data-id="' + c.id + '" aria-label="카드 정보">' + I.gear + '</button></div>' +
+      h += '<section class="card"><div class="acct-head"><div class="acct-id">' + bankChip(c.bank || c.name) + '<div><h2>' + esc(c.name) + '</h2><span class="s">' + md(b.payDate) + ' ' + esc((acct(c.accountId) || {}).name || '') + ' 출금</span></div></div><button class="icon-btn" data-act="editCard" data-id="' + c.id + '" aria-label="카드 정보">' + I.gear + '</button></div>' +
         '<div class="big-num">' + won(b.total) + '원<span>' + mName(b.payMonth) + ' 결제' + (b.payDate < today() ? '' : ' 예상') + '</span></div>' +
         '<div class="kv kv1 cbill"><div class="cbg"><span class="cbp"><i>청구 · ' + (b.app ? ago(b.app.at) : '확인 전') + '</i><b>' + (b.app ? won(b.app.amount) : '–') + '</b></span><span class="cbp add' + (b.pendingTotal - miOf(b) ? '' : ' zero') + '"><i>미청구</i><b>+' + won(b.pendingTotal - miOf(b)) + '</b></span><span class="cbp add' + (miOf(b) ? '' : ' zero') + '"><i>미매입</i><b>+' + won(miOf(b)) + '</b></span></div></div>' +
         reflList(b) +
@@ -1394,7 +1406,7 @@
     } else if (step === 2) {
       h += head('카드값을 입력할까요?', '카드앱의 결제 예정 금액을 적어 주세요. 할부도 같이 넣어 두면 다음 달 카드값까지 미리 계산해요.') +
         S.cards.map((c) => { const m = nextPayMonth(c); const b = C.cardBill(S, c.id, m); const ins = S.installments.filter((i) => i.cardId === c.id);
-          return '<section class="card ob-list">' + item('cardApp', c.id, bankChip(c.name) + ' ' + esc(c.name), md(b.payDate) + ' 결제', b.app ? '<span class="amt">' + won(b.app.amount) + '</span>' : '<span class="badge warn">카드값 적기</span>', ' data-m="' + m + '"') +
+          return '<section class="card ob-list">' + item('cardApp', c.id, bankChip(c.bank || c.name) + ' ' + esc(c.name), md(b.payDate) + ' 결제', b.app ? '<span class="amt">' + won(b.app.amount) + '</span>' : '<span class="badge warn">카드값 적기</span>', ' data-m="' + m + '"') +
             ins.map((i) => { const left = i.months - Math.max(0, C.monthDiff(i.startMonth, m)); return item('editInst', i.id, '<span class="ob-sub">할부</span> ' + esc(i.name), (left > 0 ? left + '개월 남음' : '끝남') + ' · 매달', '<span class="amt">' + won(Array.isArray(i.amounts) ? i.amounts[0] : i.amount) + '</span>'); }).join('') +
             '<button class="ob-inst" data-act="editInst" data-card="' + c.id + '">+ 할부 넣기</button></section>'; }).join('') +
         '<div class="ob-add"><button class="btn ghost" data-act="setup">' + I.scan + ' 카드앱 캡처로 넣기</button><button class="btn ghost" data-act="editCard">카드 직접 추가</button></div>' + foot(S.cards.length, true);
@@ -1432,10 +1444,13 @@
   function instRec(i) {
     if (!i) return null;
     if (i.rec) return Object.assign({ type: 'expense' }, i.rec);
-    const m = /^(\d{1,2})\/(\d{1,2}) · 총 ([\d,]+)원 · (.+)$/.exec(i.note || ''); if (!m) return null;
+    const m = /^(\d{1,2})\/(\d{1,2}) · 총 ([\d,]+)원 · (.+)$/.exec(i.note || '');
+    if (!m) { const c = card(i.cardId); if (!c) return null; const am = instAms(i); let d = C.addMonths(i.startMonth, -(c.offset == null ? 1 : c.offset)) + '-15';
+      return { type: 'expense', amount: am.reduce((a, b) => a + b, 0), date: d, memo: i.name, cat: '기타', from: { type: 'card', id: i.cardId }, guess: true }; }
     const sy = +i.startMonth.slice(0, 4), sm = +i.startMonth.slice(5, 7); const y = +m[1] > sm ? sy - 1 : sy;
     return { type: 'expense', amount: parseAmt(m[3]), date: y + '-' + m[1].padStart(2, '0') + '-' + m[2].padStart(2, '0'), memo: i.name, cat: m[4], from: { type: 'card', id: i.cardId } };
   }
+  const instAms = (i) => Array.from({ length: i.months }, (_, k) => Array.isArray(i.amounts) && i.amounts[k] != null ? i.amounts[k] : i.amount);
   function recordSheet(existing, preset, inst) {
     const x = inst ? instRec(inst) : existing ? JSON.parse(JSON.stringify(existing)) : Object.assign({ type: 'expense', amount: 0, date: today(), memo: '', cat: (last.cat === '카페' ? '카페·간식' : last.cat) || '식비', from: refOf(last.method) || (S.accounts[0] ? { type: 'account', id: S.accounts[0].id } : null) }, preset || {});
     if (existing && existing.type === 'settle') return settleEdit(existing);
@@ -1462,9 +1477,11 @@
             groups.map(([k, , items]) => '<div class="dacc pk-list" data-k="' + k + '"' + (k === kind ? '' : ' hidden') + '>' + items.map(([v, ic, nm]) => '<button class="dacc-b' + (v === cur ? ' on' : '') + (ic ? '' : ' noic') + '" data-act="payPick" data-v="' + v + '">' + ic + '<span>' + esc(nm) + '</span></button>').join('') + '</div>').join('') +
             '<input type="hidden" name="from" value="' + cur + '"></div>';
           // 카드면 할부로 넣을 수 있음 (저장하면 카드 할부 목록에 들어감, 고치기에선 그 기록을 할부로 옮김)
-          h += '<div class="field rc-inst"' + (kind === 'card' ? '' : ' hidden') + '><span class="lab">할부 <em class="rc-note">안 고르면 일시불</em></span><div class="rc-im">' + [2, 3, 6, 10, 12].map((n) => '<button class="rc-i' + ((f.inst || 1) === n ? ' on' : '') + '" data-act="recInst" data-n="' + n + '">' + n + '개월</button>').join('') + '</div>' +
+          h += '<div class="field rc-inst"' + (kind === 'card' ? '' : ' hidden') + '><span class="lab">할부 <em class="rc-note">안 고르면 일시불</em></span><div class="rc-im">' + [2, 3, 6, 10, 12].concat([2, 3, 6, 10, 12].includes(f.inst) || (f.inst || 1) <= 1 ? [] : [f.inst]).sort((a, b) => a - b).map((n) => '<button class="rc-i' + ((f.inst || 1) === n ? ' on' : '') + '" data-act="recInst" data-n="' + n + '">' + n + '개월</button>').join('') + '</div>' +
             // 매달 금액: 카드앱과 다르면 고침(온). 비우면 똑같이 나누고 남는 원은 첫 달
-            '<label class="rc-mo"' + ((f.inst || 1) > 1 ? '' : ' hidden') + '><span>첫 달</span><input class="input" name="instMo" inputmode="numeric" pattern="[0-9]*" data-live="money" value="' + (inst && inst.months > 1 ? won(Array.isArray(inst.amounts) ? inst.amounts[0] : inst.amount) : '') + '" placeholder="똑같이 나누기"><em>원</em></label></div>';
+            '<label class="rc-mo"' + ((f.inst || 1) > 1 ? '' : ' hidden') + '><span>첫 달</span><input class="input" name="instMo" inputmode="numeric" pattern="[0-9]*" data-live="money" value="' + (inst && inst.months > 1 ? won(Array.isArray(inst.amounts) ? inst.amounts[0] : inst.amount) : '') + '" placeholder="똑같이 나누기"><em>원</em></label>' +
+            // 회차별 금액: 접어 두고 누르면 펼침(온 12/16)
+            '<div class="inst-per rc-per"' + ((f.inst || 1) > 1 ? '' : ' hidden') + '><button type="button" class="inst-tog" data-act="instPer"><span>회차별 금액</span><em>달마다 다르면 입력</em><span class="chev">' + I.right + '</span></button><div class="inst-rows" hidden></div></div></div>';
         }
         if (f.type === 'income') h += '<label class="field"><span class="lab">들어온 계좌</span><select class="input" name="to" data-live="hint">' + methodOptions(refVal(x.to), false) + '</select></label>';
         if (f.type === 'transfer') h += '<div class="grid2"><label class="field"><span class="lab">보낸 계좌</span><select class="input" name="from">' + methodOptions(refVal(x.from), false) + '</select></label><label class="field"><span class="lab">받은 계좌</span><select class="input" name="to">' + methodOptions(refVal(x.to) || (S.accounts[1] ? 'account:' + S.accounts[1].id : ''), false) + '</select></label></div>';
@@ -1475,6 +1492,10 @@
       mount: recHint,
     });
     sheet.rec = { x, f, existing, inst };
+    // 달마다 금액이 다른 할부는 회차별 칸을 미리 채워 둠(접힌 채)
+    if (inst && Array.isArray(inst.amounts) && instSplit(x.amount, inst.months, true).some((v, k) => v !== inst.amounts[k])) { sheet.instAm = inst.amounts.slice(); instRows(true); }
+    if (x.guess) { const h = document.getElementById('recHint'); if (h) h.dataset.guess = '1'; }
+    recHint();
   }
   function recHint() {
     const el = document.getElementById('recHint'); if (!el || !sheet || !sheet.rec) return;
@@ -1489,14 +1510,24 @@
     const f2 = sheet.rec && sheet.rec.f; const fr = refOf(val('from'));
     if (f2 && f2.type === 'expense' && (f2.inst || 1) > 1 && fr && fr.type === 'card') { const a = Math.abs(parseAmt(val('amt'))); const sp = instSplit(a, f2.inst); const pm0 = C.payMonthOf(card(fr.id), val('date') || today());
       // 달마다 얼마씩 나가는지 바로 보이게(온): 3개월 이하는 달마다, 그보다 길면 첫 달·그 뒤
-      t = f2.inst <= 3 ? Array.from({ length: f2.inst }, (_, k) => mName(C.addMonths(pm0, k)) + ' ' + won(sp[k]) + '원').join(' · ') + ' 카드값'
+      const byRow = f2.inst > 3 && [...document.querySelectorAll('#sheet .inst-rows [name=am]')].some((e) => e.value.trim());
+      t = byRow ? mName(pm0) + '~' + mName(C.addMonths(pm0, f2.inst - 1)) + ' 카드값 · 회차별 금액대로' : f2.inst <= 3 ? Array.from({ length: f2.inst }, (_, k) => mName(C.addMonths(pm0, k)) + ' ' + won(sp[k]) + '원').join(' · ') + ' 카드값'
         : mName(pm0) + ' 카드값부터 ' + (sp[0] !== sp[sp.length - 1] ? '첫 달 ' + won(sp[0]) + '원, 그 뒤 매달 ' + won(sp[sp.length - 1]) + '원' : '매달 ' + won(sp[1]) + '원') + ' · ' + mName(C.addMonths(pm0, f2.inst - 1)) + '까지'; }
-    el.textContent = t;
+    el.textContent = t + (el.dataset.guess ? ' · 날짜는 어림' : '');
+    if (f2 && (f2.inst || 1) > 1) { const sp0 = instSplit(Math.abs(parseAmt(val('amt'))), f2.inst, true); document.querySelectorAll('#sheet .inst-rows [name=am]').forEach((e, k) => { if (sp0[k] != null) e.placeholder = won(sp0[k]); }); }
   }
   // 할부 나누기: 매달 칸을 적으면 그 금액, 남는 돈은 첫 달 (첫 달이 0 이하면 전부 그 금액)
   // 할부 나누기(온: 카드 청구 방식): 첫 달 금액을 적으면 나머지를 뒤 달에 똑같이, 남는 원은 둘째 달에.
   // 비우면 똑같이 나누고 남는 원은 첫 달. 달마다 금액 목록을 돌려줌
-  function instSplit(total, n) {
+  function instSplit(total, n, plain) {
+    const sp = instSplit0(total, n);
+    if (plain) return sp;
+    // 회차별 칸에 적은 달은 그 금액
+    const rows = [...document.querySelectorAll('#sheet .inst-rows [name=am]')];
+    if (rows.length === n) rows.forEach((e, k) => { const v = Math.abs(parseAmt(e.value)); if (v) sp[k] = v; });
+    return sp;
+  }
+  function instSplit0(total, n) {
     const m = Math.abs(parseAmt(val('instMo') || ''));
     if (m && m < total) { const rest = total - m; const b = Math.floor(rest / (n - 1)); return [m].concat(Array.from({ length: n - 1 }, (_, k) => b + (k === 0 ? rest - b * (n - 1) : 0))); }
     const b = Math.floor(total / n); return [total - b * (n - 1)].concat(Array(n - 1).fill(b));
@@ -1509,11 +1540,13 @@
       // 할부: 기록 대신 카드 할부로 넣음. 나누고 남는 원은 첫 달에 (카드사 방식)
       const n = f.inst; const sp = instSplit(amount, n); const first = sp[0]; const d = val('date') || today();
       const name = (val('memo') || '').trim() || f.cat || '할부';
-      const y = { id: uid(), name, cardId: fr.id, startMonth: C.payMonthOf(card(fr.id), d), months: n, amount: first, note: md(d) + ' · 총 ' + won(amount) + '원 · ' + f.cat, rec: { amount, date: d, memo: name, cat: f.cat, from: fr } };
+      const y = { id: inst ? inst.id : uid(), name, cardId: fr.id, startMonth: C.payMonthOf(card(fr.id), d), months: n, amount: first, note: md(d) + ' · 총 ' + won(amount) + '원 · ' + f.cat, rec: { amount, date: d, memo: name, cat: f.cat, from: fr } };
+      // 예전에 직접 넣은 할부: 메모는 그대로, 산 날짜·분류를 안 바꿨으면 어림 표시 유지
+      if (inst && !inst.rec && sheet.rec.x.guess) { y.note = inst.note || ''; if (d === sheet.rec.x.date && f.cat === sheet.rec.x.cat) y.rec.guess = true; }
       if (sp.some((v) => v !== first)) y.amounts = sp;
-      S.installments.push(y);
+      const ix = inst ? S.installments.findIndex((x) => x.id === inst.id) : -1;
+      if (ix >= 0) S.installments[ix] = y; else S.installments.push(y);
       if (existing) S.records = S.records.filter((x) => x.id !== existing.id);
-      if (inst) S.installments = S.installments.filter((x) => x.id !== inst.id);
       last = { cat: f.cat, method: refVal(fr) }; try { localStorage.setItem('money.v2.last', JSON.stringify(last)); } catch (e) { /* 편의 기능 */ }
       save(); closeSheet(); render(); return toast(inst ? '할부를 고쳤어요' : n + '개월 할부로 넣었어요 · 카드 화면 할부에서 볼 수 있어요');
     }
@@ -1657,14 +1690,18 @@
   function editCard(id) {
     const c = id ? card(id) : null;
     if (!S.accounts.length) return toast('출금 계좌를 먼저 추가해 주세요');
+    const pk = (lab, name, v, kind) => ({ type: 'html', html: '<div class="field"><span class="lab">' + lab + '</span>' + bankField(name, v, '', kind) + '</div>' });
     formSheet(c ? '카드 정보' : '카드 추가', [
+      pk('카드사', 'bank', c ? c.bank || cardCo(c.name) : '', 'card'),
       { name: 'name', label: '이름', value: c ? c.name : '', ph: '예: 삼성카드' },
       { name: 'payDay', label: '결제일', type: 'select', value: c ? c.payDay : 15, options: dayOpts },
-      { name: 'offset', label: '사용기간', type: 'select', value: c ? (c.offset == null ? 1 : c.offset) : 1, options: [[1, '전월 1일~말일 사용분'], [2, '전전월 사용분'], [0, '당월 사용분']] },
-      { name: 'accountId', label: '출금 계좌', type: 'select', value: c ? c.accountId : S.accounts[0].id, options: acctOpts() },
+      { name: 'offset', label: '사용', type: 'select', value: c ? (c.offset == null ? 1 : c.offset) : 1, options: [[1, '전월 1일~말일 사용분'], [2, '전전월 사용분'], [0, '당월 사용분']] },
+      pk('출금', 'accountId', c ? c.accountId : '', 'acct'),
     ], () => {
       const name = val('name').trim(); if (!name) return toast('이름을 적어 주세요');
+      if (!val('accountId')) return toast('출금 계좌를 골라 주세요');
       const x = c || { id: uid() };
+      if (val('bank')) x.bank = val('bank'); else delete x.bank;
       x.name = name; x.payDay = Number(val('payDay')); x.offset = Number(val('offset')); x.accountId = val('accountId');
       if (!c) S.cards.push(x);
       // 가계부 카드 사용의 결제월도 새 사용기간으로
@@ -1673,7 +1710,7 @@
     }, c ? () => {
       if (S.records.some((r) => r.from && r.from.id === c.id) || S.fixed.some((x) => x.pay && x.pay.id === c.id) || S.installments.some((i) => i.cardId === c.id)) { toast('이 카드를 쓰는 항목이 있어서 지울 수 없어요'); return false; }
       S.cards = S.cards.filter((y) => y !== c); return true;
-    } : null);
+    } : null, '', 'f-compact');
   }
   // ----- 요금 계산: 기본 요금 − 할인(기간·%) = 매달 내는 돈, 따로 받는 혜택은 비교만 -----
   const discRow = (d) => { d = d || {}; return '<div class="dyn-row" data-t="disc"><input class="input" data-k="name" value="' + esc(d.name || '') + '" placeholder="할인 이름 (예: 통신사 할인, 카드 청구할인)">' +
@@ -1820,11 +1857,11 @@
     formSheet(x ? '할부 고치기' : '할부 넣기', [
       { name: 'name', label: '이름', value: x ? x.name : '', ph: '산 것 · 예: 노트북' },
       { name: 'cardId', label: '카드', type: 'select', value: x ? x.cardId : cardId || S.cards[0].id, options: S.cards.map((c) => [c.id, c.name]) },
-      x ? { name: 'start', label: '첫 달', type: 'month', value: x.startMonth } : { type: 'html', html: '' },
+      x ? { name: 'start', label: '첫 달', type: 'select', value: x.startMonth, options: instMonths(x.startMonth) } : { type: 'html', html: '' },
       { name: 'months', label: '개월', type: 'number', value: x ? x.months : '', ph: x ? '예: 3' : '남은 개월 · 이번 결제 포함' },
       { name: 'amount', label: '한 달', type: 'money', value: x ? (Array.isArray(x.amounts) ? x.amounts[0] : x.amount) : '' },
       // 달마다 다른 금액은 쉼표 말고 회차별 칸으로(온 12/16)
-      { type: 'html', html: '<div class="inst-per"' + (x && Array.isArray(x.amounts) ? ' hidden' : '') + '><button type="button" class="link-btn" data-act="instPer">달마다 금액이 다르면 회차별 입력하기</button></div><div class="inst-rows"></div>' },
+      { type: 'html', html: '<div class="inst-per"><button type="button" class="inst-tog" data-act="instPer"><span>회차별 금액</span><em>' + (x && Array.isArray(x.amounts) ? '따로 입력함' : '달마다 다르면 입력') + '</em><span class="chev">' + I.right + '</span></button><div class="inst-rows" hidden></div></div>' },
       { name: 'note', label: '메모', value: x ? x.note || '' : '', ph: '선택' },
     ], () => {
       const name = val('name').trim(); const months = Number(val('months'));
@@ -1838,15 +1875,29 @@
       if (!x) S.installments.push(y);
       return LINKED;
     }, x ? () => { S.installments = S.installments.filter((y) => y !== x); return true; } : null, x ? '' : '카드앱 할부 내역에서 남은 회차를 보고 적으면 돼요.', 'f-compact');
-    sheet.instAm = x && Array.isArray(x.amounts) ? x.amounts.slice() : null; if (sheet.instAm) instRows();
+    sheet.instAm = x && Array.isArray(x.amounts) ? x.amounts.slice() : null; if (sheet.instAm) instRows(true);
+  }
+  // 첫 달 고르기: 1년 전 ~ 1년 뒤 (달력 대신 목록)
+  const instMonths = (cur) => { const m0 = C.addMonths(today().slice(0, 7), -12); const o = Array.from({ length: 25 }, (_, i) => { const m = C.addMonths(m0, i); return [m, ymName(m)]; }); if (cur && !o.some((v) => v[0] === cur)) o.unshift([cur, ymName(cur)]); return o; };
+  // 회차별 칸 펼치기·접기 (처음 펼칠 때 칸을 만듦)
+  function instToggle() {
+    const box = document.querySelector('#sheet .inst-rows'); if (!box) return;
+    if (!box.querySelector('[name=am]')) { if (!(sheet && sheet.rec ? sheet.rec.f.inst > 1 : Number(val('months')))) return toast('개월 수를 먼저 적어 주세요'); instRows(); }
+    box.hidden = !box.hidden; document.querySelector('#sheet .inst-per').classList.toggle('open', !box.hidden);
+  }
+  function instSum() {
+    const em = document.querySelector('#sheet .inst-tog em'); if (!em) return;
+    const v = [...document.querySelectorAll('#sheet [name=am]')].map((e) => e.value.trim()).filter(Boolean);
+    em.textContent = v.length ? v.length + '회 입력함' : '달마다 다르면 입력';
   }
   // 회차별 금액 칸: 개월 수만큼(1회 = 첫 결제). 개월 수를 바꾸면 칸 수도 바뀜
-  function instRows() {
+  function instRows(keepHidden) {
     const box = document.querySelector('#sheet .inst-rows'); if (!box) return;
-    const old = [...box.querySelectorAll('[name=am]')].map((e) => e.value); const n = Math.min(36, Number(val('months')) || 0);
+    const old = [...box.querySelectorAll('[name=am]')].map((e) => e.value); const rc = sheet && sheet.rec; const n = Math.min(36, rc ? rc.f.inst || 0 : Number(val('months')) || 0);
+    const ph = rc ? instSplit(Math.abs(parseAmt(val('amt'))), n, true) : null;
     const base = sheet.instAm || []; sheet.instAm = null;
-    box.innerHTML = Array.from({ length: n }, (_, i) => { const v = old[i] != null ? old[i] : base[i] != null ? won(base[i]) : ''; return '<label class="field"><span class="lab">' + (i + 1) + '회</span><div class="money"><input class="input" name="am" inputmode="numeric" pattern="[0-9]*" data-live="money" value="' + v + '" placeholder="' + (val('amount') || '0') + '"><span>원</span></div></label>'; }).join('');
-    const b = document.querySelector('#sheet .inst-per'); if (b) b.hidden = true; if (!n) toast('개월 수를 먼저 적어 주세요');
+    box.innerHTML = Array.from({ length: n }, (_, i) => { const v = old[i] != null ? old[i] : base[i] != null ? won(base[i]) : ''; return '<label class="inst-am"><span>' + (i + 1) + '회</span><input name="am" inputmode="numeric" pattern="[0-9]*" data-live="money" value="' + v + '" placeholder="' + (ph ? won(ph[i]) : val('amount') || '0') + '"><i>원</i></label>'; }).join('');
+    if (keepHidden) box.hidden = true; instSum();
   }
 
   function editDebt(id) {
@@ -2459,7 +2510,8 @@
     editRecord(d) { const r = S.records.find((x) => x.id === d.id); if (r) recordSheet(r); },
     payKind(d, el) { const w = el.closest('.field'); w.querySelectorAll('.pk-seg button').forEach((b) => b.classList.toggle('on', b === el)); w.querySelectorAll('.pk-list').forEach((l) => { l.hidden = l.dataset.k !== d.k; }); const ri = document.querySelector('#sheet .rc-inst'); if (ri) ri.hidden = d.k !== 'card';
       const list = w.querySelector('.pk-list[data-k="' + d.k + '"]'); const on = list.querySelector('.dacc-b.on') || list.querySelector('.dacc-b'); if (on) A.payPick(on.dataset, on); },
-    recInst(d, el) { const n = Number(d.n); sheet.rec.f.inst = sheet.rec.f.inst === n ? 1 : n; el.parentNode.querySelectorAll('.rc-i').forEach((b) => b.classList.toggle('on', Number(b.dataset.n) === sheet.rec.f.inst)); const mo = document.querySelector('.rc-mo'); if (mo) mo.hidden = sheet.rec.f.inst <= 1; recHint(); },
+    recInst(d, el) { const n = Number(d.n); sheet.rec.f.inst = sheet.rec.f.inst === n ? 1 : n; el.parentNode.querySelectorAll('.rc-i').forEach((b) => b.classList.toggle('on', Number(b.dataset.n) === sheet.rec.f.inst)); const mo = document.querySelector('.rc-mo'); if (mo) mo.hidden = sheet.rec.f.inst <= 1; const pr = document.querySelector('#sheet .rc-per'); if (pr) pr.hidden = sheet.rec.f.inst <= 1;
+      if (document.querySelector('#sheet .inst-rows [name=am]')) instRows(); recHint(); },
     payPick(d, el) { const w = el.closest('.field'); w.querySelector('[name=from]').value = d.v; w.querySelectorAll('.dacc-b').forEach((b) => b.classList.toggle('on', b === el)); recHint(); },
     recType(d) { const rec = sheet.rec; rec.x.amount = Math.abs(parseAmt(val('amt'))); rec.x.memo = val('memo'); rec.x.date = val('date'); rec.f.type = d.k; rec.f.cat = d.k === 'income' ? '급여' : rec.f.cat === '급여' ? last.cat || '식비' : rec.f.cat; paintSheet(); },
     recCat(d) { sheet.rec.f.cat = d.c; document.querySelectorAll('#sheet .cat').forEach((b) => b.classList.toggle('on', b.dataset.c === d.c)); recHint(); },
@@ -2478,12 +2530,14 @@
     bookDay(d) { view.bookDay = view.bookDay === d.k ? '' : d.k; render(); },
     bookAll() { view.cat = 'all'; view.bookDay = ''; render(); },
     goBook() { location.hash = '#/book'; },
-    bankOpen(d) { bankPop(d.f); },
+    bankOpen(d) { bankPop(d.f, d.k); },
     bankClose() { bankClose(); },
     bankPick(d) {
       bankClose();
       const sc = bankScope(); const inp = sc.querySelector('[name="' + d.f + '"]'); if (!inp) return; inp.value = d.b;
-      const btn = sc.querySelector('.bank-btn[data-f="' + d.f + '"]'); btn.classList.remove('empty'); btn.innerHTML = bankIcon(d.b) + '<b>' + esc(d.b) + '</b><span class="chev">' + I.right + '</span>';
+      const btn = sc.querySelector('.bank-btn[data-f="' + d.f + '"]'); btn.classList.remove('empty'); btn.innerHTML = pickInner(d.k || 'bank', d.b);
+      // 카드사를 고르면 이름이 비었을 때 'OO카드'로 채움
+      if (d.k === 'card') { const nm = sc.querySelector('[name=name]'); if (nm && !nm.value.trim()) nm.value = (CARD_LABEL[d.b] || d.b) + '카드'; }
       if (sheet && sheet.setup) sheet.setup.bankSel();
     },
     resetAll() {
@@ -2578,7 +2632,7 @@
     inputReset() { render(); toast('되돌렸어요'); },
     // 지역화폐 칸: 지역화폐 계좌가 있으면 잔액 고치기, 없으면 지역화폐로 계좌 추가(온 12/16)
     localBal: () => { const l = S.accounts.filter((a) => a.type === 'local'); if (l.length === 1) balanceSheet(l[0].id); else if (l.length) location.hash = '#/accounts'; else editAccount(null, 'local'); },
-    instPer: () => instRows(),
+    instPer: () => instToggle(),
     // 추가: 흰 창 없이 네모 두 개만 따로 뜸(온 12/16). 어디를 눌러도 닫힘
     addMenu: () => { const c = view.tab === 'cards'; const b = (act, ic, t) => '<button class="add-tile" data-act="' + act + '">' + ic + '<span>' + t + '</span></button>';
       const w = document.createElement('div'); w.className = 'add-pop'; w.innerHTML = '<div class="add-pop-in">' + (c ? b('editCard', I.plus, '카드 추가') + b('editInst', I.plus, '할부 추가') : b('editAccount', I.plus, '계좌 추가') + b('setup', I.scan, '캡처로 추가')) + '</div>';
@@ -2658,6 +2712,7 @@
   document.addEventListener('input', (ev) => {
     const el = ev.target; const live = el.dataset && el.dataset.live;
     if (el.name === 'months' && document.querySelector('#sheet .inst-rows label')) instRows();
+    if (el.name === 'am') instSum();
     // 숫자 칸(날짜·금액)은 숫자 말고는 안 들어가게
     if (el.getAttribute && el.getAttribute('inputmode') === 'numeric' && live !== 'money') { const d = el.value.replace(/[^0-9]/g, ''); if (d !== el.value) el.value = d; }
     if (live === 'money') {
