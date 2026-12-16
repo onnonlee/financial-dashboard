@@ -1458,16 +1458,18 @@ main.screen.enter { animation: scr-in .2s ease-out; }
 .ip-sum { font-size: 14px; color: var(--text2); text-align: center; margin: 0 0 14px; }
 .ip-sum.bad { color: var(--warn); font-weight: 600; }
 #instPop .bp .btn { width: 100%; }
+.ip-foot { position: sticky; bottom: calc(-24px - env(safe-area-inset-bottom)); background: var(--card); padding: 12px 0 calc(24px + env(safe-area-inset-bottom)); margin-bottom: calc(-24px - env(safe-area-inset-bottom)); }
+#instPop .inst-rows { margin-bottom: 0; }
 .inst-tog { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 0 12px; border-radius: 14px; background: var(--soft); text-align: left; }
 .inst-tog > span:first-child { font-size: 15px; font-weight: 600; color: var(--text); }
 .inst-tog em { flex: 1; font-style: normal; font-size: 14px; color: var(--text3); text-align: right; }
 .inst-tog .chev { color: var(--text3); display: inline-flex; transform: rotate(90deg); }
 .inst-per.open .inst-tog .chev { transform: rotate(-90deg); }
-.inst-rows { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-height: 196px; overflow-y: auto; }
-.inst-am { display: flex; align-items: center; gap: 6px; height: 44px; padding: 0 12px; border-radius: 12px; background: var(--soft); min-width: 0; }
-.inst-am span { display: flex; flex-direction: column; line-height: 1.15; flex: none; min-width: 34px; }
-.inst-am span b { font-size: 15px; font-weight: 700; color: var(--text); }
-.inst-am span small { font-size: 12px; color: var(--text3); }
+.inst-rows { display: flex; flex-direction: column; gap: 8px; }
+.inst-am { display: flex; align-items: center; gap: 8px; height: 52px; padding: 0 16px; border-radius: 14px; background: var(--soft); min-width: 0; flex: none; }
+.inst-am span { display: flex; align-items: baseline; gap: 8px; flex: none; min-width: 120px; }
+.inst-am span b { font-size: 16px; font-weight: 700; color: var(--text); min-width: 34px; }
+.inst-am span small { font-size: 13px; color: var(--text3); }
 .inst-am input { flex: 1; min-width: 0; border: 0; background: transparent; font-size: 16px; text-align: right; color: var(--text); font-family: inherit; outline: none; padding: 0; }
 .inst-am i { font-style: normal; font-size: 14px; color: var(--text2); }
 .bp-list { display: flex; flex-direction: column; gap: 2px; }

@@ -4,7 +4,7 @@
   const C = window.Core;
   const KEY = 'money.v2';
   const OLDKEY = 'money.v1';
-  const VERSION = '5.57';
+  const VERSION = '5.58';
 
   // ---------- 저장 ----------
   const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -1541,12 +1541,12 @@
   }
   function saveRecord() {
     const { f, existing, inst } = sheet.rec;
-    let amount = Math.abs(parseAmt(val('amt'))); if (!amount) return toast('금액을 적어 주세요');
+    const amount = Math.abs(parseAmt(val('amt'))); if (!amount) return toast('금액을 적어 주세요');
     const fr = refOf(val('from'));
     if (f.type === 'expense' && (f.inst || 1) > 1 && fr && fr.type === 'card') {
       // 할부: 기록 대신 카드 할부로 넣음. 나누고 남는 원은 첫 달에 (카드사 방식)
       const n = f.inst; const sp = instSplit(amount, n); const first = sp[0]; const d = val('date') || today();
-      amount = sp.reduce((a, b) => a + b, 0); // 회차를 다 적어 총액과 다르면 합계가 총액
+      if (instGap()) return toast('회차 합계가 총액과 달라요 · 회차별 금액을 고쳐 주세요');
       const name = (val('memo') || '').trim() || f.cat || '할부';
       const y = { id: inst ? inst.id : uid(), name, cardId: fr.id, startMonth: C.payMonthOf(card(fr.id), d), months: n, amount: first, note: md(d) + ' · 총 ' + won(amount) + '원 · ' + f.cat, rec: { amount, date: d, memo: name, cat: f.cat, from: fr } };
       // 예전에 직접 넣은 할부: 메모는 그대로, 산 날짜·분류를 안 바꿨으면 어림 표시 유지
@@ -1896,7 +1896,7 @@
     if (!box.querySelector('[name=am]')) { if (!(sheet && sheet.rec ? sheet.rec.f.inst > 1 : Number(val('months')))) return toast('개월 수를 먼저 적어 주세요'); instRows(); }
     let el = document.getElementById('instPop');
     if (!el) { el = document.createElement('div'); el.id = 'instPop'; document.body.appendChild(el); }
-    el.innerHTML = '<div class="bp-scrim" data-act="instDone"></div><section class="bp" role="dialog" aria-modal="true"><i class="bp-grab"></i><h3>회차별 금액</h3><p class="ip-hint">다른 회차만 적으면 돼요. 비운 회차가 총액에서 남은 금액을 나눠 가져요.</p><div class="ip-box"></div><p class="ip-sum"></p><button type="button" class="btn" data-act="instDone">완료</button></section>';
+    el.innerHTML = '<div class="bp-scrim" data-act="instDone"></div><section class="bp" role="dialog" aria-modal="true"><i class="bp-grab"></i><h3>회차별 금액</h3><p class="ip-hint">다른 회차만 적으면 돼요. 비운 회차가 총액에서 남은 금액을 나눠 가져요. 총액은 바뀌지 않아요.</p><div class="ip-box"></div><div class="ip-foot"><p class="ip-sum"></p><button type="button" class="btn" data-act="instDone">완료</button></div></section>';
     el.querySelector('.ip-box').appendChild(box); box.hidden = false;
     el.hidden = false; requestAnimationFrame(() => el.classList.add('on')); instCheck();
   }
@@ -1909,11 +1909,11 @@
     el.className = 'ip-sum' + (g ? ' bad' : '');
     el.textContent = !g ? '합계 ' + won(sum) + '원 · 총액과 같아요' : '합계 ' + won(sum) + '원 · 총액보다 ' + won(Math.abs(g)) + '원 ' + (g > 0 ? '많아요' : '적어요');
   }
+  const instGap = () => { if (!sheet || !sheet.rec || (sheet.rec.f.inst || 1) <= 1 || !document.querySelector('.inst-rows [name=am]')) return 0; const total = Math.abs(parseAmt(val('amt'))); return instSplit(total, sheet.rec.f.inst).reduce((a, b) => a + b, 0) - total; };
   function instDone() {
     const el = document.getElementById('instPop'); const box = el && el.querySelector('.inst-rows'); const per = document.querySelector('#sheet .inst-per');
-    // 회차를 다 적어 합계가 총액과 다르면 총액을 합계로
-    if (sheet && sheet.rec && box) { const total = Math.abs(parseAmt(val('amt'))); const sum = instSplit(total, sheet.rec.f.inst).reduce((a, b) => a + b, 0);
-      if (sum !== total) { const a = document.querySelector('#sheet [name=amt]'); a.value = won(sum); a.dispatchEvent(new Event('input', { bubbles: true })); toast('총액을 ' + won(sum) + '원으로 바꿨어요'); } }
+    // 총액이 기준(온 12/16): 합계가 다르면 창을 닫지 않음
+    if (sheet && sheet.rec && box && instGap()) return toast('회차 합계를 총액에 맞춰 주세요');
     if (box && per) { box.hidden = true; per.appendChild(box); }
     if (el) { el.classList.remove('on'); el.hidden = true; }
     instSum(); recHint();
@@ -1931,7 +1931,7 @@
     // 회차 옆에 그 회차가 나가는 카드값 달도 같이(잘 보이게, 온 12/16)
     let m0 = ''; try { const fr = rc ? refOf(val('from')) : null; m0 = rc ? (fr && fr.type === 'card' ? C.payMonthOf(card(fr.id), val('date') || today()) : '') : val('start') || nextPayMonth(card(val('cardId'))); } catch (e) { m0 = ''; }
     const base = sheet.instAm || []; sheet.instAm = null;
-    box.innerHTML = Array.from({ length: n }, (_, i) => { const v = old[i] != null ? old[i] : base[i] != null ? won(base[i]) : ''; return '<label class="inst-am"><span><b>' + (i + 1) + '회</b>' + (m0 ? '<small>' + mName(C.addMonths(m0, i)) + '</small>' : '') + '</span><input name="am" inputmode="numeric" pattern="[0-9]*" data-live="money" value="' + v + '" placeholder="' + (ph ? won(ph[i]) : val('amount') || '0') + '"><i>원</i></label>'; }).join('');
+    box.innerHTML = Array.from({ length: n }, (_, i) => { const v = old[i] != null ? old[i] : base[i] != null ? won(base[i]) : ''; return '<label class="inst-am"><span><b>' + (i + 1) + '회</b>' + (m0 ? '<small>' + mName(C.addMonths(m0, i)) + ' 카드값</small>' : '') + '</span><input name="am" inputmode="numeric" pattern="[0-9]*" data-live="money" value="' + v + '" placeholder="' + (ph ? won(ph[i]) : val('amount') || '0') + '"><i>원</i></label>'; }).join('');
     if (keepHidden) box.hidden = true; instSum();
   }
 
