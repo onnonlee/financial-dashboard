@@ -4,7 +4,7 @@
   const C = window.Core;
   const KEY = 'money.v2';
   const OLDKEY = 'money.v1';
-  const VERSION = '5.44';
+  const VERSION = '5.45';
 
   // ---------- 저장 ----------
   const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -1811,13 +1811,13 @@
     if (x && instRec(x)) return recordSheet(null, null, x);
     if (!S.cards.length) return toast('카드를 먼저 추가해 주세요');
     formSheet(x ? '할부 고치기' : '할부 넣기', [
-      { name: 'name', label: '무엇을 샀나요', value: x ? x.name : '', ph: '예: 노트북' },
+      { name: 'name', label: '이름', value: x ? x.name : '', ph: '산 것 · 예: 노트북' },
       { name: 'cardId', label: '카드', type: 'select', value: x ? x.cardId : cardId || S.cards[0].id, options: S.cards.map((c) => [c.id, c.name]) },
-      x ? { name: 'start', label: '첫 결제월', type: 'month', value: x.startMonth } : { type: 'html', html: '' },
-      { name: 'months', label: x ? '개월 수' : '남은 개월 수 (이번 결제 포함)', type: 'number', value: x ? x.months : '', ph: '예: 3' },
-      { name: 'amount', label: '한 달 금액', type: 'money', value: x ? (Array.isArray(x.amounts) ? x.amounts[0] : x.amount) : '' },
-      { name: 'amounts', label: '달마다 금액이 다르면 (선택, 쉼표로)', value: x && Array.isArray(x.amounts) ? x.amounts.join(', ') : '', ph: '예: 18168, 18166, 18166' },
-      { name: 'note', label: '메모 (선택)', value: x ? x.note || '' : '' },
+      x ? { name: 'start', label: '첫 달', type: 'month', value: x.startMonth } : { type: 'html', html: '' },
+      { name: 'months', label: '개월', type: 'number', value: x ? x.months : '', ph: x ? '예: 3' : '남은 개월 · 이번 결제 포함' },
+      { name: 'amount', label: '한 달', type: 'money', value: x ? (Array.isArray(x.amounts) ? x.amounts[0] : x.amount) : '' },
+      { name: 'amounts', label: '달마다', value: x && Array.isArray(x.amounts) ? x.amounts.join(', ') : '', ph: '다를 때만 · 18168, 18166' },
+      { name: 'note', label: '메모', value: x ? x.note || '' : '', ph: '선택' },
     ], () => {
       const name = val('name').trim(); const months = Number(val('months'));
       const list = val('amounts').split(/[,\s]+/).map((s) => Math.abs(parseAmt(s))).filter(Boolean);
@@ -1829,7 +1829,7 @@
       if (list.length) y.amounts = list; else delete y.amounts;
       if (!x) S.installments.push(y);
       return LINKED;
-    }, x ? () => { S.installments = S.installments.filter((y) => y !== x); return true; } : null, x ? '' : '카드앱 할부 내역에서 남은 회차를 보고 적으면 돼요.');
+    }, x ? () => { S.installments = S.installments.filter((y) => y !== x); return true; } : null, x ? '' : '카드앱 할부 내역에서 남은 회차를 보고 적으면 돼요.', 'f-compact');
   }
 
   function editDebt(id) {
