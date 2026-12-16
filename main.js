@@ -4,7 +4,7 @@
   const C = window.Core;
   const KEY = 'money.v2';
   const OLDKEY = 'money.v1';
-  const VERSION = '5.16';
+  const VERSION = '5.18';
 
   // ---------- 저장 ----------
   const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -284,7 +284,7 @@
     const back = backTo ? '<button class="ph-back" data-act="goBack" data-to="' + backTo + '" aria-label="뒤로">' + I.left + '</button>' : '';
     const gear = NAV.some((n) => n[0] === view.tab) ? '<a class="ph-gear" href="#/more" aria-label="전체 메뉴">' + MENU_IC + '</a>' : '';
     // 갚을·받을 돈은 제목 오른쪽 + 로 추가 (온 12/14)
-    const ord = view.tab === 'accounts' && S.accounts.length > 1 ? '<button class="ph-ord" data-act="acctOrder">' + I.grip + '순서</button>' : '';
+    const ord = '';
     const add = view.tab === 'debts' ? '<button class="ph-gear ph-add" data-act="debt" aria-label="갚을·받을 돈 추가">' + I.plus + '</button>' : '';
     return '<div class="page-head"><div class="ph-row">' + back + '<h2>' + H[0] + '</h2>' + (H[1] ? '<span class="chk">' + esc(H[1]) + '</span>' : '') + ord + gear + add + '</div>' + (H[2] ? '<p>' + H[2] + '</p>' : '') + '</div>';
   }
@@ -1079,7 +1079,8 @@
     h += st.accts.map((x) => {
       const a = x.account; const od = a.type === 'overdraft'; const used = od ? Math.max(0, -x.balance) : 0;
       const kv = (k, v) => '<div><span>' + k + '</span><b>' + v + '</b></div>';
-      return '<section class="card"><div class="acct-head"><div><h2>' + acctChip(a) + ' ' + esc(a.name) + '</h2><span class="s">' + (od ? '마이너스통장' : a.type === 'local' ? '지역화폐' : '입출금') + ' · ' + ago(a.balanceAt) + '</span></div><button class="btn sm soft" data-act="balance" data-id="' + a.id + '">잔액 고치기</button></div>' +
+      // 카드마다 오른쪽 위 ≡ 를 잡고 끌어서 순서 바꾸기(온 12/16)
+      return '<section class="card acct-card" data-id="' + a.id + '"><div class="acct-head"><div><h2>' + acctChip(a) + ' ' + esc(a.name) + '</h2><span class="s">' + (od ? '마이너스통장' : a.type === 'local' ? '지역화폐' : '입출금') + ' · ' + ago(a.balanceAt) + '</span></div><div class="acct-act"><button class="btn sm soft" data-act="balance" data-id="' + a.id + '">잔액 고치기</button>' + (S.accounts.length > 1 ? '<span class="acct-drag" aria-label="끌어서 순서 바꾸기">' + I.grip + '</span>' : '') + '</div></div>' +
         '<div class="big-num">' + wonS(x.available) + '원<span>' + (od ? '남은 한도' : '현재 잔액') + '</span></div>' + (od && a.limit ? meter(used / a.limit) : '') +
         '<div class="kv">' + (od ? kv('현재 사용액', won(used)) + kv('총 한도', won(a.limit)) : '') + (a.rate ? kv('이율', '연 ' + a.rate + '%') + (od ? kv('매월 예상 이자', '약 ' + won(used * a.rate / 1200)) : '') : '') + (a.purpose ? kv('주요 용도', esc(a.purpose)) : '') + '</div>' +
         '<button class="link-btn" data-act="editAccount" data-id="' + a.id + '">계좌 정보 고치기</button></section>';
@@ -2261,6 +2262,17 @@
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && calEl) { e.stopPropagation(); calClose(); } }, true);
   document.addEventListener('mousedown', (e) => { const inp = e.target.closest && e.target.closest('input[type=date]'); if (inp && fine()) e.preventDefault(); }, true);
   // 통장 순서 바꾸기(온 12/15): 화살표로 한 칸씩, 바로 저장
+  // 통장 화면: 카드의 ≡ 를 잡고 위아래로 끌면 그 자리에서 순서가 바뀜, 놓으면 저장
+  { let drag = null;
+    document.addEventListener('pointerdown', (e) => { const h = e.target.closest && e.target.closest('.acct-drag'); if (!h) return; e.preventDefault(); const card = h.closest('.acct-card'); drag = { card, list: card.parentNode }; card.classList.add('dragging'); try { h.setPointerCapture(e.pointerId); } catch (x) {} });
+    document.addEventListener('pointermove', (e) => { if (!drag) return; const cards = [...drag.list.querySelectorAll(':scope > .acct-card')];
+      for (const c of cards) { if (c === drag.card) continue; const b = c.getBoundingClientRect(); if (e.clientY > b.top && e.clientY < b.bottom) { const before = e.clientY < b.top + b.height / 2; if (before && c.previousElementSibling !== drag.card) drag.list.insertBefore(drag.card, c); else if (!before && c.nextElementSibling !== drag.card) drag.list.insertBefore(drag.card, c.nextSibling); break; } }
+      if (e.clientY < 60) window.scrollBy(0, -12); else if (e.clientY > innerHeight - 90) window.scrollBy(0, 12); });
+    const end = () => { if (!drag) return; const { card, list } = drag; drag = null; card.classList.remove('dragging');
+      const ids = [...list.querySelectorAll(':scope > .acct-card')].map((c) => c.dataset.id); const moved = ids.map((id) => S.accounts.find((a) => a.id === id)).filter(Boolean);
+      const rest = S.accounts.filter((a) => !ids.includes(a.id)); const nw = moved.concat(rest);
+      if (nw.some((a, i) => a !== S.accounts[i])) { S.accounts = nw; save(); render(); } };
+    document.addEventListener('pointerup', end); document.addEventListener('pointercancel', end); }
   function acctOrderSheet() {
     // 오른쪽 손잡이(≡)를 잡고 끌어서 옮김(온 12/15). 놓으면 바로 저장
     openSheet({ pop: true, title: '통장 순서', body: () => '<p class="hint">오른쪽 ≡ 를 잡고 위아래로 끌어 주세요.</p><div class="ord-list">' + S.accounts.map((a) => '<div class="ord-row" data-id="' + a.id + '"><span class="grow">' + acctChip(a) + ' ' + esc(a.name) + '</span><span class="ord-h" aria-label="끌어서 옮기기">' + I.grip + '</span></div>').join('') + '</div>',

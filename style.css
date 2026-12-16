@@ -1041,7 +1041,7 @@ body.pad-open .sheet.pop { top: auto; bottom: calc(var(--padh) + 12px); transfor
 .acct-id { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .acct-id > .bico { flex: none; width: 36px; height: 36px; border-radius: 11px; font-size: 11px; margin: 0; }
 .acct-id > .bank { flex: none; margin: 0; }
-.row.plan-row { min-height: 42px; padding: 5px 0; gap: 10px; }
+.row.plan-row { min-height: 42px; padding: 5px 0; gap: 12px; }
 .row.plan-row .bico { width: 26px; height: 26px; border-radius: 8px; font-size: 9.5px; }
 .plan-x { margin-left: 6px; font-size: 11px; font-weight: 500; color: var(--text3); }
 .sub-list .row { min-height: 46px; padding: 7px 0; }
@@ -1381,3 +1381,9 @@ button.mf-start { display: block; width: 100%; text-align: left; border: 0; font
 .nc-row > span em { font-style: normal; }
 .nc-row > span small { margin-left: -2px; }
 .nc-row .bico { width: 24px; height: 24px; border-radius: 8px; font-size: 9px; }
+/* v5.17 통장 카드 끌어서 순서 바꾸기 */
+.acct-act { display: flex; align-items: center; gap: 4px; flex: none; }
+.acct-drag { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; margin-right: -8px; color: var(--text3); cursor: grab; touch-action: none; }
+.acct-card.dragging { box-shadow: 0 8px 24px rgba(0,0,0,.14); position: relative; z-index: 2; }
+/* 못 누르는 줄·제목 오른쪽 금액도 누르는 줄 금액(> 앞)과 같은 세로선, 오른쪽 여백 넉넉히(온 12/16) */
+.card > div.row > .end, .card > div.sec-head > span:last-child { margin-right: 24px; }
