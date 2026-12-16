@@ -4,7 +4,7 @@
   const C = window.Core;
   const KEY = 'money.v2';
   const OLDKEY = 'money.v1';
-  const VERSION = '5.37';
+  const VERSION = '5.38';
 
   // ---------- 저장 ----------
   const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -1605,7 +1605,9 @@
     const f = [
       { name: 'bank', label: '은행', type: 'html', html: '<div class="field"><span class="lab">은행</span>' + bankField('bank', a ? a.bank || bankOf(a.name) || '' : '') + '</div>' },
       { name: 'name', label: '계좌 이름', value: a ? a.name : '', ph: '예: 종합통장, 생활비 통장' },
-      { name: 'type', label: '종류', type: 'select', value: a ? a.type : kind || 'bank', options: [['bank', '입출금'], ['overdraft', '마이너스통장'], ['local', '지역화폐']] },
+      { name: 'type', label: '종류', type: 'select', value: a ? (a.type === 'overdraft' ? 'bank' : a.type) : kind || 'bank', options: [['bank', '입출금'], ['local', '지역화폐']] },
+      // 마이너스통장은 종류 말고 여부로(온 12/16)
+      { name: 'od', label: '마이너스통장', type: 'switch', value: a ? a.type === 'overdraft' : false },
       { name: 'limit', label: '마이너스통장 한도', type: 'money', value: a ? a.limit : '', ph: '마이너스통장일 때만' },
       { name: 'rate', label: '이율 % (선택)', type: 'number', value: a ? a.rate : '', ph: '예: 5.1' },
       { name: 'purpose', label: '주요 용도 (선택)', value: a ? a.purpose || '' : '', ph: '예: 급여 수령·카드대금' },
@@ -1614,7 +1616,7 @@
     formSheet(a ? '계좌 정보' : '계좌 추가', f, () => {
       const bank = val('bank'); const name = val('name').trim() || (bank ? bank + ' 통장' : ''); if (!name) return toast('은행을 고르거나 이름을 적어 주세요');
       const x = a || { id: uid() };
-      x.name = name; if (bank) x.bank = bank; else delete x.bank; x.type = val('type'); if (!a) x.include = true; x.purpose = val('purpose').trim(); x.rate = num(val('rate'));
+      x.name = name; if (bank) x.bank = bank; else delete x.bank; x.type = val('type') === 'bank' && val('od') ? 'overdraft' : val('type'); if (!a) x.include = true; x.purpose = val('purpose').trim(); x.rate = num(val('rate'));
       if (x.type === 'overdraft') x.limit = Math.abs(parseAmt(val('limit'))); else delete x.limit;
       if (!a) { const v = Math.abs(parseAmt(val('bal'))); x.balance = x.type === 'overdraft' ? -v : v; x.balanceAt = now(); x.balanceDate = today(); S.accounts.push(x); if (!onboarding()) S.started = true; }
       return a ? LINKED : true;
