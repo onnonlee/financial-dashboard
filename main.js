@@ -4,7 +4,7 @@
   const C = window.Core;
   const KEY = 'money.v2';
   const OLDKEY = 'money.v1';
-  const VERSION = '5.19';
+  const VERSION = '5.20';
 
   // ---------- 저장 ----------
   const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -1076,12 +1076,12 @@
     const st = C.status(S, today());
     const odUsed = st.accts.filter((x) => x.account.type === 'overdraft').reduce((a, x) => a + Math.max(0, -x.balance), 0);
     let h0 = planCard() + dueCheck();
-    let h = h0 + '<section class="hero plain"><span class="hero-label">총 사용 가능 금액</span><span class="hero-num">' + wonS(st.spendable) + '원</span><div class="mini"><div><span>마통 사용 합계</span><b>' + won(odUsed) + '</b></div><div><span>지역화폐</span><b>' + won(st.local) + '</b></div></div></section>';
+    let h = h0 + '<section class="hero plain"><div class="hero-top"><span class="hero-label">총 사용 가능 금액</span>' + (S.accounts.length > 1 ? '<button class="hero-ord" data-act="acctOrder">' + I.grip + '통장 순서 변경</button>' : '') + '</div><span class="hero-num">' + wonS(st.spendable) + '원</span><div class="mini"><div><span>마통 사용 합계</span><b>' + won(odUsed) + '</b></div><div><span>지역화폐</span><b>' + won(st.local) + '</b></div></div></section>';
     h += st.accts.map((x) => {
       const a = x.account; const od = a.type === 'overdraft'; const used = od ? Math.max(0, -x.balance) : 0;
       const kv = (k, v) => '<div><span>' + k + '</span><b>' + v + '</b></div>';
-      // 카드마다 오른쪽 위 ≡ 를 잡고 끌어서 순서 바꾸기(온 12/16)
-      return '<section class="card acct-card" data-id="' + a.id + '"><div class="acct-head"><div><h2>' + acctChip(a) + ' ' + esc(a.name) + '</h2><span class="s">' + (od ? '마이너스통장' : a.type === 'local' ? '지역화폐' : '입출금') + ' · ' + ago(a.balanceAt) + '</span></div><div class="acct-act"><button class="btn sm soft" data-act="balance" data-id="' + a.id + '">잔액 고치기</button>' + (S.accounts.length > 1 ? '<span class="acct-drag" aria-label="끌어서 순서 바꾸기">' + I.grip + '</span>' : '') + '</div></div>' +
+      // 통장 순서는 위 '총 사용 가능 금액' 카드 오른쪽 위 버튼으로(온 12/16)
+      return '<section class="card acct-card" data-id="' + a.id + '"><div class="acct-head"><div><h2>' + acctChip(a) + ' ' + esc(a.name) + '</h2><span class="s">' + (od ? '마이너스통장' : a.type === 'local' ? '지역화폐' : '입출금') + ' · ' + ago(a.balanceAt) + '</span></div><div class="acct-act"><button class="btn sm soft" data-act="balance" data-id="' + a.id + '">잔액 고치기</button>' + '</div></div>' +
         '<div class="big-num">' + wonS(x.available) + '원<span>' + (od ? '남은 한도' : '현재 잔액') + '</span></div>' + (od && a.limit ? meter(used / a.limit) : '') +
         '<div class="kv">' + (od ? kv('현재 사용액', won(used)) + kv('총 한도', won(a.limit)) : '') + (a.rate ? kv('이율', '연 ' + a.rate + '%') + (od ? kv('매월 예상 이자', '약 ' + won(used * a.rate / 1200)) : '') : '') + (a.purpose ? kv('주요 용도', esc(a.purpose)) : '') + '</div>' +
         '<button class="link-btn" data-act="editAccount" data-id="' + a.id + '">계좌 정보 고치기</button></section>';
