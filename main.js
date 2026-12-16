@@ -4,7 +4,7 @@
   const C = window.Core;
   const KEY = 'money.v2';
   const OLDKEY = 'money.v1';
-  const VERSION = '5.26';
+  const VERSION = '5.27';
 
   // ---------- 저장 ----------
   const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -283,7 +283,8 @@
     const backTo = SUB.includes(view.tab) ? '#/more' : view.tab === 'more' ? '#/home' : cameFrom === 'more' ? '#/more' : '';
     const back = backTo ? '<button class="ph-back" data-act="goBack" data-to="' + backTo + '" aria-label="뒤로">' + I.left + '</button>' : '';
     const ttl = backTo ? '<h2 class="ph-tb" data-act="goBack" data-to="' + backTo + '">' + H[0] + '</h2>' : '<h2>' + H[0] + '</h2>';
-    const gear = NAV.some((n) => n[0] === view.tab) ? '<a class="ph-gear" href="#/more" aria-label="전체 메뉴">' + MENU_IC + '</a>' : '';
+    // 전체 메뉴에서 들어온 화면은 < 가 이미 메뉴로 가니 오른쪽 위 메뉴 버튼은 안 띄움(온 12/16: 있다 없다 함)
+    const gear = NAV.some((n) => n[0] === view.tab) && !backTo ? '<a class="ph-gear" href="#/more" aria-label="전체 메뉴">' + MENU_IC + '</a>' : '';
     // 갚을·받을 돈은 제목 오른쪽 + 로 추가 (온 12/14)
     const ord = '';
     const add = view.tab === 'debts' ? '<button class="ph-gear ph-add" data-act="debt" aria-label="갚을·받을 돈 추가">' + I.plus + '</button>' : '';
