@@ -4,7 +4,7 @@
   const C = window.Core;
   const KEY = 'money.v2';
   const OLDKEY = 'money.v1';
-  const VERSION = '5.31';
+  const VERSION = '5.32';
 
   // ---------- 저장 ----------
   const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -289,8 +289,9 @@
     // 뒤로: 제목 앞 < 하나만(온 12/14). 앱 안에서 온 길이 있으면 그 전 화면, 없으면 전체(또는 종합)로
     // 아래 메뉴 화면도 전체 메뉴에서 들어왔으면 < 로 전체로(온 12/14)
     const backTo = SUB.includes(view.tab) ? '#/more' : view.tab === 'more' ? '#/home' : cameFrom === 'more' ? '#/more' : '';
-    const back = backTo ? '<button class="ph-back" data-act="goBack" data-to="' + backTo + '" aria-label="뒤로">' + I.left + '</button>' : '';
-    const ttl = backTo ? '<h2 class="ph-tb" data-act="goBack" data-to="' + backTo + '">' + H[0] + '</h2>' : '<h2>' + H[0] + '</h2>';
+    // < 와 제목은 한 버튼(온 12/16: 따로 잡힘)
+    const back = '';
+    const ttl = backTo ? '<a class="ph-bk" href="' + backTo + '" data-act="goBack" data-to="' + backTo + '" aria-label="뒤로"><span class="ph-back">' + I.left + '</span><h2>' + H[0] + '</h2></a>' : '<h2>' + H[0] + '</h2>';
     // 전체 메뉴에서 들어온 화면은 < 가 이미 메뉴로 가니 오른쪽 위 메뉴 버튼은 안 띄움(온 12/16: 있다 없다 함)
     const gear = NAV.some((n) => n[0] === view.tab) && !backTo ? '<a class="ph-gear" href="#/more" aria-label="전체 메뉴">' + MENU_IC + '</a>' : '';
     // 갚을·받을 돈은 제목 오른쪽 + 로 추가 (온 12/14)
@@ -2643,9 +2644,9 @@
   window.addEventListener('hashchange', (e) => { navDepth++; cameFrom = ((e.oldURL || '').split('#/')[1] || '').split(/[/?]/)[0]; route(); });
   // 폰: 화면 왼쪽 끝에서 오른쪽으로 밀면 뒤로(제목 앞 < 가 있는 화면만)
   let sw = null;
-  document.addEventListener('touchstart', (e) => { const t = e.touches[0]; sw = e.touches.length === 1 && t.clientX < 36 && document.querySelector('.ph-back') && document.getElementById('sheet').hidden ? { x: t.clientX, y: t.clientY } : null; }, { passive: true });
+  document.addEventListener('touchstart', (e) => { const t = e.touches[0]; sw = e.touches.length === 1 && t.clientX < 36 && document.querySelector('.ph-bk') && document.getElementById('sheet').hidden ? { x: t.clientX, y: t.clientY } : null; }, { passive: true });
   document.addEventListener('touchend', (e) => { if (!sw) return; const t = e.changedTouches[0]; const dx = t.clientX - sw.x, dy = Math.abs(t.clientY - sw.y); sw = null;
-    if (dx > 70 && dy < 50) { const b = document.querySelector('.ph-back'); if (b) goBack(b.dataset.to); } }, { passive: true });
+    if (dx > 70 && dy < 50) { const b = document.querySelector('.ph-bk'); if (b) goBack(b.dataset.to); } }, { passive: true });
   window.App = { get state() { return S; }, render };
   if (migrated) { save(); setTimeout(() => toast('예전 버전 데이터를 옮겨 왔어요'), 400); }
   route();
