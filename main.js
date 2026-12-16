@@ -4,7 +4,7 @@
   const C = window.Core;
   const KEY = 'money.v2';
   const OLDKEY = 'money.v1';
-  const VERSION = '5.43';
+  const VERSION = '5.44';
 
   // ---------- 저장 ----------
   const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -1091,6 +1091,8 @@
     const odUsed = st.accts.filter((x) => x.account.type === 'overdraft').reduce((a, x) => a + Math.max(0, -x.balance), 0);
     let h0 = planCard() + dueCheck();
     let h = h0 + '<section class="hero plain"><div class="hero-top"><span class="hero-label">총 사용 가능 금액</span>' + (S.accounts.length ? '<button class="hero-ord" data-act="acctOrder" aria-label="통장 수정"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 2.5l3 3L5 14H2v-3z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></button>' : '') + '</div><span class="hero-num">' + wonS(st.spendable) + '원</span><div class="mini"><div><span>마통 사용 합계</span><b>' + won(odUsed) + '</b></div><div class="mini-tap" data-act="localBal"><span>지역화폐</span><b>' + won(st.local) + '</b></div></div></section>';
+    // 계좌 추가·캡처로 추가는 총 사용 가능 금액 바로 밑(온 12/16)
+    h += '<div class="btn-row"><button class="btn ghost" data-act="editAccount">계좌 추가</button><button class="btn ghost" data-act="setup">' + I.scan + ' 캡처로 추가</button></div>';
     h += st.accts.map((x) => {
       const a = x.account; const od = a.type === 'overdraft'; const used = od ? Math.max(0, -x.balance) : 0;
       const kv = (k, v) => '<div><span>' + k + '</span><b>' + v + '</b></div>';
@@ -1103,7 +1105,7 @@
     }).join('');
     { const L = C.loanSummary(S, today()); const pay = S.debts.filter((d) => d.dir === 'pay').reduce((a, d) => a + C.debtStatus(S, d).left, 0);
       if (L.total || pay) h += '<section class="card menu"><a class="row glance" href="#/loans"><span class="lead"><span class="m-ic red">' + I.mLoan + '</span></span><span class="grow"><span class="t">빚 전체</span><span class="s">마통 ' + shortWon(L.odTotal) + ' · 대출 ' + shortWon(L.loanTotal) + (pay ? ' · 갚을 돈 ' + shortWon(pay) : '') + '</span></span><span class="end"><span class="amt">' + won(L.total + pay) + '</span></span><span class="chev">' + I.right + '</span></a></section>'; }
-    h += '<div class="btn-row"><button class="btn ghost" data-act="editAccount">계좌 추가</button><button class="btn ghost" data-act="setup">' + I.scan + ' 캡처로 추가</button></div><p class="hint center">잔액은 마지막에 적은 은행앱 숫자에 그 뒤 가계부 기록과 지난 고정비·대출·카드대금을 더하고 뺀 값이에요.</p>';
+    h += '<p class="hint center">잔액은 마지막에 적은 은행앱 숫자에 그 뒤 가계부 기록과 지난 고정비·대출·카드대금을 더하고 뺀 값이에요.</p>';
     return h;
   }
 
