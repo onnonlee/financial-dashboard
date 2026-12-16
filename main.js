@@ -4,7 +4,7 @@
   const C = window.Core;
   const KEY = 'money.v2';
   const OLDKEY = 'money.v1';
-  const VERSION = '5.41';
+  const VERSION = '5.42';
 
   // ---------- 저장 ----------
   const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -1616,12 +1616,15 @@
       { name: 'rate', label: '이율 %', type: 'number', value: a ? a.rate : '', ph: '예: 5.1', dep: 'od', hide: !(a && a.type === 'overdraft') },
       { name: 'purpose', label: '용도', value: a ? a.purpose || '' : '', ph: '선택 · 예: 급여·카드대금' },
     ];
-    if (!a) f.push({ name: 'bal', label: '지금 잔액', type: 'money', ph: '마통은 사용 중인 금액' });
+    // 잔액 칸: 추가·고치기 둘 다(온 12/16). 마이너스통장은 사용 중인 금액
+    const bal0 = a ? C.accountBalance(S, a.id, today()) : null; const balV = a ? (a.type === 'overdraft' ? Math.max(0, -bal0) : bal0) : '';
+    f.splice(f.findIndex((y) => y.name === 'purpose'), 0, { name: 'bal', label: a && a.type === 'overdraft' ? '사용 중' : '잔액', type: 'money', value: balV, ph: '0' });
     formSheet(a ? '계좌 정보' : '계좌 추가', f, () => {
       const bank = val('bank'); const name = val('name').trim() || (bank ? bank + ' 통장' : ''); if (!name) return toast('은행을 고르거나 이름을 적어 주세요');
       const x = a || { id: uid() };
       x.name = name; if (bank) x.bank = bank; else delete x.bank; x.type = val('type') === 'bank' && val('od') ? 'overdraft' : val('type'); if (!a) x.include = true; x.purpose = val('purpose').trim(); x.rate = num(val('rate'));
       if (x.type === 'overdraft') x.limit = Math.abs(parseAmt(val('limit'))); else delete x.limit;
+      if (a && val('bal').trim() !== '') { const v = Math.abs(parseAmt(val('bal'))); const nb = x.type === 'overdraft' ? -v : v; if (nb !== bal0) { x.balance = nb; x.balanceAt = now(); x.balanceDate = today(); } }
       if (!a) { const v = Math.abs(parseAmt(val('bal'))); x.balance = x.type === 'overdraft' ? -v : v; x.balanceAt = now(); x.balanceDate = today(); S.accounts.push(x); if (!onboarding()) S.started = true; }
       return a ? LINKED : true;
     }, a ? () => {
@@ -2642,7 +2645,8 @@
   document.addEventListener('change', (ev) => { const dl = ev.target.dataset && ev.target.dataset.live;
     // 계좌 정보: 종류·마이너스통장에 따라 칸 보이기
     if (ev.target.closest && ev.target.closest('.f-compact') && (ev.target.name === 'type' || ev.target.name === 'od')) { const fc = ev.target.closest('.f-compact'); const bank = fc.querySelector('[name=type]').value === 'bank'; const od = bank && fc.querySelector('[name=od]').checked;
-      fc.querySelectorAll('[data-dep=bank]').forEach((x) => { x.hidden = !bank; }); fc.querySelectorAll('[data-dep=od]').forEach((x) => { x.hidden = !od; }); }
+      fc.querySelectorAll('[data-dep=bank]').forEach((x) => { x.hidden = !bank; }); fc.querySelectorAll('[data-dep=od]').forEach((x) => { x.hidden = !od; });
+      const bl = fc.querySelector('[name=bal]'); if (bl) bl.closest('.field').querySelector('.lab').textContent = od ? '사용 중' : '잔액'; }
     if (dl === 'ocr' && sheet && sheet.ocr && ev.target.files.length) { sheet.ocr(Array.from(ev.target.files)); return; } if (dl === 'setupKind') sheet.setup.kind(Number(ev.target.dataset.i), ev.target.value); if (dl === 'setupB') sheet.setup.bankSel(); if (dl === 'hint') recHint(); if (view.tab === 'input' && !sheet) inputPreview(); });
 
   function route() {
