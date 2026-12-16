@@ -1436,3 +1436,4 @@ main.screen.enter { animation: scr-in .2s ease-out; }
 .f-compact .bank-btn .bico { width: 26px; height: 26px; }
 .f-compact .switch { min-height: 44px; }
 .f-compact .switch > span { font-size: 15px; color: var(--text2); }
+.f-compact [hidden] { display: none !important; }

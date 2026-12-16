@@ -4,7 +4,7 @@
   const C = window.Core;
   const KEY = 'money.v2';
   const OLDKEY = 'money.v1';
-  const VERSION = '5.39';
+  const VERSION = '5.40';
 
   // ---------- 저장 ----------
   const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -162,7 +162,9 @@
   function closePad() { const p = document.getElementById('pad'); padEl = null; document.body.classList.remove('pad-open'); document.querySelectorAll('.money.pad-on').forEach((m) => m.classList.remove('pad-on')); if (p) { p.classList.remove('on'); p.hidden = true; } }
   function padKo() { const k = document.querySelector('#pad .pad-ko'); if (k && padEl) k.textContent = koWon(parseAmt(padEl.to.value)) || '0원'; }
   const focusAmt = (el) => { if (!el) return; if (PAD_ON && el.matches(PAD_SEL)) openPad(el); else el.focus(); };
-  function field(f) {
+  // f.dep: 조건에 따라 숨기는 칸(계좌 정보: 마이너스통장 켤 때만 한도·이율)
+  function field(f) { const h = field0(f); return f.dep ? h.replace('<label ', '<label data-dep="' + f.dep + '"' + (f.hide ? ' hidden' : '') + ' ') : h; }
+  function field0(f) {
     const lab = '<span class="lab">' + esc(f.label) + (f.sub ? ' <em>' + esc(f.sub) + '</em>' : '') + '</span>';
     if (f.type === 'switch') return '<label class="switch"><span>' + esc(f.label) + (f.hint ? '<small>' + esc(f.hint) + '</small>' : '') + '</span><input type="checkbox" name="' + f.name + '"' + (f.value ? ' checked' : '') + '><i></i></label>';
     if (f.type === 'select') return '<label class="field">' + lab + '<select class="input" name="' + f.name + '">' + f.options.map(([v, l]) => '<option value="' + esc(v) + '"' + (String(f.value) === String(v) ? ' selected' : '') + '>' + esc(l) + '</option>').join('') + '</select></label>';
@@ -1608,9 +1610,9 @@
       { name: 'name', label: '이름', value: a ? a.name : '', ph: '예: 생활비 통장' },
       { name: 'type', label: '종류', type: 'select', value: a ? (a.type === 'overdraft' ? 'bank' : a.type) : kind || 'bank', options: [['bank', '입출금'], ['local', '지역화폐']] },
       // 마이너스통장은 종류 말고 여부로(온 12/16)
-      { name: 'od', label: '마이너스통장', type: 'switch', value: a ? a.type === 'overdraft' : false },
-      { name: 'limit', label: '한도', type: 'money', value: a ? a.limit : '', ph: '마이너스통장일 때만' },
-      { name: 'rate', label: '이율 %', type: 'number', value: a ? a.rate : '', ph: '선택 · 예: 5.1' },
+      { name: 'od', label: '마이너스통장', type: 'switch', value: a ? a.type === 'overdraft' : false, dep: 'bank', hide: !!(a ? a.type === 'local' : kind === 'local') },
+      { name: 'limit', label: '한도', type: 'money', value: a ? a.limit : '', dep: 'od', hide: !(a && a.type === 'overdraft') },
+      { name: 'rate', label: '이율 %', type: 'number', value: a ? a.rate : '', ph: '예: 5.1', dep: 'od', hide: !(a && a.type === 'overdraft') },
       { name: 'purpose', label: '용도', value: a ? a.purpose || '' : '', ph: '선택 · 예: 급여·카드대금' },
     ];
     if (!a) f.push({ name: 'bal', label: '지금 잔액', type: 'money', ph: '마통은 사용 중인 금액' });
@@ -2637,6 +2639,9 @@
     if (view.tab === 'input' && !sheet) inputPreview();
   });
   document.addEventListener('change', (ev) => { const dl = ev.target.dataset && ev.target.dataset.live;
+    // 계좌 정보: 종류·마이너스통장에 따라 칸 보이기
+    if (ev.target.closest && ev.target.closest('.f-compact') && (ev.target.name === 'type' || ev.target.name === 'od')) { const fc = ev.target.closest('.f-compact'); const bank = fc.querySelector('[name=type]').value === 'bank'; const od = bank && fc.querySelector('[name=od]').checked;
+      fc.querySelectorAll('[data-dep=bank]').forEach((x) => { x.hidden = !bank; }); fc.querySelectorAll('[data-dep=od]').forEach((x) => { x.hidden = !od; }); }
     if (dl === 'ocr' && sheet && sheet.ocr && ev.target.files.length) { sheet.ocr(Array.from(ev.target.files)); return; } if (dl === 'setupKind') sheet.setup.kind(Number(ev.target.dataset.i), ev.target.value); if (dl === 'setupB') sheet.setup.bankSel(); if (dl === 'hint') recHint(); if (view.tab === 'input' && !sheet) inputPreview(); });
 
   function route() {
