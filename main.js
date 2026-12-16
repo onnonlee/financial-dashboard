@@ -4,7 +4,7 @@
   const C = window.Core;
   const KEY = 'money.v2';
   const OLDKEY = 'money.v1';
-  const VERSION = '5.34';
+  const VERSION = '5.35';
 
   // ---------- 저장 ----------
   const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -1142,7 +1142,9 @@
     if (!S.cards.length) h += '<section class="card"><p class="hint">카드가 없어요.</p></section>';
     // 할부
     const P = curP();
-    const trend = C.installmentTrend(S, C.addMonths(P, -1), 30);
+    // 이미 낸 달은 빼고 아직 안 나간 카드값 달부터(온 12/16: 지난 달 할부 숫자는 나중에 넣은 어림이라 실제와 다름)
+    const t0 = st.nextCards.length ? st.nextCards.map((b) => b.payMonth).sort()[0] : P;
+    const trend = C.installmentTrend(S, t0, 30);
     if (trend.length) {
       const mx = trend.reduce((a, r) => (r.total > a.total ? r : a), trend[0]);
       // 표에서 칠하는 줄 = 위에서 고른 카드 결제월(온). 최대 청구월은 위 요약에만
