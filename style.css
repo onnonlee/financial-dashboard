@@ -1373,7 +1373,11 @@ button.mf-start { display: block; width: 100%; text-align: left; border: 0; font
 .nc-fold > summary { margin-bottom: 0; }
 .nc-fold .nc-r { display: flex; align-items: center; gap: 12px; }
 .nc-fold[open] > summary { margin-bottom: 4px; }
-.nc-row { display: flex; justify-content: space-between; align-items: baseline; padding: 7px 20px 7px 0; font-size: 14px; color: var(--text2); }
+.nc-row { display: flex; justify-content: space-between; align-items: center; padding: 7px 20px 7px 0; font-size: 14px; color: var(--text2); }
 .nc-row small { margin-left: 6px; font-size: 11px; color: var(--text3); }
 .nc-row b { font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
 .nc-fold .nc-r .mf-chev { margin-right: 1px; }
+.nc-row > span { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.nc-row > span em { font-style: normal; }
+.nc-row > span small { margin-left: -2px; }
+.nc-row .bico { width: 24px; height: 24px; border-radius: 8px; font-size: 9px; }
