@@ -674,9 +674,9 @@ body.pad-open .screen.ob { padding-bottom: var(--padh); }
 .refl-head { display: flex; flex-direction: column; gap: 2px; margin: 14px 0 4px; font-size: 14px; }
 .refl-head span { font-size: 12px; color: var(--text3); }
 .tg { flex: none; width: 42px; height: 26px; border-radius: 13px; background: var(--line); position: relative; transition: background .2s; margin-left: 10px; }
-.tg::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .2); transition: transform .2s; }
+.tg::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .18); transition: left .2s; }
 .tg.on { background: var(--blue); }
-.tg.on::after { transform: translateX(16px); }
+.tg.on::after { left: 19px; }
 
 /* 앱 안 확인 창 */
 .ask-wrap { position: fixed; inset: 0; z-index: 60; background: rgba(0, 0, 0, .4); display: grid; place-items: center; padding: 24px; opacity: 0; transition: opacity .16s; }
@@ -1437,3 +1437,12 @@ main.screen.enter { animation: scr-in .2s ease-out; }
 .f-compact .switch { min-height: 44px; }
 .f-compact .switch > span { font-size: 15px; color: var(--text2); }
 .f-compact [hidden] { display: none !important; }
+/* 가계부 기록 창: 한 화면에 들어오게 */
+.rc-c { display: flex; flex-direction: column; gap: 10px; }
+.rc-c .money.big .input { min-height: 56px; }
+.rc-c .money.big + .ko-row { position: relative; align-self: flex-start; margin: -48px 0 18px; padding: 0 0 0 16px; pointer-events: none; }
+.rc-c .rc-line { flex-direction: row; align-items: center; gap: 12px; }
+.rc-c .rc-line > .lab { flex: none; width: 56px; font-size: 15px; }
+.rc-c .rc-line > .input { flex: 1; min-width: 0; min-height: 44px; }
+.rc-c .cat { padding: 7px 12px; }
+.rc-c .dacc { margin-top: 8px; }

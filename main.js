@@ -4,7 +4,7 @@
   const C = window.Core;
   const KEY = 'money.v2';
   const OLDKEY = 'money.v1';
-  const VERSION = '5.40';
+  const VERSION = '5.41';
 
   // ---------- 저장 ----------
   const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -1434,10 +1434,11 @@
       title: inst ? '할부 고치기' : existing ? '기록 고치기' : '가계부 기록', focus: existing || inst ? null : '[name=amt]',
       headRight: () => existing || inst ? '' : '<button class="pill" data-act="capture">' + I.scan + '<span>캡처</span></button>',
       body() {
-        let h = '<div class="seg">' + [['expense', '지출'], ['income', '수입'], ['transfer', '이체']].map(([k, l]) => '<button data-act="recType" data-k="' + k + '"' + (f.type === k ? ' class="on"' : '') + '>' + l + '</button>').join('') + '</div>';
+        // rc-c: 한 화면에 들어오게 줄인 모양(온 12/16)
+        let h = '<div class="rc-c"><div class="seg">' + [['expense', '지출'], ['income', '수입'], ['transfer', '이체']].map(([k, l]) => '<button data-act="recType" data-k="' + k + '"' + (f.type === k ? ' class="on"' : '') + '>' + l + '</button>').join('') + '</div>';
         h += '<div class="money big"><input class="input" name="amt" inputmode="numeric" pattern="[0-9]*" data-live="money" value="' + (x.amount ? won(x.amount) : '') + '" placeholder="0"><span>원</span></div>';
         // 이름(메모)은 금액 바로 밑: 아래쪽에 있으면 스크롤해야 보여서 못 고친다고 느낌(온)
-        h += '<label class="field"><span class="lab">이름</span><input class="input" name="memo" value="' + esc(cleanMemo(x.memo)) + '" placeholder="가게 이름 등"></label>';
+        h += '<label class="field rc-line"><span class="lab">이름</span><input class="input" name="memo" value="' + esc(cleanMemo(x.memo)) + '" placeholder="가게 이름 등"></label>';
         if (f.type !== 'transfer') {
           const cats = f.type === 'income' ? ['급여', '용돈', '정산', '환급', '수당', '기타'] : S.categories;
           h += '<div class="cats">' + cats.map((c) => '<button class="cat' + (f.cat === c ? ' on' : '') + '" data-act="recCat" data-c="' + esc(c) + '">' + esc(c) + '</button>').join('') + '</div>';
@@ -1457,8 +1458,8 @@
         }
         if (f.type === 'income') h += '<label class="field"><span class="lab">들어온 계좌</span><select class="input" name="to" data-live="hint">' + methodOptions(refVal(x.to), false) + '</select></label>';
         if (f.type === 'transfer') h += '<div class="grid2"><label class="field"><span class="lab">보낸 계좌</span><select class="input" name="from">' + methodOptions(refVal(x.from), false) + '</select></label><label class="field"><span class="lab">받은 계좌</span><select class="input" name="to">' + methodOptions(refVal(x.to) || (S.accounts[1] ? 'account:' + S.accounts[1].id : ''), false) + '</select></label></div>';
-        h += '<label class="field"><span class="lab">날짜</span><input class="input" type="date" name="date" value="' + x.date + '" data-live="hint"></label>';
-        return h;
+        h += '<label class="field rc-line"><span class="lab">날짜</span><input class="input" type="date" name="date" value="' + x.date + '" data-live="hint"></label>';
+        return h + '</div>';
       },
       foot: () => '<p class="hint center" id="recHint"></p><button class="btn" data-act="saveRecord">저장</button>' + (existing ? '<button class="btn ghost danger" data-act="deleteRecord" data-id="' + existing.id + '">기록 삭제</button>' : inst ? '<button class="btn ghost danger" data-act="deleteInst" data-id="' + inst.id + '">할부 삭제</button>' : ''),
       mount: recHint,
