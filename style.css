@@ -1392,12 +1392,12 @@ button.mf-start { display: block; width: 100%; text-align: left; border: 0; font
 .hero-ord { display: inline-flex; align-items: center; gap: 4px; border: 0; background: var(--soft); color: var(--text2); font: inherit; font-size: 13px; font-weight: 600; padding: 6px 10px; border-radius: 999px; cursor: pointer; margin: -6px 0; }
 .hero-ord svg { width: 14px; height: 14px; }
 /* v5.23 뒤로: < 와 제목 글자가 함께 눌리고, 누르는 동안 글자가 연해짐(온 12/16) */
-.ph-back, .ph-tb { -webkit-tap-highlight-color: transparent; transition: opacity .1s; cursor: pointer; }
+.ph-back, .ph-tb { -webkit-tap-highlight-color: transparent; cursor: pointer; }
 .ph-row:has(.ph-back:active) .ph-back, .ph-row:has(.ph-back:active) .ph-tb, .ph-row:has(.ph-tb:active) .ph-back, .ph-row:has(.ph-tb:active) .ph-tb { opacity: .4; }
 /* v5.24 화살표 버튼도 누르는 동안 연해짐(온 12/16) */
-.icon-btn { -webkit-tap-highlight-color: transparent; transition: opacity .1s; }
+.icon-btn { -webkit-tap-highlight-color: transparent; }
 .icon-btn:active, .mnav .icon-btn:active { opacity: .4; }
-.mpill { -webkit-tap-highlight-color: transparent; transition: opacity .1s; }
+.mpill { -webkit-tap-highlight-color: transparent; }
 .mpill:active { opacity: .5; }
 /* v5.25 누를 수 있는 건 다 누르는 동안 연해짐(온 12/16) */
 button, a[href], [data-act], summary { -webkit-tap-highlight-color: transparent; }
@@ -1416,3 +1416,6 @@ button.row:active, a.row:active, .mf-infold > summary:active, .mf-fold > summary
 }
 .bnav a:active, .bnav a { opacity: 1; filter: none; transition: none; }
 .bnav a:active { color: var(--text2); }
+
+/* 폰: 두 번 눌러 확대 기다림 없이 바로 눌리게 */
+html { touch-action: manipulation; }

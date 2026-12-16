@@ -4,7 +4,7 @@
   const C = window.Core;
   const KEY = 'money.v2';
   const OLDKEY = 'money.v1';
-  const VERSION = '5.28';
+  const VERSION = '5.29';
 
   // ---------- 저장 ----------
   const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -235,6 +235,8 @@
     let nav = document.getElementById('bnav');
     if (!nav) { nav = document.createElement('nav'); nav.id = 'bnav'; nav.className = 'bnav'; nav.setAttribute('aria-label', '메뉴');
       nav.innerHTML = '<div class="bnav-in">' + NAV.slice(0, 2).map(link).join('') + '<button class="bnav-add" data-act="addRecord" aria-label="가계부 기록">' + I.plus + '</button>' + NAV.slice(2).map(link).join('') + '</div>';
+      // 누르는 순간 바로 표시가 옮겨 가게(화면은 그다음 바로 그림)
+      nav.addEventListener('pointerdown', (e) => { const a = e.target.closest('a'); if (!a) return; nav.querySelectorAll('a').forEach((x) => x.classList.toggle('on', x === a)); });
       app.after(nav); }
     nav.querySelectorAll('a').forEach((a) => { const on = a.getAttribute('href') === '#/' + nv; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     // 같은 화면에서 표시만 바뀔 때(매입/미매입 등)는 바뀐 글자·칸만 고쳐서 깜빡이지 않게
@@ -1595,13 +1597,13 @@
   function editAccount(id) {
     const a = id ? acct(id) : null;
     const f = [
+      { name: 'include', label: '쓸 수 있는 돈에 합산', type: 'switch', value: a ? a.include !== false : true },
       { name: 'bank', label: '은행', type: 'html', html: '<div class="field"><span class="lab">은행</span>' + bankField('bank', a ? a.bank || bankOf(a.name) || '' : '') + '</div>' },
       { name: 'name', label: '계좌 이름', value: a ? a.name : '', ph: '예: 종합통장, 생활비 통장' },
       { name: 'type', label: '종류', type: 'select', value: a ? a.type : 'bank', options: [['bank', '입출금'], ['overdraft', '마이너스통장'], ['local', '지역화폐']] },
       { name: 'limit', label: '마이너스통장 한도', type: 'money', value: a ? a.limit : '', ph: '마이너스통장일 때만' },
       { name: 'rate', label: '이율 % (선택)', type: 'number', value: a ? a.rate : '', ph: '예: 5.1' },
       { name: 'purpose', label: '주요 용도 (선택)', value: a ? a.purpose || '' : '', ph: '예: 급여 수령·카드대금' },
-      { name: 'include', label: '쓸 수 있는 돈에 합산', type: 'switch', value: a ? a.include !== false : true },
     ];
     if (!a) f.push({ name: 'bal', label: '지금 은행앱 잔액 (마이너스통장은 사용 중인 금액)', type: 'money' });
     formSheet(a ? '계좌 정보' : '계좌 추가', f, () => {
