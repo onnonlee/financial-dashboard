@@ -1390,3 +1390,7 @@ button.mf-start { display: block; width: 100%; text-align: left; border: 0; font
 .hero-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .hero-ord { display: inline-flex; align-items: center; gap: 4px; border: 0; background: var(--soft); color: var(--text2); font: inherit; font-size: 13px; font-weight: 600; padding: 6px 10px; border-radius: 999px; cursor: pointer; margin: -6px 0; }
 .hero-ord svg { width: 14px; height: 14px; }
+/* v5.21 뒤로(<) 누를 때 눌리는 느낌(온 12/16) */
+.ph-back { border-radius: 10px; -webkit-tap-highlight-color: transparent; transition: background .12s, transform .12s; }
+.ph-back:active { background: color-mix(in srgb, var(--text) 10%, transparent); transform: scale(.9); }
+@media (hover: hover) { .ph-back:hover { background: color-mix(in srgb, var(--text) 6%, transparent); } }
