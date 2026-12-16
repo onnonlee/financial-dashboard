@@ -1485,7 +1485,7 @@ main.screen.enter { animation: scr-in .2s ease-out; }
 .bp-nm { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .bp-nm b { font-size: 16px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bp-nm em { font-style: normal; font-size: 13px; color: var(--text3); }
-.bp-amt { font-size: 15px; font-weight: 600; color: var(--text2); flex: none; }
+.bp-amt { font-size: 14px; font-weight: 400; color: var(--text3); flex: none; }
 .bp-row.on .bp-nm b { color: var(--blue); }
 /* 추가: 흰 창 없이 네모 두 개만 따로(온 12/16) */
 .add-pop { position: fixed; inset: 0; z-index: 60; background: rgba(0, 0, 0, .35); display: grid; place-items: center; padding: 0 max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px)); opacity: 0; transition: opacity .16s; }

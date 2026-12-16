@@ -4,7 +4,7 @@
   const C = window.Core;
   const KEY = 'money.v2';
   const OLDKEY = 'money.v1';
-  const VERSION = '5.59';
+  const VERSION = '5.61';
 
   // ---------- 저장 ----------
   const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -353,9 +353,9 @@
   function bankPop(f, kind) {
     const cur = (bankScope().querySelector('[name="' + f + '"]') || {}).value;
     const tile = (v, icon, lab) => '<button type="button" class="bp-tile' + (v === cur ? ' on' : '') + '" data-act="bankPick" data-f="' + f + '" data-b="' + esc(v) + '"' + (kind ? ' data-k="' + kind + '"' : '') + '>' + icon + '<span>' + esc(lab) + '</span></button>';
-    // 내 계좌: 은행 타일 말고 통장 목록처럼 (로고 · 이름 · 지금 잔액)
-    const list = kind === 'acct' ? S.accounts.filter((a) => a.type !== 'local').map((a) => { const bal = C.accountBalance(S, a.id, today());
-      return '<button type="button" class="bp-row' + (a.id === cur ? ' on' : '') + '" data-act="bankPick" data-f="' + f + '" data-b="' + esc(a.id) + '" data-k="acct">' + acctChip(a) + '<span class="bp-nm"><b>' + esc(a.name) + '</b></span><span class="bp-amt">' + won(bal) + '원</span></button>'; })
+    // 내 계좌 목록(로고 · 이름). 잔액은 헷갈려서 빼고, 그 계좌에서 이미 나가는 카드만 오른쪽에(온 12/16)
+    const list = kind === 'acct' ? S.accounts.filter((a) => a.type !== 'local').map((a) => { const cs = S.cards.filter((c) => c.accountId === a.id).map((c) => c.name);
+      return '<button type="button" class="bp-row' + (a.id === cur ? ' on' : '') + '" data-act="bankPick" data-f="' + f + '" data-b="' + esc(a.id) + '" data-k="acct">' + acctChip(a) + '<span class="bp-nm"><b>' + esc(a.name) + '</b></span>' + (cs.length ? '<span class="bp-amt">' + esc(cs.join(' · ')) + ' 출금</span>' : '') + '</button>'; })
       : kind === 'card' ? CARD_ORDER.map((b) => tile(b, bankIcon(b, 'xl'), CARD_LABEL[b] || b)) : null;
     let el = document.getElementById('bankPop');
     if (!el) { el = document.createElement('div'); el.id = 'bankPop'; document.body.appendChild(el); }
@@ -1684,14 +1684,20 @@
       S.accounts = S.accounts.filter((y) => y !== a); return true;
     } : null, '계좌번호·실명은 적지 않아요.', 'f-compact');
   }
+  // 지역화폐는 금액만(온 12/16): 계좌가 없으면 금액 하나 적고 저장하면 '지역화폐' 계좌가 생김
+  function localNew() {
+    openSheet({ title: '지역화폐 잔액', focus: '[name=amt]',
+      body: () => '<div class="money big"><input class="input" name="amt" inputmode="numeric" pattern="[0-9]*" data-live="money" placeholder="0"><span>원</span></div><p class="hint">지역화폐 앱에 보이는 잔액을 적어 주세요.</p>',
+      foot: () => '<button class="btn" data-act="localSave">저장</button>' });
+  }
   function balanceSheet(id) {
     const a = acct(id); const od = a.type === 'overdraft'; const bal = C.accountBalance(S, id, today());
     const est = od ? Math.max(0, -bal) : bal;
     openSheet({
       title: a.name + (od ? ' 사용 중인 금액' : ' 잔액'), focus: '[name=amt]',
       body: () => '<div class="money big"><input class="input" name="amt" inputmode="numeric" pattern="[0-9]*" data-live="money" data-est="' + est + '" value="' + won(est) + '"><span>원</span></div>' +
-        '<div class="kv"><div><span>앱이 계산한 금액</span><b>' + won(est) + '</b></div><div><span>차이</span><b id="gap">0</b></div></div>' +
-        '<p class="hint">은행앱 숫자를 그대로 적어 주세요. 차이는 가계부에 안 적은 입출금이에요. 저장하면 이 숫자부터 다시 계산해요.' + (od ? ' 마이너스통장은 쓴 금액(−로 보이는 숫자)을 적어요.' : '') + '</p>',
+        (a.type === 'local' ? '<p class="hint">지역화폐 앱에 보이는 잔액을 적어 주세요.</p>' : '<div class="kv"><div><span>앱이 계산한 금액</span><b>' + won(est) + '</b></div><div><span>차이</span><b id="gap">0</b></div></div>' +
+        '<p class="hint">은행앱 숫자를 그대로 적어 주세요. 차이는 가계부에 안 적은 입출금이에요. 저장하면 이 숫자부터 다시 계산해요.' + (od ? ' 마이너스통장은 쓴 금액(−로 보이는 숫자)을 적어요.' : '') + '</p>'),
       foot: () => '<button class="btn" data-act="saveBalance" data-id="' + id + '">저장</button>',
     });
   }
@@ -2666,7 +2672,8 @@
     inputSave() { const n = applyInputs(S, document.querySelector('.screen')); if (!n) return toast('고친 칸이 없어요'); save(); render(); toast(n + '칸 저장했어요 · 모든 탭에 반영됐어요'); },
     inputReset() { render(); toast('되돌렸어요'); },
     // 지역화폐 칸: 지역화폐 계좌가 있으면 잔액 고치기, 없으면 지역화폐로 계좌 추가(온 12/16)
-    localBal: () => { const l = S.accounts.filter((a) => a.type === 'local'); if (l.length === 1) balanceSheet(l[0].id); else if (l.length) location.hash = '#/accounts'; else editAccount(null, 'local'); },
+    localSave: () => { const v = Math.abs(parseAmt(val('amt'))); S.accounts.push({ id: uid(), name: '지역화폐', bank: null, type: 'local', include: false, balance: v, balanceAt: now(), balanceDate: today() }); save(); closeSheet(); render(); toast('지역화폐 잔액을 적었어요'); },
+    localBal: () => { const l = S.accounts.filter((a) => a.type === 'local'); if (l.length === 1) balanceSheet(l[0].id); else if (l.length) location.hash = '#/accounts'; else localNew(); },
     instPer: () => instToggle(), instDone: () => instDone(),
     // 추가: 흰 창 없이 네모 두 개만 따로 뜸(온 12/16). 어디를 눌러도 닫힘
     addMenu: () => { const c = view.tab === 'cards'; const b = (act, ic, t) => '<button class="add-tile" data-act="' + act + '">' + ic + '<span>' + t + '</span></button>';
