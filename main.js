@@ -4,7 +4,7 @@
   const C = window.Core;
   const KEY = 'money.v2';
   const OLDKEY = 'money.v1';
-  const VERSION = '5.48';
+  const VERSION = '5.49';
 
   // ---------- 저장 ----------
   const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -296,7 +296,8 @@
     const back = '';
     const ttl = backTo ? '<a class="ph-bk" href="' + backTo + '" data-act="goBack" data-to="' + backTo + '" aria-label="뒤로"><span class="ph-back">' + I.left + '</span><h2>' + H[0] + '</h2></a>' : '<h2>' + H[0] + '</h2>';
     // 전체 메뉴에서 들어온 화면은 < 가 이미 메뉴로 가니 오른쪽 위 메뉴 버튼은 안 띄움(온 12/16: 있다 없다 함)
-    const gear = NAV.some((n) => n[0] === view.tab) && !backTo ? '<a class="ph-gear" href="#/more" aria-label="전체 메뉴">' + MENU_IC + '</a>' : '';
+    // 추가(+)가 있는 화면은 메뉴 버튼 대신 + (온 12/16)
+    const gear = NAV.some((n) => n[0] === view.tab) && !backTo && view.tab !== 'cards' && view.tab !== 'accounts' ? '<a class="ph-gear" href="#/more" aria-label="전체 메뉴">' + MENU_IC + '</a>' : '';
     // 갚을·받을 돈은 제목 오른쪽 + 로 추가 (온 12/14)
     const ord = '';
     // 카드·통장도 제목 옆 + 하나로 추가(온 12/16, 갚을 돈과 같은 모양)
