@@ -4,7 +4,9 @@
   const C = window.Core;
   const KEY = 'money.v2';
   const OLDKEY = 'money.v1';
-  const VERSION = '5.63';
+  const VERSION = '5.64';
+  // 아티팩트 뼈대가 html에 위 여백을 이미 주면 화면 안에서는 또 주지 않음
+  try { if (parseFloat(getComputedStyle(document.documentElement).paddingTop) > 0) document.documentElement.classList.add('sk'); } catch (e) { /* 그대로 */ }
 
   // ---------- 저장 ----------
   const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };

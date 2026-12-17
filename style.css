@@ -1,5 +1,7 @@
 /* 머니 v2 — 토스처럼 가볍고 깔끔하게. 숫자는 고정폭, 글꼴은 아이폰 기본 */
 :root {
+  /* 위 안전 여백: 아티팩트는 바깥(:root)이 이미 줘서 html.sk면 0 (아이폰 앱 맨 위 빈칸, 온 12/17) */
+  --sat: env(safe-area-inset-top, 0px);
   --bg: #f2f4f6; --card: #ffffff; --soft: #f9fafb;
   --text: #191f28; --text2: #4e5968; --text3: #8b95a1; --line: #e5e8eb;
   --blue: #3182f6; --blue-bg: #e8f3ff; --in: #1b64da;
@@ -30,7 +32,7 @@ a { color: inherit; text-decoration: none; }
 h1, h2, p { margin: 0; }
 
 /* 머리 */
-.hdr { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--bg) 92%, transparent); -webkit-backdrop-filter: saturate(180%) blur(16px); backdrop-filter: saturate(180%) blur(16px); padding-top: env(safe-area-inset-top); }
+.hdr { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--bg) 92%, transparent); -webkit-backdrop-filter: saturate(180%) blur(16px); backdrop-filter: saturate(180%) blur(16px); padding-top: var(--sat); }
 .hdr-top { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px 6px; max-width: 640px; margin: 0 auto; }
 .hdr h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.6px; }
 .hdr p { font-size: 13px; color: var(--text3); margin-top: 1px; }
@@ -226,7 +228,7 @@ textarea.input { min-height: 160px; padding: 12px 14px; resize: vertical; }
 .toast.on { opacity: 1; transform: translate(-50%, 0); }
 
 /* 처음 시작 (단계별) */
-.screen.ob { min-height: 100vh; padding-top: calc(20px + env(safe-area-inset-top)); padding-bottom: calc(32px + env(safe-area-inset-bottom)); }
+.screen.ob { min-height: 100vh; padding-top: calc(20px + var(--sat)); padding-bottom: calc(32px + env(safe-area-inset-bottom)); }
 .ob-prog { display: flex; gap: 6px; }
 .ob-prog span { flex: 1; display: flex; flex-direction: column; gap: 7px; font-size: 12px; color: var(--text3); font-weight: 600; }
 .ob-prog i { display: block; height: 4px; border-radius: 2px; background: var(--line); }
@@ -252,7 +254,7 @@ textarea.input { min-height: 160px; padding: 12px 14px; resize: vertical; }
 /* ===== v2.1 이전 대시보드 분위기: 남색 머리, 알약 탭, 색 카드, 은행 색 칩 ===== */
 :root { --bg: #f3f5fa; --navy1: #0f1d47; --navy2: #2148d0; --pill: #121a2e; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #0d0f15; --pill: #e9edf5; } }
-.masthead { max-width: 640px; margin: 0 auto; padding: calc(10px + env(safe-area-inset-top)) 16px 0; }
+.masthead { max-width: 640px; margin: 0 auto; padding: calc(10px + var(--sat)) 16px 0; }
 .mast { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; border-radius: 22px; padding: 20px 18px 18px 22px; color: #fff;
   background: linear-gradient(120deg, var(--navy1) 0%, #1a2f7a 55%, var(--navy2) 100%); box-shadow: 0 10px 28px rgba(20, 40, 120, .22); }
 .mast h1 { font-size: 22px; font-weight: 800; letter-spacing: -0.6px; }
@@ -260,7 +262,7 @@ textarea.input { min-height: 160px; padding: 12px 14px; resize: vertical; }
 .mast small { display: block; font-size: 12px; opacity: .7; margin-top: 8px; }
 .mast-btn { width: 40px; height: 40px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; background: rgba(255, 255, 255, .12); color: #fff; flex: none; }
 .mast-btn.on { background: rgba(255, 255, 255, .26); }
-.tabs { position: sticky; top: 0; z-index: 10; border: 0; padding: calc(8px + env(safe-area-inset-top)) 0 8px; max-width: none;
+.tabs { position: sticky; top: 0; z-index: 10; border: 0; padding: calc(8px + var(--sat)) 0 8px; max-width: none;
   background: color-mix(in srgb, var(--bg) 90%, transparent); -webkit-backdrop-filter: saturate(180%) blur(14px); backdrop-filter: saturate(180%) blur(14px); }
 .tabs-in { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 4px 16px; max-width: 640px; margin: 0 auto; }
 .tabs-in::-webkit-scrollbar { display: none; }
@@ -319,7 +321,7 @@ a.tint:active { transform: scale(.99); }
 
 /* v2.2 아래 메뉴 4개 + 가운데 기록 버튼, 나머지는 '전체' */
 .screen { padding-bottom: calc(124px + env(safe-area-inset-bottom)); }
-.screen.top { padding-top: calc(12px + env(safe-area-inset-top)); }
+.screen.top { padding-top: calc(12px + var(--sat)); }
 .bnav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 15; background: color-mix(in srgb, var(--card) 88%, transparent); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); border-top: 1px solid var(--line); padding: 6px max(8px, env(safe-area-inset-right)) max(22px, calc(6px + env(safe-area-inset-bottom))) max(8px, env(safe-area-inset-left)); }
 .bnav-in { max-width: 520px; margin: 0 auto; display: grid; grid-template-columns: repeat(5, 1fr); align-items: center; }
 .bnav a { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 0; color: var(--text3); font-size: 11px; font-weight: 600; }
@@ -494,7 +496,7 @@ textarea.input[name=extra] { min-height: 96px; line-height: 1.5; resize: vertica
 .ob-bank > span { font-size: 14px; color: var(--text2); font-weight: 600; }
 .ob-sal .bank-btn { background: var(--soft); }
 .ob-sal .dyn-row .bank-btn { background: var(--card); }
-.screen.hello { height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; padding-top: calc(clamp(12px, 4vh, 36px) + env(safe-area-inset-top)); padding-bottom: calc(clamp(10px, 2vh, 24px) + env(safe-area-inset-bottom)); gap: clamp(10px, 2.2vh, 18px); }
+.screen.hello { height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; padding-top: calc(clamp(12px, 4vh, 36px) + var(--sat)); padding-bottom: calc(clamp(10px, 2vh, 24px) + env(safe-area-inset-bottom)); gap: clamp(10px, 2.2vh, 18px); }
 .in-hero { display: flex; flex-direction: column; gap: 6px; padding: 0 4px; }
 .in-logo { width: clamp(40px, 6vh, 52px); height: clamp(40px, 6vh, 52px); border-radius: 13px; box-shadow: 0 6px 18px rgba(49, 130, 246, .25); }
 .in-hero h1 { font-size: clamp(22px, 3.4vh, 27px); font-weight: 800; letter-spacing: -0.8px; line-height: 1.3; margin-top: 6px; }
@@ -517,7 +519,7 @@ textarea.input[name=extra] { min-height: 96px; line-height: 1.5; resize: vertica
 @media (max-height: 720px) { .in-feat div span { display: none; } .in-feat .m-ic { width: 30px; height: 30px; } .in-hero p { font-size: 14px; } }
 @media (max-height: 620px) { .in-card { display: none; } }
 /* 처음 시작: 위쪽 뒤로가기+진행 막대, 질문 하나씩 (토스 방식) */
-.ob-top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 12px; margin: calc(-20px - env(safe-area-inset-top)) -16px 0; padding: calc(10px + env(safe-area-inset-top)) 16px 10px; background: var(--bg); }
+.ob-top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 12px; margin: calc(-20px - var(--sat)) -16px 0; padding: calc(10px + var(--sat)) 16px 10px; background: var(--bg); }
 .ob-back { width: 36px; height: 36px; margin-left: -8px; display: flex; align-items: center; justify-content: center; border-radius: 50%; color: var(--text); }
 .ob-back svg { width: 24px; height: 24px; }
 .ob-back:active { background: var(--soft); }
@@ -1503,3 +1505,5 @@ main.screen.enter { animation: scr-in .2s ease-out; }
 .to-top { position: fixed; z-index: 14; right: max(16px, env(safe-area-inset-right, 0px), calc((100vw - 640px) / 2 + 16px)); bottom: calc(100px + env(safe-area-inset-bottom, 0px)); width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--card); color: var(--text2); box-shadow: 0 4px 14px rgba(0, 0, 0, .14); cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .to-top svg { width: 22px; height: 22px; }
 .to-top[hidden] { display: none; }
+
+html.sk { --sat: 0px; }
