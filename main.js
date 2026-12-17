@@ -4,9 +4,10 @@
   const C = window.Core;
   const KEY = 'money.v2';
   const OLDKEY = 'money.v1';
-  const VERSION = '5.64';
-  // 아티팩트 뼈대가 html에 위 여백을 이미 주면 화면 안에서는 또 주지 않음
-  try { if (parseFloat(getComputedStyle(document.documentElement).paddingTop) > 0) document.documentElement.classList.add('sk'); } catch (e) { /* 그대로 */ }
+  const VERSION = '5.65';
+  // Claude 앱 안(아티팩트 = iframe)에서는 바깥이 위 여백을 이미 줘서 화면 안에서는 또 주지 않음(온 12/17).
+  // 여백 값이 나중에 들어와서 계산으로 알아보는 방식(5.64)은 아이폰에서 안 먹었음
+  try { if (window.self !== window.top || parseFloat(getComputedStyle(document.documentElement).paddingTop) > 0) document.documentElement.classList.add('sk'); } catch (e) { document.documentElement.classList.add('sk'); }
 
   // ---------- 저장 ----------
   const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
