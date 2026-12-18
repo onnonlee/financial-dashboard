@@ -4,7 +4,7 @@
   const C = window.Core;
   const KEY = 'money.v2';
   const OLDKEY = 'money.v1';
-  const VERSION = '5.65';
+  const VERSION = '5.66';
   // Claude 앱 안(아티팩트 = iframe)에서는 바깥이 위 여백을 이미 줘서 화면 안에서는 또 주지 않음(온 12/17).
   // 여백 값이 나중에 들어와서 계산으로 알아보는 방식(5.64)은 아이폰에서 안 먹었음
   try { if (window.self !== window.top || parseFloat(getComputedStyle(document.documentElement).paddingTop) > 0) document.documentElement.classList.add('sk'); } catch (e) { document.documentElement.classList.add('sk'); }
@@ -217,6 +217,8 @@
     for (const f of S.fixed || []) if (map[f.cat]) { f.cat = map[f.cat]; ch = true; }
     // 여행 분류(12/13 온): 숙소·시외버스·기차표. 없으면 기타 앞에 넣음
     if (S.categories && S.categories.length && S.categories.indexOf('여행') < 0) { const k = S.categories.indexOf('기타'); S.categories.splice(k < 0 ? S.categories.length : k, 0, '여행'); ch = true; }
+    // 취미·뷰티 분류(12/18 온): 없으면 쇼핑 뒤(쇼핑 없으면 기타 앞)에 넣음
+    for (const nc of ['뷰티', '취미']) if (S.categories && S.categories.length && S.categories.indexOf(nc) < 0) { const s = S.categories.indexOf('쇼핑'); const k = S.categories.indexOf('기타'); S.categories.splice(s >= 0 ? s + 1 : (k < 0 ? S.categories.length : k), 0, nc); ch = true; }
     if (ch) save();
   }
   function render() {
@@ -902,7 +904,7 @@
 
   // ===== 가계부 =====
   // 분류 색·아이콘 (주간 보고서와 같은 색)
-  const CATC = { '식비': '#f0782f', '카페·간식': '#eab308', '쇼핑': '#e0618f', '교통': '#3182f6', '생활': '#2fb07a', '의료': '#38bdf8', '경조사': '#9b7be0', '주거': '#84a83a', '통신': '#1e3a8a', '구독': '#d94b4b', '보험': '#8b5e34', '여행': '#00a3c4', '기타': '#a3a3a3', '수입': '#3d8bfd' };
+  const CATC = { '식비': '#f0782f', '카페·간식': '#eab308', '쇼핑': '#e0618f', '교통': '#3182f6', '생활': '#2fb07a', '의료': '#38bdf8', '경조사': '#9b7be0', '주거': '#84a83a', '통신': '#1e3a8a', '구독': '#d94b4b', '보험': '#8b5e34', '여행': '#00a3c4', '취미': '#5b5bd6', '뷰티': '#c03fd0', '기타': '#a3a3a3', '수입': '#3d8bfd' };
   const CATI = {
     '이체': '<path d="M5 8h13M14 4l4 4-4 4"/><path d="M19 16H6M10 12l-4 4 4 4"/>',
     '식비': '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3zm0 0v7"/>',
@@ -917,6 +919,8 @@
     '구독': '<path d="M8 2v4M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="m9 16 2 2 4-4"/>',
     '보험': '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>',
     '여행': '<path d="M6 20a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2"/><path d="M8 18V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v14"/><path d="M10 20h4"/><circle cx="16" cy="20" r="2"/><circle cx="8" cy="20" r="2"/>',
+    '취미': '<path d="M12 2.5C6.75 2.5 2.5 6.6 2.5 11.8c0 5 4 9.7 9 9.7 1.1 0 1.8-.8 1.8-1.8 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-1 .8-1.8 1.8-1.8h2.1c3.1 0 5.3-2.4 5.3-5.4 0-4.4-4.2-7.6-9.5-7.6z"/><circle cx="7.5" cy="10.5" r="1.4" fill="currentColor" stroke="none"/><circle cx="10.5" cy="6.8" r="1.4" fill="currentColor" stroke="none"/><circle cx="15" cy="7.2" r="1.4" fill="currentColor" stroke="none"/><circle cx="17.6" cy="10.8" r="1.4" fill="currentColor" stroke="none"/>',
+    '뷰티': '<path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4M22 5h-4"/>',
     '기타': '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M8 13h8M8 17h6"/>',
     '수입': '<rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/>',
   };
@@ -2115,7 +2119,10 @@
     ['교통', /택시|카카오T|버스|지하철|티머니|주유|주차|고속도로/],
     ['생활', /다이소|생활|세탁|철물|이케아/],
     ['의료', /약국|병원|의원|치과|한의원/],
-    ['쇼핑', /쿠팡|올리브영|무신사|지마켓|11번가|옥션|네이버페이|에이블리|지그재그/],
+    // 취미·뷰티(12/18 온): 게임·스팀은 취미, 화장품·미용실은 뷰티
+    ['취미', /스팀|steam|Steam|STEAM|게임|닌텐도|플레이스테이션|PlayStation|에픽게임즈|화방|문구/],
+    ['뷰티', /올리브영|화장품|미용실|헤어|네일|아리따움|시코르|클렌저/],
+    ['쇼핑', /쿠팡|무신사|지마켓|11번가|옥션|네이버페이|에이블리|지그재그/],
     ['통신', /SKT|KT|LG ?U|통신/],
     ['구독', /넷플릭스|유튜브|스포티파이|애플|Apple|Claude|디즈니|티빙|웨이브/],
   ];
