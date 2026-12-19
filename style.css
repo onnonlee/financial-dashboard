@@ -1507,3 +1507,10 @@ main.screen.enter { animation: scr-in .2s ease-out; }
 .to-top[hidden] { display: none; }
 
 html.sk { --sat: 0px; }
+
+/* 기록 창 분류 칩: 분류 색 아이콘 + 이름, 고르면 그 색 연한 바탕 (12/19 온) */
+.cat.cic { display: inline-flex; align-items: center; gap: 4px; padding-left: 10px; }
+.cat.cic .cat-ic { flex: none; width: 15px; height: 15px; fill: none; stroke: var(--c); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.cat.cic.on { background: color-mix(in srgb, var(--c) 16%, var(--card)); color: color-mix(in srgb, var(--c) 80%, var(--text)); box-shadow: inset 0 0 0 1.5px var(--c); font-weight: 600; }
+html.chipB .cat.cic.on { background: var(--c); color: #fff; box-shadow: none; }
+html.chipB .cat.cic.on .cat-ic { stroke: #fff; }

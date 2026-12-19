@@ -925,6 +925,8 @@
     '수입': '<rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/>',
   };
   const catColor = (c) => (c === '이체' ? '#6b7684' : CATC[c] || CATC['기타']);
+  // 기록 창 분류 칩 안 작은 아이콘(12/19 온)
+  const catSvg = (c) => '<svg class="cat-ic" viewBox="0 0 24 24">' + (CATI[c] || '<circle cx="12" cy="12" r="1"/><circle cx="7" cy="12" r="1"/><circle cx="17" cy="12" r="1"/>') + '</svg>';
   const catIcon = (c) => '<span class="bk-ic' + (c === '수입' ? ' in' : '') + '" style="--c:' + catColor(c) + '"><svg viewBox="0 0 24 24">' + (CATI[c] || '<circle cx="12" cy="12" r="1"/><circle cx="7" cy="12" r="1"/><circle cx="17" cy="12" r="1"/>') + '</svg></span>';
   const catPill = (c) => '<span class="bk-pill" style="--c:' + catColor(c) + '">' + esc(c) + '</span>';
   function bookScreen() {
@@ -1476,7 +1478,7 @@
         h += '<label class="field rc-line"><span class="lab">이름</span><input class="input" name="memo" value="' + esc(cleanMemo(x.memo)) + '" placeholder="가게 이름 등"></label>';
         if (f.type !== 'transfer') {
           const cats = f.type === 'income' ? ['급여', '용돈', '정산', '환급', '수당', '기타'] : S.categories;
-          h += '<div class="cats">' + cats.map((c) => '<button class="cat' + (f.cat === c ? ' on' : '') + '" data-act="recCat" data-c="' + esc(c) + '">' + esc(c) + '</button>').join('') + '</div>';
+          h += '<div class="cats">' + cats.map((c) => '<button class="cat' + (f.type === 'expense' ? ' cic' : '') + (f.cat === c ? ' on' : '') + '" data-act="recCat" data-c="' + esc(c) + '"' + (f.type === 'expense' ? ' style="--c:' + catColor(c) + '">' + catSvg(c) : '>') + esc(c) + '</button>').join('') + '</div>';
         }
         if (f.type === 'expense') {
           // 결제수단: 먼저 카드 / 계좌 / 현금, 그다음 어느 것인지 (로고 버튼)
