@@ -4,7 +4,7 @@
   const C = window.Core;
   const KEY = 'money.v2';
   const OLDKEY = 'money.v1';
-  const VERSION = '5.67';
+  const VERSION = '5.68';
   // Claude 앱 안(아티팩트 = iframe)에서는 바깥이 위 여백을 이미 줘서 화면 안에서는 또 주지 않음(온 12/17).
   // 여백 값이 나중에 들어와서 계산으로 알아보는 방식(5.64)은 아이폰에서 안 먹었음
   try { if (window.self !== window.top || parseFloat(getComputedStyle(document.documentElement).paddingTop) > 0) document.documentElement.classList.add('sk'); } catch (e) { document.documentElement.classList.add('sk'); }
@@ -2198,7 +2198,12 @@
       onStep('사진 ' + (i + 1) + '/' + files.length + ' 읽는 중');
       const { data } = await ocrWorker.recognize(files[i]);
       try { pics[i] = await createImageBitmap(files[i]); } catch (e) { pics[i] = null; }
-      for (const l of data.lines || []) { const t = fix(l.text); if (!t) continue; lines.push(t); meta.push({ pic: i, box: l.bbox, words: (l.words || []).map((w) => ({ t: w.text, box: w.bbox })) }); }
+      for (const l of data.lines || []) {
+        let t = fix(l.text); if (!t) continue;
+        // 큰 굵은 글씨 금액의 첫 숫자 8이 글자로 읽힘(12/19 '8,280원' → '유,280원', 숫자만 다시 읽어도 안 나옴)
+        t = t.replace(/(^|\s)[유용뮤B&ㅂ]((?:,\d{3})+\s*원)/, '$18$2');
+        lines.push(t); meta.push({ pic: i, box: l.bbox, words: (l.words || []).map((w) => ({ t: w.text, box: w.bbox })) });
+      }
     }
     return { text: lines.join('\n'), meta, pics };
   }
