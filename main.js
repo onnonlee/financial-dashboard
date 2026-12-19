@@ -4,7 +4,7 @@
   const C = window.Core;
   const KEY = 'money.v2';
   const OLDKEY = 'money.v1';
-  const VERSION = '5.68';
+  const VERSION = '5.69';
   // Claude 앱 안(아티팩트 = iframe)에서는 바깥이 위 여백을 이미 줘서 화면 안에서는 또 주지 않음(온 12/17).
   // 여백 값이 나중에 들어와서 계산으로 알아보는 방식(5.64)은 아이폰에서 안 먹었음
   try { if (window.self !== window.top || parseFloat(getComputedStyle(document.documentElement).paddingTop) > 0) document.documentElement.classList.add('sk'); } catch (e) { document.documentElement.classList.add('sk'); }
@@ -2011,7 +2011,7 @@
             '<div class="elist"><p class="dpay-h">' + (d.dir === 'pay' ? '상환 계획' : '받을 계획') + '</p>' +
             lr('매달 ' + (d.dir === 'pay' ? '갚기' : '받기'), wm('planMonthly', d.plan && d.plan.monthly)) +
             '<label class="erow efrom' + (has ? ' has' : '') + '"><span>언제부터</span><select class="einp" name="planFrom">' + mo + '</select><i class="echev"></i></label>' +
-            '<label class="erow edate"><span>한 번 ' + (d.dir === 'pay' ? '갚는' : '받는') + ' 날</span><span class="einp' + (d.due ? '' : ' empty') + '">' + (d.due ? md(d.due) : '날짜 선택') + '</span><i class="echev"></i><input type="date" name="due" value="' + (d.due || '') + '"></label>' +
+            '<label class="erow edate' + (d.due ? ' has' : '') + '"><span>한 번 ' + (d.dir === 'pay' ? '갚는' : '받는') + ' 날</span><span class="einp' + (d.due ? '' : ' empty') + '">' + (d.due ? md(d.due) : '날짜 선택') + '</span><i class="echev"></i><input type="date" name="due" value="' + (d.due || '') + '"><button type="button" class="edclr" data-act="dueClear" aria-label="한 번 갚기 지우기"><svg viewBox="0 0 16 16"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg></button></label>' +
             lr('그날 ' + (d.dir === 'pay' ? '갚을' : '받을') + ' 금액', wm('dueAmt', d.dueAmt, '남은 돈 전부')) +
             '<label class="erow"><span>월간 흐름에 반영</span><span class="switch"><input type="checkbox" name="inForecast"' + (d.inForecast ? ' checked' : '') + '><i></i></span></label>' +
             lr('메모', ti('note', d.note, '입력') + '<i class="echev"></i>') + '</div>';
@@ -2021,7 +2021,7 @@
             '<div class="elist"><p class="dpay-h">' + (d.dir === 'pay' ? '상환 계획' : '받을 계획') + '</p>' +
             lr('매달 ' + (d.dir === 'pay' ? '갚기' : '받기'), wm('planMonthly', d.plan && d.plan.monthly)) +
             '<label class="erow efrom' + (has ? ' has' : '') + '"><span>언제부터</span><select class="einp" name="planFrom">' + mo + '</select><i class="echev"></i></label>' +
-            '<label class="erow edate"><span>한 번 ' + (d.dir === 'pay' ? '갚는' : '받는') + ' 날</span><span class="einp' + (d.due ? '' : ' empty') + '">' + (d.due ? md(d.due) : '날짜 선택') + '</span><i class="echev"></i><input type="date" name="due" value="' + (d.due || '') + '"></label>' +
+            '<label class="erow edate' + (d.due ? ' has' : '') + '"><span>한 번 ' + (d.dir === 'pay' ? '갚는' : '받는') + ' 날</span><span class="einp' + (d.due ? '' : ' empty') + '">' + (d.due ? md(d.due) : '날짜 선택') + '</span><i class="echev"></i><input type="date" name="due" value="' + (d.due || '') + '"><button type="button" class="edclr" data-act="dueClear" aria-label="한 번 갚기 지우기"><svg viewBox="0 0 16 16"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg></button></label>' +
             lr('그날 ' + (d.dir === 'pay' ? '갚을' : '받을') + ' 금액', wm('dueAmt', d.dueAmt, '남은 돈 전부')) +
             '<label class="erow"><span>월간 흐름에 반영</span><span class="switch"><input type="checkbox" name="inForecast"' + (d.inForecast ? ' checked' : '') + '><i></i></span></label>' +
             lr('이름', ti('who', d.who, '입력') + '<i class="echev"></i>') + lr('메모', ti('note', d.note, '입력') + '<i class="echev"></i>') + '</div>';
@@ -2043,7 +2043,7 @@
         const fit = (x) => { const cs = getComputedStyle(x); cv.font = cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily; const tx = x.tagName === 'SELECT' ? (x.options[x.selectedIndex] || {}).text || '' : x.value || x.placeholder || ''; x.style.width = Math.ceil(cv.measureText(tx).width + 2) + 'px'; };
         el.querySelectorAll('.epill input.einp').forEach(fit);
         // 매달 금액이 있을 때만 '언제부터' 보임, 예정일은 비면 '없음'
-        const sync = (t) => { if (t.name === 'planMonthly') { const f = el.querySelector('.efrom'); if (f) f.classList.toggle('has', !!parseAmt(t.value)); } if (t.name === 'due') { const sp = t.parentNode.querySelector('span.einp'); sp.textContent = t.value ? md(t.value) : '날짜 선택'; sp.classList.toggle('empty', !t.value); } };
+        const sync = (t) => { if (t.name === 'planMonthly') { const f = el.querySelector('.efrom'); if (f) f.classList.toggle('has', !!parseAmt(t.value)); } if (t.name === 'due') { const sp = t.parentNode.querySelector('span.einp'); sp.textContent = t.value ? md(t.value) : '날짜 선택'; sp.classList.toggle('empty', !t.value); t.parentNode.classList.toggle('has', !!t.value); } };
         el.oninput = (e) => { const t = e.target; if (!t.matches) return; if (t.matches('.epill input.einp')) fit(t); sync(t); }; el.onchange = (e) => { const t = e.target; if (!t.matches) return; sync(t); }; },
       foot: () => isNew ? '<button class="btn" data-act="debtAddSave">추가</button>' : debtEdit === d.id
         ? '<button class="btn" data-act="debtEditSave" data-id="' + d.id + '">저장</button><button class="btn ghost danger" data-act="debtDelete" data-id="' + d.id + '">삭제</button>'
@@ -2704,6 +2704,8 @@
     async formDelete() { if (!(await ask('삭제할까요?', '모든 탭에서 같이 빠져요.', '삭제', true))) return; if (sheet.onDelete() !== false) { save(); closeSheet(); render(); toast('삭제했어요 · 모든 탭에서 빠졌어요'); } },
     debtEditOn(d) { debtEdit = d.id; paintSheet(); },
     debtEditOff() { debtEdit = null; paintSheet(); },
+    // 한 번 갚기 지우기(온 12/19: 지울 방법이 없었음) — 날짜·그날 금액 비움, 저장 눌러야 반영
+    dueClear(d, el) { const row = el.closest('.edate'); const inp = row.querySelector('input[name=due]'); inp.value = ''; inp.dispatchEvent(new Event('change', { bubbles: true })); const am = document.querySelector('#sheet [name=dueAmt]'); if (am) { am.value = ''; am.dispatchEvent(new Event('input', { bubbles: true })); } },
     debtDir(d) { debtDraftRead(); debtNew.dir = d.k; paintSheet(); },
     debtAddSave() { debtDraftRead(); const x = debtNew; x.who = x.who.trim(); x.reason = x.reason.trim(); x.note = x.note.trim();
       if (!x.who || !x.amount) return toast('누구와 금액을 적어 주세요');
